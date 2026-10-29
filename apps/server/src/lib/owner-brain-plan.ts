@@ -337,11 +337,14 @@ function validateBrainPlanCore(raw:unknown,ctx:Pick<BrainContext,'codes'>,input:
     if(v.type==='change'&&v.actions.length===1){const act=v.actions[0]!
      // 29/10 (QA dal vivo «il nodino è tornato» → domanda tra 3 nodini): per «finito/tornato» vale l'UNICO omonimo che può cambiare.
      // 29/10 (QA dal vivo «le scaloppine del menu sera sono finite» → chiedeva anche quelle alla carta): Menu detto = solo i suoi piatti.
-     const said=saidMenus(),pool0=said.size?ids.filter(x=>said.has(plain(byId.get(x)?.menu??''))):ids,pool=pool0.length?pool0:ids
+     const said=saidMenus();let pool0=said.size?ids.filter(x=>said.has(plain(byId.get(x)?.menu??''))):ids
+     // dal vivo v197: il modello ha proposto solo omonimi di ALTRI Menu → si cercano nel Menu detto i piatti con la prima parola detta
+     if(said.size&&!pool0.length){const words=new Set(plain(message).split(' ').filter(w=>w.length>=5));pool0=refs.filter(r=>said.has(plain(r.menu))&&!r.hidden&&words.has(plain(r.name).split(' ')[0]!)&&ids.some(x=>plain(byId.get(x)?.name??'').split(' ')[0]===plain(r.name).split(' ')[0])).map(r=>r.id)}
+     const pool=pool0.length?pool0:ids
      const one=(x:string,note:string)=>({intent:'change' as const,plan:{type:'change' as const,actions:[{...act,id:x} as MenuAction]},exclude,aliasesUsed,replyDraft:'',notes:[...notes,note]})
      // solo «tornato» (revisione: un «finito» ripetuto non deve finire su un omonimo mai nominato); candidati = omonimi veri
      if(act.kind==='available'&&act.value===true){const can=pool.filter(x=>{const o=byId.get(x);return !!o&&!o.hidden&&o.available===false&&(x===ids[0]||rivalDishes(ids[0]!,message,refs).includes(x)||rivalDishes(x,message,refs).length>0)});if(can.length===1)return one(can[0]!,'unico_nello_stato')}
-     if(pool.length===1&&pool.length<ids.length)return one(pool[0]!,'unico_nel_menu_detto')
+     if(pool.length===1&&(pool.length<ids.length||!ids.includes(pool[0]!)))return one(pool[0]!,'unico_nel_menu_detto')
      plan={type:'clarify',ids:ids.slice(0,8),actions:v.actions}}}}
   return{intent,plan,exclude,aliasesUsed,replyDraft:typeof data.clarify?.question==='string'?data.clarify.question.slice(0,300):reply,notes}}
  // change

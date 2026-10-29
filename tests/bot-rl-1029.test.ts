@@ -174,3 +174,10 @@ describe('RL10) revisione: niente scritture fuori bersaglio',()=>{
   expect(secItems(r.menus[1],'Alla carta','Secondi di carne')).not.toContain('Tagliata')})
  it('dopo un annulla, «metti X» non rimette un piatto tolto due modifiche prima',async()=>{const r=await play(['togli il whisky','caffè a 2','annulla','metti whisky'],c=>{const m=plainT(c.message);if(/caff/.test(m))return P('change',[A('set_price',{item:code(c,'Caffè'),price:2})],'Ok.');if(m==='annulla')return P('change',[A('undo_last')],'Ok.');return P('chat',[],'MODELLO')})
   expect(DR(r.menus[4])).not.toContain('Whisky')})})
+
+describe('RL11) ritocchi dopo il giro dal vivo v197',()=>{
+ it('«togli il whisky» → «rimetti il whisky»: torna al suo posto',async()=>{const r=await play(['togli il whisky','rimetti il whisky']);expect(secItems(r.menus[2],'Drinks','Amari e distillati')).toEqual(['Amari','Grappe','Whisky','Limoncello/Mirto/Liquirizia'])})
+ it('«Togli tartufo bianco» → «Metti tartufo bianco»: secondo posto nei Dolci',async()=>{const r=await play(['Togli tartufo bianco','Metti tartufo bianco']);expect(secItems(r.menus[2],'Alla carta','Dolci')[1]).toBe('Tartufo bianco')})
+ it('modello chiede solo tra scaloppine ALLA CARTA con «menu sera» detto → Scaloppine al vino bianco della Cena',async()=>{const pl:Planner=c=>{const refs=['Tagliata con funghi porcini e panna','Scaloppine al limone','Scaloppine al marsala','Scaloppine con funghi porcini e panna'].map(n=>code(c,n))
+   return P('clarify',[A('set_available',{item:refs[1],value:false})],'Quali Scaloppine?',{item_refs:refs,clarify:{question:'Quali Scaloppine?',item_refs:refs,missing:[]}})}
+  const r=await play(['le scaloppine del menu sera sono finite'],pl);expect(avail(r.menus[1],'Menu Cena','Secondi','Scaloppine al vino bianco')).toBe(false);expect(avail(r.menus[1],'Alla carta','Secondi di carne','Scaloppine al limone')).toBe(true)})})
