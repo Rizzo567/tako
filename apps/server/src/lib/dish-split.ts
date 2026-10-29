@@ -37,7 +37,9 @@ const KS=new Set(['al','alla','alle','allo','ai','agli','all','di','del','della'
 const SOFT=new Set(['poi','anche','pure','mentre','invece','allora','quindi','ok','adesso','ora','inoltre','infine','oggi','stasera','metti','mettiamo','mettici','inserisci','aggiungi','inseriamo','aggiungiamo','ci','va','vanno','sono','abbiamo','c','ce','e','ed','tipo','cioe','ehm','eh','dai','grazie'])
 /** Sezione dei contorni (lì ogni ortaggio/contorno semplice è un piatto a sé). */
 export const isContorniSection=(name:string|null|undefined)=>!!name&&CONTORNI_SEC.test(plain(name))
-export const isContornoWord=(w:string)=>CONTORNO.has(w)
+// 29/10 (banco liste): parole che nei Contorni aprono un contorno nuovo (solo indizio di confine → proposta)
+const CONTORNO_START=new Set(['trevisana','radicchio','patata','patate','patatine','crocchette','verdure','verdura','spinaci','peperoni','peperonata','barbabietole','polenta','cavolfiore','funghi','zucchine','carote','fagiolini','broccoli','cicoria','bietole','melanzane','finocchi','asparagi','piselli','lenticchie','fagioli','ceci','pure','puree','insalata','insalatina','caponata','friarielli','scarola','rucola','pomodori'])
+export const isContornoWord=(w:string)=>CONTORNO.has(w)||CONTORNO_START.has(w)
 /** 28/10 sera: parola che è un piatto da sola («tagliata», «orata», «nodino»): indizio di confine, solo per le proposte da confermare. */
 export const isStandaloneWord=(w:string)=>STANDALONE.has(w)
 const CONTORNI_SEC=/\b(?:contorn\w*|verdur\w*|insalat\w*)\b/

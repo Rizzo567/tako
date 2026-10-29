@@ -19,7 +19,7 @@ import {isAffirmative} from './owner-brain-r.js'
 import {splitPieces,doubtReadings,doubtQuestion,isContorniSection,isContornoWord,isStandaloneWord,doubtAnswer,parseCorrection,correctionPlan,correctionReply,ruleFromAnswer,type Lexicon,type SplitRule} from './dish-split.js'
 
 export type RuleMenu={id:string,name:string,pricing?:'carta'|'fisso',active?:boolean,formulas?:{name:string,price:number}[]}
-export type Doubt={text:string,one:string,parts:string[]}
+export type Doubt={text:string,one:string,parts:string[],/** 29/10: posizione nell'elenco detto (prima del nome n° at) */at?:number}
 /** 23/10: `split` = domanda «"X e Y": 1 piatto o 2?» su un pezzo dubbio (gli altri piatti del messaggio sono già scritti). */
 /** `names.ctx` (28/10 sera, chat di Luisa): sottomenu appena svuotato («elimina secondi menù sera» → «Ora scrivimi i piatti nuovi»), il
  * prossimo «inserisci …» senza sottomenu va lì; non è una domanda (`RuleAsk.silent`). */
@@ -115,7 +115,8 @@ const SKIP=new Set(['niente','nulla','basta','ok','si','no','grazie','altro','tu
 // Parola che apre il nome di un piatto (per i vocali senza virgole: «pasta alla carbonara linguine» = due piatti).
 const HEAD=new Set(['carbonara','amatriciana','gricia','strozzapreti','cavatelli','pici','tonnarelli','maltagliati','garganelli','casarecce','farfalle','ziti','calamarata','conchiglie','gnocchetti','agnolotti','cappelletti','fregola','malloreddus','passatelli','tagliolini','spaghettoni','vermicelli','sedanini','scialatielli','mezzemaniche','caserecce','culurgiones','ravioloni','tortelli','lasagnette','crespelle','pasta','spaghetti','linguine','tagliatelle','pappardelle','fettuccine','penne','fusilli','rigatoni','paccheri','tortellini','tortelloni','ravioli','gnocchi','risotto','riso','lasagna','lasagne','orecchiette','trofie','bucatini','tortiglioni','cannelloni','maccheroni','mezze','minestrone','minestra','zuppa','vellutata','tagliata','cotoletta','cotolette','scaloppine','scaloppina','orata','branzino','salsiccia','salsicce','pollo','polpette','frittata','insalata','insalatona','nodino','filetto','bistecca','arrosto','hamburger','spezzatino','involtini','frittura','fritto','patate','patatine','parmigiana','bruschetta','bruschette','tiramisu','polenta','caprese','vitello','stinco','grigliata','calzone',
  // 29/10 (QA dal vivo «…Cotoletta di nodino lonza alla griglia…»): secondi che non fanno mai da condimento
- 'lonza','arista','braciola','braciole','costata','merluzzo','baccala','sogliola','trota','impepata','saltimbocca','ossobuco','cotechino','trippa','tomini','salamella'])
+ 'lonza','arista','braciola','braciole','costata','merluzzo','baccala','sogliola','trota','impepata','saltimbocca','ossobuco','cotechino','trippa','tomini','salamella',
+ 'orzo','bombardoni','tonnarello','fiorentina','entrecote','arrosticini','gamberoni','scamponi','astice','tartare','costolette','guancia','stufato','frittura','crocchette','polenta','bresaola','mezzemaniche','pici','gnocchetti','grigliata','puntina','puntine','carne','pesce','scamorza','bistecche','spiedini','spiedino','salmone','tonno','calamari','seppie','polpo','petto','gambo','coscia','sovracoscia','filetti','ali','alette','lombata','controfiletto','fesa','reale','girello','rollè','rolle'])
 const VEG=new Set(['zucchine','melanzane','peperoni','spinaci','carciofi','fagiolini','broccoli','cime','cicoria','funghi','verdure','cavolfiore','finocchi'])
 const VEG_NEXT=/^(?:fritt\w*|grigliat\w*|al|alla|alle|trifolat\w*|ripien\w*|saltat\w*|lessat\w*|gratinat\w*|ripassat\w*|in|impanat\w*|arrost\w*)$/
 const capW=(x:string)=>x.charAt(0).toLocaleUpperCase('it')+x.slice(1)
@@ -163,8 +164,8 @@ export function deleteMenuQuestion(r:{menu:RuleMenu,items:number,sections:string
 type Tok={w:string,raw:string}
 // 23/10 (chat Luisa): il doppio spazio fra due parole è un separatore tra piatti (come la virgola).
 // 29/10 (chat vera di Luisa «impepata di   cozze»): lo spazio doppio divide i piatti, ma mai subito dopo una preposizione o un articolo
-const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S+)[ \t\u00a0]{2,}(?=\S)/g,(m0,w)=>/^(?:di|del|della|dello|dei|degli|delle|al|alla|allo|ai|agli|alle|con|e|ed|in|a|da|su|o|la|il|lo|le|i|gli|l')$/i.test(w)?w+' ':w+' , ').replace(/[’`]/g,"'").replace(/\n+/g,' ; ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
- return s.split(' ').filter(Boolean).flatMap(raw=>{if(/^[,;:.!?]$/.test(raw))return[{w:raw===':'?':':raw==='.'||raw==='!'||raw==='?'?';':raw,raw}];const parts=raw.split("'");return parts.map((x,i)=>({w:/^pur[eè]$/i.test(x)&&/è/i.test(x)?'puree':plain(x),raw:i<parts.length-1?x+"'":x})).filter(t=>t.w)})} // 28/10 sera: «purè» non è «pure»
+const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S+)[ \t\u00a0]{2,}(?=\S)/g,(m0,w)=>/^(?:di|del|della|dello|dei|degli|delle|al|alla|allo|ai|agli|alle|con|e|ed|in|a|da|su|o|la|il|lo|le|i|gli|l')$/i.test(w)?w+' ':w+' ¦ ').replace(/[’`]/g,"'").replace(/\n+/g,' ; ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
+ return s.split(' ').filter(Boolean).flatMap(raw=>{if(raw==='¦')return[{w:',',raw}];if(/^[,;:.!?]$/.test(raw))return[{w:raw===':'?':':raw==='.'||raw==='!'||raw==='?'?';':raw,raw}];const parts=raw.split("'");return parts.map((x,i)=>({w:/^pur[eè]$/i.test(x)&&/è/i.test(x)?'puree':plain(x),raw:i<parts.length-1?x+"'":x})).filter(t=>t.w)})} // 28/10 sera: «purè» non è «pure»
 /** Posizioni del testo che nominano un Menu («nel menu cena», «a pranzo», «per stasera»): non sono nomi di piatti. */
 function menuSpans(t:Tok[],menus:{name:string}[]):Set<number>{const out=new Set<number>(),W=t.map(x=>x.w)
  const mark=(i:number,n:number)=>{let s=i;while(s>0&&PREP.has(W[s-1]!))s--;if(s>0&&W[s-1]==='menu')s--;while(s>0&&PREP.has(W[s-1]!))s--;for(let k=s;k<i+n;k++)out.add(k)}
@@ -183,6 +184,8 @@ function mentions(t:Tok[],secs:SectionRef[],skip:Set<number>):Mention[]{const ou
   const multi=secs.find(s=>{const ws=words(s.name);return ws.length>1&&ws.every((x,k)=>W[i+k]===x||(k===0&&sameSection(x,W[i+k]??'')))})
   if(multi){const n=words(multi.name).length;out.push({i,n,secId:multi.id,word:multi.name});i+=n-1;continue}
   // 28/10 sera (verifica): primo/secondo/contorno/dolce al SINGOLARE dentro un nome non sono un sottomenu (solo «nel secondo», «secondo:»)
+  // 29/10 (banco liste: «stinco al forno con contorno  cotoletta…» → piatti finiti nei Contorni): «con contorno» è sempre parte del nome
+  if(/^(?:contorno|contorni|insalata)$/.test(w)&&W[i-1]==='con')continue
   if(/^(?:primo|secondo|contorno|dolce|antipasto)$/.test(w)&&i>0&&!(/^(?:nel|nei|tra|fra|come|per|x|pranzo|cena|sera|stasera|oggi|giorno|menu|mezzogiorno)$/.test(W[i-1]??'')||[',',';',':'].includes(W[i-1]??'')||[',',';',':'].includes(W[i+1]??'')))continue
   // anche con una lettera sbagliata nei vocali («secodi», «contormi»): parole di almeno 5 lettere
   // 28/10 sera (chat di Luisa): «prima/seconda» non sono mai un sottomenu, nemmeno per sameSection: «Per tornare come prima scrivi
@@ -216,11 +219,13 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
  const headCut=(p:number[])=>{for(const c of cuts(p))out.push(txt(c))}
  const cuts=(p:number[]):number[][]=>{const res:number[][]=[];let cut:number[]=[];for(let j=0;j<p.length;j++){const k=p[j]!
    // 28/10 sera (vocale «tagliata orata al forno e salsiccia»): due piatti che stanno in piedi da soli in fila = probabile confine (proposta)
-   const sa=(x:number)=>isStandaloneWord(W[x]!),PART0=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,PART={test:(w:string)=>PART0.test(w)&&!(/^fritt[oa]$/.test(w)&&/^(?:di|misto|mista|misti)$/.test(W[p[j+1]!]??''))} /* 29/10 (chat vera «parmigiana di melanzane fritto di anelli»): «fritto di/misto» apre un piatto */,OR=['o','oppure','od']
+   const sa=(x:number)=>isStandaloneWord(W[x]!),PART0=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,PART={test:(w:string)=>PART0.test(w)&&!(/^(?:fritt[oa]|grigliat[ao]|stufat[oa]|arrost[oa]|bollit[oa])$/.test(w)&&/^(?:di|misto|mista|misti|solo|sola|alla|al|della|del)$/.test(W[p[j+1]!]??''))} /* 29/10 (chat vera «parmigiana di melanzane fritto di anelli»): «fritto di/misto» apre un piatto */,OR=['o','oppure','od']
    if(OR.includes(W[p[j-1]!]??'')){/* «orata o branzino»: mai un confine */}
    else if(cut.length&&!PART.test(W[k]!)&&sa(k)&&cut.some(x=>sa(x)||hd(x))&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di'].includes(W[p[j-1]!]??'')&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
+   // 29/10: «… cacio e pepe la parmigiana»: un articolo seguito da una parola che apre un piatto apre un piatto nuovo
+   else if(cut.length>=2&&/^(?:la|il|lo|le|i|gli)$/.test(W[k]!)&&p[j+1]!==undefined&&hd(p[j+1]!)&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di','a','in','da'].includes(W[p[j-1]!]??'')&&cut.some(x=>hd(x))){res.push(cut);cut=[];guessed=true}
    else if(cut.length&&capStart(p,j)&&cut.some(x=>!FILL.has(W[x]!)&&!INSERT_V.test(W[x]!)&&!SKIP.has(W[x]!))){res.push(cut);cut=[];guessed=true}
-   else if(cut.length&&!PART.test(W[k]!)&&hd(k)&&cut.some(x=>hd(x))&&!PREP.has(W[p[j-1]!]??'')&&W[p[j-1]!]!=='e'&&W[p[j-1]!]!=='ed'&&W[p[j-1]!]!=='con'&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
+   else if(cut.length&&!PART.test(W[k]!)&&hd(k)&&(cut.some(x=>hd(x))||cut.filter(x=>!FILL.has(W[x]!)&&!INSERT_V.test(W[x]!)&&!SKIP.has(W[x]!)&&!PREP.has(W[x]!)&&!/^(?:per|favore|allora|ok|ciao|buonasera|buongiorno|grazie|mille|poi|anche|metti|mettici|inserisci|aggiungi)$/.test(W[x]!)).length>=3)&&!PREP.has(W[p[j-1]!]??'')&&W[p[j-1]!]!=='e'&&W[p[j-1]!]!=='ed'&&W[p[j-1]!]!=='con'&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
    cut.push(k)}
   if(cut.length)res.push(cut);return res}
  // 29/10 (QA dal vivo «Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori» → UN piatto): i confini indovinati
@@ -229,11 +234,18 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
  const flushOne=(ix:number[])=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
   for(const pc of splitPieces(Wp,{lexicon:lex,section:o.section??null},!!o.ask)){const abs=pc.ix.map(j=>ix[j]!)
    if(pc.doubt&&o.ask){const rd=doubtReadings(Wp,pc),one=clean(txt(rd.one.map(j=>ix[j]!))),parts=rd.parts.map(x=>clean(txt(x.map(j=>ix[j]!)))).filter(Boolean)
-    if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts});continue}}
+    if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:out.length});continue}}
    headCut(abs)}}
  let cur:number[]=[]
  for(let k=0;k<W.length;k++){if(W[k]===','||W[k]===';'||W[k]===':'){flushPart(cur);cur=[];continue}cur.push(k)}
  flushPart(cur)
+ // 29/10 (banco liste: 81 scritture dirette sbagliate su 1200): senza virgola, punto e virgola o a capo scritti, un elenco lungo
+ // non si scrive mai subito: si propone («Ho capito così…») e serve il «sì». Lo spazio doppio è solo un indizio.
+ // Rischiosi: lo spazio doppio usato come confine, oppure un nome di 4+ parole con dentro una parola che apre un piatto (o una maiuscola).
+ {const typed=seg.some(x=>(x.w===','||x.w===';')&&x.raw!=='¦'),dbl=seg.some(x=>x.raw==='¦')
+  const inner=out.map(clean).some(n=>{const ws=n.split(/\s+/),pw=ws.map(w=>plain(w));return ws.length>=4&&ws.some((w,i)=>i>0&&!PREP.has(pw[i-1]!)&&!['e','ed','con','di','o','a','in'].includes(pw[i-1]!)&&(HEAD.has(pw[i]!)||(/^\p{Lu}\p{Ll}/u.test(w)&&/^\p{Ll}/u.test(ws[i-1]!))))})
+  const long=out.map(clean).some(n=>n.split(/\s+/).length>=8)
+  if(!typed&&(dbl||inner||long))guessed=true}
  return{names:out.map(clean).filter(n=>!!n&&!SKIP.has(plain(n))),doubts,guessed}}
 export function splitNames(seg:Tok[],known:string[],o:Omit<SplitOpts,'ask'>={}):string[]{return splitNamesX(seg,known,{...o,ask:false}).names}
 const clean=(n:string)=>{let ws=n.replace(/\s+/g,' ').trim().split(' ').filter(Boolean)
@@ -244,6 +256,8 @@ const clean=(n:string)=>{let ws=n.replace(/\s+/g,' ').trim().split(' ').filter(B
  while(ws.length&&(fill(ws[ws.length-1]!)||PREP.has(plain(ws[ws.length-1]!))))ws.pop()
  return ws.join(' ').replace(/' /g,"'").replace(/^l'\s*/i,'').trim()}
 
+// 29/10 (banco liste): i pezzi dubbi tornano al loro posto nell'elenco, non in fondo
+const inOrder=(names:string[],ds:{at?:number,names:string[]}[])=>{const out:string[]=[];for(let i=0;i<=names.length;i++){for(const d of ds)if((d.at??names.length)===i)out.push(...d.names);if(i<names.length)out.push(names[i]!)};return out}
 export type InsertParse={lists:{secId:string|null,word:string,names:string[],doubts?:Doubt[]}[],loose:string[],guessed?:boolean}
 /** Liste per sottomenu del testo (già tolte le parole del Menu): «nei primi inserisci A, B e C e nei secondi D», «inserisci A e B nei
  * primi», «primi: A, B; secondi: C». `loose` = nomi senza sottomenu detto. */
@@ -697,7 +711,7 @@ function guessedPlan(info:MenuInfo,parse:InsertParse):{lists:InsertParse['lists'
   if(s)add(s.id,s.name,n);else unplaced.push(n)}
  return{lists,unplaced}}
 function proposeFrom(info:MenuInfo,parse:InsertParse,clearIds:string[],vocab:string[],lexicon:Lexicon|null,unplaced:string[]=[]):RuleResult{
- const lists=parse.lists.filter(l=>l.secId).map(l=>{const sec=info.secs.find(x=>x.id===l.secId);return{secId:l.secId!,names:[...l.names,...(l.doubts??[]).flatMap(d=>guessNames(d,sec?.name??null,lexicon))].map(n=>newName(n,vocab))}}).filter(l=>l.names.length)
+ const lists=parse.lists.filter(l=>l.secId).map(l=>{const sec=info.secs.find(x=>x.id===l.secId);return{secId:l.secId!,names:inOrder(l.names,(l.doubts??[]).map(d=>({at:d.at,names:guessNames(d,sec?.name??null,lexicon)}))).map(n=>newName(n,vocab))}}).filter(l=>l.names.length)
  const ids=new Set(clearIds),secs=info.secs.filter(x=>info.items.some(r=>ids.has(r.id)&&r.sectionId===x.id))
  const head=lists.length===1&&!secs.some(x=>x.id!==lists[0]!.secId)?'Ho capito così, nei *'+info.secs.find(x=>x.id===lists[0]!.secId)!.name+'* del '+mLabel(info.menu.name)+':':'Ho capito così, nel '+mLabel(info.menu.name)+':'
  const out=[head]

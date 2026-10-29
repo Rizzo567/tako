@@ -115,8 +115,8 @@ describe('RL5) liste senza verbo né virgole dopo «elimina»: proposta giusta, 
   expect(G(r.menus[2],'Secondi')).toEqual(['Costata di manzo','Costine di maiale','Patate prezzemolate'])})
  it('«Cotoletta» intera resta maiuscola, «cotol» si espande',async()=>{const r=await play(['Eliminare tutti I secondi dal menù pranzo','inserisci cotol alla milanese, Cotoletta di pollo'])
   expect(G(r.menus[2],'Secondi')).toEqual(['Cotoletta alla milanese','Cotoletta di pollo'])})
- it('una parola del locale con la virgola («rucola,») non sporca il nome nuovo',async()=>{const r=await play(['Eliminare tutti I secondi dal menù pranzo','inserisci tagliata con rucola e grana'])
-  expect(G(r.menus[2],'Secondi')).toEqual(['Tagliata con rucola e grana'])})})
+ it('una parola del locale con la virgola («rucola,») non sporca il nome nuovo',async()=>{const r=await play(['Eliminare tutti I secondi dal menù pranzo','inserisci tagliata con rucola e grana','sì'])
+  expect(G(r.menus[3],'Secondi')).toEqual(['Tagliata con rucola e grana'])})})
 
 describe('RL6) «sostituisci X con Y» nel Menu a prezzo fisso: Y al posto di X',()=>{
  it('scaloppine al vino bianco → scaloppine al limone, stesso posto',async()=>{const r=await play(['nel menu sera sostituisci le scaloppine al vino bianco con scaloppine al limone'])
@@ -208,3 +208,36 @@ describe('RL13) proposta lasciata cadere: avviso coi piatti',()=>{
   expect(r.replies[2]).not.toMatch(/NON l’ho inserito/);expect(secItems(r.menus[3],'Menu Giorno','Secondi').length).toBe(3)})
  it('«no» alla proposta: nessun avviso',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','no'])
   expect(r.replies[2]).not.toMatch(/NON l’ho inserito/)})})
+
+// Banco liste 29/10 (tests/eval/split-battery-1029.test.ts, nomi veri in un file privato): i casi tipo, con nomi sintetici.
+describe('RL14) liste senza virgole: mai scritte subito, proposta giusta',()=>{
+ const G=(w:any,s:string)=>secItems(w,'Menu Giorno',s)
+ const cases:[string,string,string[]][]=[
+  ['Secondi','gamberoni alla griglia  Stinco di maiale al forno con contorno  Cotoletta di pollo con contorno',['Gamberoni alla griglia','Stinco di maiale al forno con contorno','Cotoletta di pollo con contorno']],
+  ['Primi','Rigatoni cacio e pepe la parmigiana',['Rigatoni cacio e pepe','Parmigiana']],
+  ['Secondi','scaloppine al vino bianco fritto solo totani grigliata di pesce',['Scaloppine al vino bianco','Fritto solo totani','Grigliata di pesce']],
+  ['Contorni','patatine fritte trevisana alla griglia patate al forno',['Patatine fritte','Trevisana alla griglia','Patate al forno']],
+  ['Primi','orzo con gamberi e zucchine sedanini con crema di zucca e speck croccante',['Orzo con gamberi e zucchine','Sedanini con crema di zucca e speck croccante']]]
+ for(const [sec,list,want] of cases)it(list,async()=>{const r=await play(['Eliminare tutti i '+sec.toLowerCase()+' dal menù pranzo','Inserisci '+list,'Si'])
+  expect(G(r.menus[2],sec)).toEqual([]);expect(r.replies[1]).toMatch(/Ho capito così/);expect(G(r.menus[3],sec)).toEqual(want)})
+ it('un piatto di 4+ parole senza virgole: si conferma, non si scrive subito',async()=>{const r=await play(['Eliminare tutti i secondi dal menù pranzo','Inserisci patata chips insalata mista'])
+  expect(G(r.menus[2],'Secondi')).toEqual([]);expect(r.replies[1]).toMatch(/Ho capito così/)})
+ it('con le virgole si scrive subito',async()=>{const r=await play(['Eliminare tutti i secondi dal menù pranzo','Inserisci coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure'])
+  expect(G(r.menus[2],'Secondi')).toEqual(['Coppa alla griglia','Parmigiana di melanzane','Fritto di anelli con verdure'])})})
+
+// 29/10 — modo d'uso deciso da Manuel per Luisa: «svuota il menu pranzo», poi «i primi sono …, i secondi sono …, i contorni sono …».
+describe('RL15) «svuota il menu pranzo» + «i primi sono … i secondi sono … i contorni sono …»',()=>{
+ const G=(w:any,s:string)=>secItems(w,'Menu Giorno',s)
+ const P1=["Penne all'arrabbiata",'Tagliolini panna speck e zucchine','Strozzapreti ai 4 formaggi'],S1=['Coppa alla griglia','Parmigiana di melanzane','Fritto di anelli con verdure'],C1=['Cavolfiore gratinato','Broccoli lessi','Peperoni fritti con aglio']
+ const msgs:[string,string][]=[
+  ['una riga, virgole',"i primi sono penne all'arrabbiata, tagliolini panna speck e zucchine, strozzapreti ai 4 formaggi; i secondi sono coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure; i contorni sono cavolfiore gratinato, broccoli lessi, peperoni fritti con aglio"],
+  ['a capo, senza virgole',"I primi sono penne all'arrabbiata tagliolini panna speck e zucchine strozzapreti ai 4 formaggi\nI secondi sono coppa alla griglia parmigiana di melanzane fritto di anelli con verdure\nI contorni sono cavolfiore gratinato broccoli lessi peperoni fritti con aglio"],
+  ['una riga senza virgole',"i primi sono penne all'arrabbiata tagliolini panna speck e zucchine strozzapreti ai 4 formaggi i secondi sono coppa alla griglia parmigiana di melanzane fritto di anelli con verdure i contorni sono cavolfiore gratinato broccoli lessi peperoni fritti con aglio"],
+  ['un piatto per riga',"Primi:\nPenne all'arrabbiata\nTagliolini panna speck e zucchine\nStrozzapreti ai 4 formaggi\nSecondi:\nCoppa alla griglia\nParmigiana di melanzane\nFritto di anelli con verdure\nContorni:\nCavolfiore gratinato\nBroccoli lessi\nPeperoni fritti con aglio"]]
+ for(const [lab,m] of msgs)it(lab,async()=>{const r=await play(['svuota il menu pranzo',m,'sì'])
+  expect([G(r.menus[1],'Primi'),G(r.menus[1],'Secondi'),G(r.menus[1],'Contorni')]).toEqual([[],[],[]])
+  const fin=/Ho capito così/.test(r.replies[1]!)?r.menus[3]:r.menus[2]
+  expect([G(fin,'Primi'),G(fin,'Secondi'),G(fin,'Contorni')]).toEqual([P1,S1,C1]);expect(allItems(fin).includes('Menu Cena')).toBe(true)})
+ it('in tre messaggi separati',async()=>{const r=await play(['svuota il menu pranzo',"i primi sono penne all'arrabbiata, tagliolini panna speck e zucchine, strozzapreti ai 4 formaggi",'i secondi sono coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure','i contorni sono cavolfiore gratinato, broccoli lessi, peperoni fritti con aglio'])
+  expect([G(r.menus[4],'Primi'),G(r.menus[4],'Secondi'),G(r.menus[4],'Contorni')]).toEqual([P1,S1,C1])})
+ it('il Menu Cena non si tocca',async()=>{const r=await play(['svuota il menu pranzo',msgs[0]![1],'sì']);for(const s of ['Primi','Secondi','Contorni'])expect(CENA(r.menus[r.menus.length-1],s)).toEqual(CENA(r.menus[0],s))})})
