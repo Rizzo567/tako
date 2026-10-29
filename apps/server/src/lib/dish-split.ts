@@ -155,7 +155,7 @@ export function doubtAnswer(text:string):'one'|'split'|null{const p=plain(text).
 // ---------- correzioni del titolare («coppa è un piatto a parte», «pasta e fagioli è un piatto solo») ----------
 export type Correction={kind:'split'|'join',phrase:string,n:number|null}
 const NUM:Record<string,number>={due:2,'2':2,tre:3,'3':3,quattro:4,'4':4}
-const BAD_PHRASE=/\d|\b(?:prezz\w*|euro|foto|menu|sottomenu|sezion\w*|categori\w*|ordin\w*|tavol\w*|conto|scontrin\w*|cliente|clienti|questo|questa|quello|quella|tutto|tutti|cosa)\b/
+const BAD_PHRASE=/\d|\b(?:prezz(?:o|i|ario|ari)|euro|foto|menu|sottomenu|sezion\w*|categori\w*|ordin\w*|tavol\w*|conto|scontrin\w*|cliente|clienti|questo|questa|quello|quella|tutto|tutti|cosa)\b/
 const KIND_W='(?:piatt[oi]|contorn[oi]|second[oi]|prim[oi]|dolc[ei]|antipast[oi]|portat[ae]|cos[ae])'
 /** Frase di correzione della divisione. null = non è una correzione. */
 export function parseCorrection(text:string):Correction|null{

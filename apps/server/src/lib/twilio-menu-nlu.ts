@@ -235,7 +235,7 @@ export function isCompoundMessage(raw:string,refs:MenuRef[]){
 export function botQuestion(raw:string):boolean{
  const t=plainText(raw).replace(/[,.]/g,' ').replace(/\s+/g,' ').trim(),w=t.split(' ').filter(Boolean)
  if(!t||w.length>10||/\d/.test(t))return false
- if(/\b(mett\w*|aggiung\w*|togli\w*|cambi\w*|elimin\w*|nascond\w*|prezz\w*|finit\w*|esaurit\w*|piatt\w*|menu)\b/.test(t))return false
+ if(/\b(mett\w*|aggiung\w*|togli\w*|cambi\w*|elimin\w*|nascond\w*|prezz(?:o|i|ario|ari)|finit\w*|esaurit\w*|piatt\w*|menu)\b/.test(t))return false
  const what='(?:(?:un |una |il |la |l )?(?:bot|chatbot|robot|macchina|persona|umano|umana|essere umano|intelligenza artificiale|computer|programma|automatico|automatica|vero|vera)|(?:un |una |l )(?:ai|ia))'
  return new RegExp(`\\b(?:sei|siete)\\s+(?:tu\\s+)?(?:davvero\\s+)?${what}\\b`).test(t)||new RegExp(`\\b(?:parlo|sto parlando|scrivo|sto scrivendo|chatto)\\s+con\\s+${what}\\b`).test(t)||/^(?:ma )?chi sei(?: tu)?$/.test(t)||/\bc e (?:una persona|qualcuno)\b/.test(t)
 }
@@ -269,7 +269,7 @@ export function linkIntent(raw:string,dishNames:readonly string[]=[]):LinkIntent
  const digital=/\bmenu (?:digitale|online|on line|pubblico|dei clienti|sul telefono)\b/.test(t),linkWord=/\b(link|indirizz\w*|url|sito)\b/.test(t)
  if(linkWord)return 'menu'
  if(digital&&(w.length<=3||ask.test(t)))return 'menu'
- if(/\b(dove|come)\b.*\b(vedo|vedere|vedono|apro|aprire|trovo|trovare)\b|\b(vedo|vedere|vedono|apro|aprire|trovo|trovare)\b.*\bdove\b/.test(t)&&!/\b(piatt\w*|prezz\w*|finit\w*|esaurit\w*|nascost\w*)\b/.test(t))return 'menu'
+ if(/\b(dove|come)\b.*\b(vedo|vedere|vedono|apro|aprire|trovo|trovare)\b|\b(vedo|vedere|vedono|apro|aprire|trovo|trovare)\b.*\bdove\b/.test(t)&&!/\b(piatt\w*|prezz(?:o|i|ario|ari)|finit\w*|esaurit\w*|nascost\w*)\b/.test(t))return 'menu'
  if(/^(?:fammi vedere|fammelo vedere|voglio vedere|posso vedere|mostrami|mandami|dammi|passami) (?:il )?(?:mio )?menu$/.test(t))return 'menu'
  return null
 }
@@ -298,7 +298,7 @@ export function pdfIntent(raw:string,menus:readonly {id:string,name:string}[],di
  // «che ho appena cambiato / modificato»: racconta una modifica già fatta, non ne chiede una.
  t=t.replace(/\b(?:che |quello che |come )?(?:ho|abbiamo|hai|avete|ha) (?:appena |gia |ora |adesso )?\w+(?:at|ut|it)[oaie]\b/g,' ').replace(/\s+/g,' ').trim()
  const w=t.split(' ').filter(Boolean),pad=' '+t+' '
- const change=/\b(mett\w*|aggiung\w*|togli\w*|tolg\w*|cambi\w*|elimin\w*|spost\w*|nascond\w*|rimett\w*|cancell\w*|inserisc\w*|lev\w*|modific\w*|aggiorn[aio]|aggiornare|pubblic\w*|rinomin\w*|scriv\w*|carica\w*|svuot\w*|finit\w*|esaurit\w*|prezz\w*|rimuov\w*|sostitu\w*|disattiv\w*|attiv\w*|crea\w*|rifa\w*|rifar\w*|traduc\w*|tradur\w*|tradott\w*|duplic\w*|chiud\w*|ordin\w*|sistem\w*|ripristin\w*|copi\w*|foto\w*|immagin\w*|ricevut\w*|clienti|lista|elenco|testo|scritto|vedere|sapere|visibil\w*)\b/
+ const change=/\b(mett\w*|aggiung\w*|togli\w*|tolg\w*|cambi\w*|elimin\w*|spost\w*|nascond\w*|rimett\w*|cancell\w*|inserisc\w*|lev\w*|modific\w*|aggiorn[aio]|aggiornare|pubblic\w*|rinomin\w*|scriv\w*|carica\w*|svuot\w*|finit\w*|esaurit\w*|prezz(?:o|i|ario|ari)|rimuov\w*|sostitu\w*|disattiv\w*|attiv\w*|crea\w*|rifa\w*|rifar\w*|traduc\w*|tradur\w*|tradott\w*|duplic\w*|chiud\w*|ordin\w*|sistem\w*|ripristin\w*|copi\w*|foto\w*|immagin\w*|ricevut\w*|clienti|lista|elenco|testo|scritto|vedere|sapere|visibil\w*)\b/
  const complaint=/\b(lent\w*|non (?:si )?(?:apre|funziona|va|carica|vede|parte|entra|stampa|riesco|esce|arriva)|blocc\w*|error\w*|rott\w*|sbagliat\w*|problem\w*|manca\w*|bianc\w*|vuot\w*|brutt\w*|piccol\w*)\b/
  if(change.test(t)||complaint.test(t))return null
  // 28/10 sera (audit): richieste che il PDF non soddisfa («senza i primi», «di ieri», «per email», «in inglese», «a mia figlia», «più grande»,

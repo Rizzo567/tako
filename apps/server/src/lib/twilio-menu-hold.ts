@@ -84,7 +84,7 @@ export function holdFromMessage(text:string,sections:SectionRef[],refs:MenuRef[]
   // «non l'ho capito» solo per parti davvero incomprensibili: niente piatti (anche parziali), niente numeri, niente parole del
   // servizio (promo, evidenza, porzioni, resta, finito, escluso…): quelle restano al flusso di prima, che le sa leggere.
   const f=holdFlat(p);if(findDishes(p,refs).length||preselect(p,refs,1).length||words(p).length===0||/\d/.test(f)||f.split(' ').some(w=>wordNumber(w)!==null)
-   ||/\b(promo\w*|offert\w*|scont\w*|evidenza|porzion\w*|rest\w*|riman\w*|finit\w*|esaurit\w*|esclus\w*|tranne|eccetto|happy|hour|ore|giorn\w*|oggi|domani|sera|pranzo|cena|menu|piatt\w*|prezz\w*|euro|cost\w*|metti\w*|togli\w*|nascond\w*|aggiung\w*|cambi\w*|ultim\w*|disponibil\w*|tutt\w*|non|no|ma|pero|cosi|anche|pure)\b/.test(f))return false
+   ||/\b(promo\w*|offert\w*|scont\w*|evidenza|porzion\w*|rest\w*|riman\w*|finit\w*|esaurit\w*|esclus\w*|tranne|eccetto|happy|hour|ore|giorn\w*|oggi|domani|sera|pranzo|cena|menu|piatt\w*|prezz(?:o|i|ario|ari)|euro|cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|metti\w*|togli\w*|nascond\w*|aggiung\w*|cambi\w*|ultim\w*|disponibil\w*|tutt\w*|non|no|ma|pero|cosi|anche|pure)\b/.test(f))return false
   asks.push({type:'unknown',word:word(p)});unclear++;return true}
  // Fase B: «… in un'altra categoria, speciali» non è un elenco di piatti: la categoria la legge l'aggiunta.
  if(startsWithCreate(text)&&/\b(?:categori[ae]|sezion[ei])\b/i.test(text))return null

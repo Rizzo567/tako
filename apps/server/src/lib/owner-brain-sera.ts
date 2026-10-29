@@ -40,7 +40,7 @@ const CMD_VERB=/\b(?:modifich\w*|aggiung\w*|inserisc\w*|aument\w*|alz\w*|abbass\
 const CLITIC=/\b(?:mett|cre|chiam|spost|aggiung|port|fa|lasci|aggiorn|tien|rimett|nascond|togl|elimin|cancell)\w*?(?:lo|la|li|le|ne|celo|cela|melo|mela)\b/
 const ANSWER_LEAD=/^(?:s[iì]|no|ok|okay|anzi|invece|solo|solamente|soltanto|ho detto|intendevo|esatto|quell[aoie]|il primo|la prima|il secondo|la seconda|tutt[ieoa]|entramb\w*|nessun\w*|giusto|certo|va bene|perfetto|si ma|no ma)\b/
 const DROP_PENDING=/\b(?:fa niente|fa lo stesso|lascia (?:stare|perdere)|lasciamo (?:stare|perdere)|non importa|non fa niente|vabbe|va be|vabbeh|lascia correre)\b/
-const KIND=(p:string)=>/\b(?:aggiung\w*|inserisc\w*|crea\w*|nuov[oa])\b/.test(p)?'create':/\b(?:aument\w*|alz\w*|abbass\w*|diminu\w*|ribass\w*|scont\w*|prezz\w*|euro|costa\w*|passa)\b|\d/.test(p)?'price':/\b(?:togli\w*|nascond\w*|mostra|rimett\w*)\b/.test(p)?'hide':/\b(?:elimin\w*|cancell\w*)\b/.test(p)?'delete':/\b(?:rinomin\w*|nome)\b/.test(p)?'rename':/\bspost\w*\b/.test(p)?'move':'other'
+const KIND=(p:string)=>/\b(?:aggiung\w*|inserisc\w*|crea\w*|nuov[oa])\b/.test(p)?'create':/\b(?:aument\w*|alz\w*|abbass\w*|diminu\w*|ribass\w*|scont\w*|prezz(?:o|i|ario|ari)|euro|costa(?:no|re|va|vano)?|passa)\b|\d/.test(p)?'price':/\b(?:togli\w*|nascond\w*|mostra|rimett\w*)\b/.test(p)?'hide':/\b(?:elimin\w*|cancell\w*)\b/.test(p)?'delete':/\b(?:rinomin\w*|nome)\b/.test(p)?'rename':/\bspost\w*\b/.test(p)?'move':'other'
 const STOPW=new Set(['menu','sottomenu','piatto','piatti','prezzo','prezzi','euro','tutti','tutte','della','delle','degli','dello','nella','nelle','negli','alla','alle','agli','allo','anche','voglio','vorrei','adesso','allora','quello','quella','questi','queste','sono','quelli','quelle','perche','dentro','dove','come'])
 /** true = il messaggio è un comando indipendente dalla domanda in sospeso: la domanda si chiude e il messaggio va da solo.
  * Vale per le domande del modello (brain_ask) senza piatti omonimi in attesa. `about` = domanda + richiesta originale. */
@@ -213,7 +213,7 @@ export type SessState={menuId:string,menuName:string,done:Record<string,string[]
  prices?:Record<string,number>,applied?:boolean}
 export const SESSION_MAX_ROUNDS=10
 const START=/\b(?:modifich\w*|cambi\w*|aggiorn\w*|rifacciamo|rifare|rifai|facciamo|sistem\w*|impost\w*|prepar\w*|inserisc\w*|inseriamo|mettiamo|scriviamo|cambiamo|aggiorniamo)\b/
-const NOT_SESSION=/\b(?:nome|rinomin\w*|visibil\w*|mostra\w*|nascond\w*|elimin\w*|cancell\w*|aument\w*|abbass\w*|alz\w*|diminu\w*|prezz\w*|euro|formul\w*|fisso|carta|opzion\w*)\b|\d/
+const NOT_SESSION=/\b(?:nome|rinomin\w*|visibil\w*|mostra\w*|nascond\w*|elimin\w*|cancell\w*|aument\w*|abbass\w*|alz\w*|diminu\w*|prezz(?:o|i|ario|ari)|euro|formul\w*|fisso|carta|opzion\w*)\b|\d/
 /** «modifichiamo menu pranzo», «aggiorniamo il menu del giorno», «facciamo il menu di oggi del pranzo»: il Menu della sessione (uno solo). */
 export function sessionStart<T extends {name:string}>(text:string,menus:T[]):T|null{const p=plain(text);if(!/\bmenu\b/.test(p.replace(/\bsottomenu\b/g,''))||!START.test(p)||NOT_SESSION.test(p))return null;const m=namedMenus(text,menus);return m.length===1?m[0]!:null}
 /** Parole del messaggio oltre all'avvio («modifichiamo menu pranzo» → 0): con piatti dentro il messaggio va anche al modello. */

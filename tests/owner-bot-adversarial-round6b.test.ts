@@ -298,7 +298,8 @@ add('annulla',['la tagliata costa 20',W(30),'torna indietro'],P(TAG,20),{replyAt
 add('annulla',['la tagliata costa 20',D(TAG,'price',22),'annulla'],NONE,{replyAt:[[1,/Non annullo/]]})
 add('annulla',['la tagliata costa 20',D(COT,'price',17),'annulla'],NONE,{replyAt:[[1,DONE]],note:'dashboard su un’altra voce: annulla'})
 add('annulla',['togli la cotoletta',D(COT,'featured',true),'annulla'],HI(COT,true),{replyAt:[[1,/Non annullo/]],note:'dashboard sulla stessa voce (altro campo): non tocca'})
-add('annulla',['la tagliata costa 20','la cotoletta costa 16','annulla','annulla'],P(TAG,20),{replyAt:[[2,DONE],[3,/Non ci sono modifiche in attesa/]],note:'solo l’ultima pubblicazione'})
+// 29/10: «annulla» a più passi (piano del 28/10, bug noto «annulla di un solo passo»): il secondo annulla toglie anche la tagliata
+add('annulla',['la tagliata costa 20','la cotoletta costa 16','annulla','annulla'],NONE,{replyAt:[[2,DONE],[3,DONE]],note:'annulla a più passi (29/10)'})
 const R4b='la tagliata a 20, la cotoletta a 16, la diavola a 9 e la capricciosa a 10'
 const R4bAI=()=>({intent:'change',actions:[[TAG,20],[COT,16],[DIA,9],[CAP,10]].map(([d,p])=>({action:'set_price',item_id:ID[d as string],price:p}))})
 add('annulla',[R4b,'ok','annulla'],NONE,{ai:R4bAI,replyAt:[[2,DONE]]})

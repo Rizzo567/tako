@@ -36,7 +36,7 @@ export function isAffirmative(message:string){const w=plain(message).split(' ').
 // Conferma (fase R, R5.1): la decide il MODELLO (confirm_pending) in qualunque forma («va bene così», «ok vai», «procedi»…).
 // Il server la rifiuta solo se il messaggio la contraddice: negazione/correzione, numeri, richiesta lunga. È un vincolo, non una lista di frasi.
 const CONFIRM_STOP=/\b(no|non|anzi|aspetta|tranne|pero|però|ma|invece|cambia|lascia|stop|annull\w*|niente|sbagliat\w*|meglio|prima)\b|\d/
-const CONFIRM_OTHER=/\b(mett\w*|togli\w*|nascond\w*|aggiung\w*|spost\w*|rinomin\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|scont\w*|promo|evidenz\w*|finit\w*|esaurit\w*|disponibil\w*|prezz\w*|mostr\w*|rimett\w*|lev\w*|chiam\w*|categori\w*|piatt\w*|euro)\b/
+const CONFIRM_OTHER=/\b(mett\w*|togli\w*|nascond\w*|aggiung\w*|spost\w*|rinomin\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|scont\w*|promo|evidenz\w*|finit\w*|esaurit\w*|disponibil\w*|prezz(?:o|i|ario|ari)|mostr\w*|rimett\w*|lev\w*|chiam\w*|categori\w*|piatt\w*|euro)\b/
 /** true = il messaggio non può confermare (contraddice, chiede altro o nomina un piatto). refs = piatti del menu. */
 export function confirmBlocked(message:string,refs:{name:string}[]=[]){const p=plain(message).replace(/\b(?:toglil|leval|levatel)[oaie]\b/g,' ').replace(/\s+/g,' ').trim(),w=p.split(' ').filter(Boolean)
  if(!w.length||w.length>10||CONFIRM_STOP.test(p)||CONFIRM_OTHER.test(p))return true
@@ -262,7 +262,8 @@ export function namedSectionMismatch(message:string,actions:MenuAction[],section
   // notte 22/10 (bv-categorie-001 «un'altra categoria, ovvero primi», «un'altra categoria ancora, chiamandola speciali»): le parole di raccordo non sono il nome.
   if(['ovvero','cioe','ossia','ancora','chiamata','chiamandola','chiamato','detta'].includes(w0)){if(!w1)continue;w0=w1;w1=''}
   if(w0.length<3||['che','si','chiama','nuova','nuovo','piu','di','ancora','chiamandola'].includes(w0))continue
-  const known=sections.some(s=>{const sw=plain(s.name).split(' ');return sw[0]!.slice(0,5)===w0.slice(0,5)||sameSection(s.name,w0)||(!!w1&&sameSection(s.name,w0+' '+w1))})||[...fresh].some(f=>f.split(' ')[0]!.slice(0,5)===w0.slice(0,5))||sections.some(s=>!!s.pub&&nameInText(s.pub,w0+' '+w1,true))
+  // 29/10 (QA dal vivo «aggiungi nelle classiche la boscaiola a 9» con «Le Classiche»): l'articolo iniziale del sottomenu non conta
+  const known=sections.some(s=>{const sw0=plain(s.name).split(' '),sw=sw0.length>1&&/^(?:il|lo|la|l|i|gli|le)$/.test(sw0[0]!)?sw0.slice(1):sw0;return sw[0]!.slice(0,5)===w0.slice(0,5)||sameSection(sw.join(' '),w0)||sameSection(s.name,w0)||(!!w1&&sameSection(s.name,w0+' '+w1))})||[...fresh].some(f=>f.split(' ')[0]!.slice(0,5)===w0.slice(0,5))||sections.some(s=>!!s.pub&&nameInText(s.pub,w0+' '+w1,true))
   if(!known)return true}
  return false}
 

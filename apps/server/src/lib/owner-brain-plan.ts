@@ -6,7 +6,7 @@
  * G6 prezzi implausibili → conferma scritta). I fatti nella risposta li scrive il server DOPO la rilettura (composeReply).
  * Se Groq è giù, la quota è finita, il JSON non è valido o la chiamata è lenta → {path:'fallback'}: il route usa il
  * percorso deterministico attuale, invariato. */
-import {parseInsert,sameName} from './owner-brain-svuota.js'
+import {parseInsert,sameName,menusIn} from './owner-brain-svuota.js'
 import {randomUUID} from 'node:crypto'
 import {allOfSections,namedSections} from './owner-brain-sections.js'
 import {chatModels,groqBase,withRateLimit,GroqBusy,parseJson,validateMenuPlan,describeAction,readText,planText,plain,g9DishMentioned,g9Prices,relativeDelta,type GroqOptions,type MenuRef,type SectionRef,type MenuAction,type MenuPlan} from './twilio-menu-ai.js'
@@ -248,6 +248,8 @@ export function validateBrainPlan(raw:unknown,ctx:Pick<BrainContext,'codes'>,inp
  return d}
 function validateBrainPlanCore(raw:unknown,ctx:Pick<BrainContext,'codes'>,input:{freshIds?:Set<string>,refs:MenuRef[],sections:SectionRef[],message:string,memory?:BrainMemoryEntry[],pendingActions?:MenuAction[]|null,clarifySource?:string|null,clarifyIds?:string[]|null,history?:BrainTurn[],restorable?:Map<string,MenuAction[]>,now?:number,exclude?:Excluded[],draftText?:string,twinIds?:string[],fixedSecIds?:Set<string>,menus?:BrainContextInput['menus']}):Omit<BrainDecision,'path'|'usage'|'tokens'>{
  const data=parseJson(raw),{refs,sections}=input,message=dialectNumbers(input.message),byId=new Map(refs.map(r=>[r.id,r])),notes:string[]=[]
+ // il Menu conta solo se detto con «menu» («menù sera», «menu cena»), mai «stasera» da solo (revisione 29/10)
+ const saidMenus=()=>/\bmen[uù]\b/i.test(input.message)?new Set(menusIn(input.message,input.menus??[]).map(m=>plain(m.name))):new Set<string>()
  const map=(v:unknown)=>typeof v==='string'?ctx.codes.get(v.trim().toLowerCase())??null:null
  const empty={type:'clarify',ids:[]} as MenuPlan
  if(!data||typeof data!=='object'||Array.isArray(data))return{intent:'clarify',plan:empty,exclude:[],aliasesUsed:[],replyDraft:'',notes:['json_non_oggetto']}
@@ -332,7 +334,15 @@ function validateBrainPlanCore(raw:unknown,ctx:Pick<BrainContext,'codes'>,input:
    if(v.type==='change'&&v.actions.length===1)return{intent:'clarify',plan:{type:'clarify',ids:[]},hold:{kind:'hold',actions:[],asks:[{type:'confirm',word:message.slice(0,60),action:v.actions[0]!}]},exclude,aliasesUsed,replyDraft:'',notes:[...notes,'conferma']}}
   if(plan.type==='clarify'&&ids.length>1&&acts.length===1&&BRAIN_ACTIONS.includes(acts[0]?.action)&&acts[0].action!=='restore'&&!question){const a=acts[0],id=map(a.item)??ids[0]!
    if(ids.includes(id)&&!(a.action==='set_price'&&a.price==null)){const v=validateMenuPlan({intent:'change',actions:[legacyAction(a,x=>x===a.item?id:map(x))]},refs,{sections,message,exclude,trustedIds:new Set(ids),checkCompleteness:false})
-    if(v.type==='change'&&v.actions.length===1)plan={type:'clarify',ids:ids.slice(0,8),actions:v.actions}}}
+    if(v.type==='change'&&v.actions.length===1){const act=v.actions[0]!
+     // 29/10 (QA dal vivo «il nodino è tornato» → domanda tra 3 nodini): per «finito/tornato» vale l'UNICO omonimo che può cambiare.
+     // 29/10 (QA dal vivo «le scaloppine del menu sera sono finite» → chiedeva anche quelle alla carta): Menu detto = solo i suoi piatti.
+     const said=saidMenus(),pool0=said.size?ids.filter(x=>said.has(plain(byId.get(x)?.menu??''))):ids,pool=pool0.length?pool0:ids
+     const one=(x:string,note:string)=>({intent:'change' as const,plan:{type:'change' as const,actions:[{...act,id:x} as MenuAction]},exclude,aliasesUsed,replyDraft:'',notes:[...notes,note]})
+     // solo «tornato» (revisione: un «finito» ripetuto non deve finire su un omonimo mai nominato); candidati = omonimi veri
+     if(act.kind==='available'&&act.value===true){const can=pool.filter(x=>{const o=byId.get(x);return !!o&&!o.hidden&&o.available===false&&(x===ids[0]||rivalDishes(ids[0]!,message,refs).includes(x)||rivalDishes(x,message,refs).length>0)});if(can.length===1)return one(can[0]!,'unico_nello_stato')}
+     if(pool.length===1&&pool.length<ids.length)return one(pool[0]!,'unico_nel_menu_detto')
+     plan={type:'clarify',ids:ids.slice(0,8),actions:v.actions}}}}
   return{intent,plan,exclude,aliasesUsed,replyDraft:typeof data.clarify?.question==='string'?data.clarify.question.slice(0,300):reply,notes}}
  // change
  const actions=Array.isArray(data.actions)?data.actions.slice(0,201):[]
@@ -418,7 +428,17 @@ const lastBotTurn=[...history].reverse().find(t=>t.role==='bot'),staleQuestion=!
     // notte 22/10 (QA v143 «la carbonara a dieci e mezzo»): per un PREZZO, un omonimo di un Menu a prezzo fisso (piatto a 0 €, il prezzo
     // non si mette lì) non è un rivale di un piatto alla carta col prezzo: vale quello alla carta.
     const t0=byId.get(id)!,priceAct=plan.actions.some(a=>'id' in a&&(a as any).id===id&&(a.kind==='price'||a.kind==='promo'))
-    const r=[...rivalDishes(id,message,refs),...dominatedBy(id,message,refs),...dim(id)].filter(x=>x!==id&&inOpen(x)&&!(priceAct&&t0.price>0&&(byId.get(x)?.price??1)<=0));if(r.length)doubt.set(id,[id,...new Set(r)])}
+    const r=[...rivalDishes(id,message,refs),...dominatedBy(id,message,refs),...dim(id)].filter(x=>x!==id&&inOpen(x)&&!(priceAct&&t0.price>0&&(byId.get(x)?.price??1)<=0))
+    // 29/10 (QA dal vivo «nodino alla griglia è finito» → «il nodino è tornato» chiedeva tra 3 nodini): per «finito/tornato» tra gli
+    // omonimi conta solo chi può cambiare davvero. Se UNO solo è nello stato opposto (l'unico finito per «tornato»), è lui.
+    const avAct=plan.actions.find(a=>'id' in a&&(a as any).id===id&&a.kind==='available') as any
+    if(r.length){const said=saidMenus(),all0=[id,...new Set(r)],in0=said.size?all0.filter(x=>said.has(plain(byId.get(x)?.menu??''))):all0,all=in0.length?in0:all0
+     // revisione 29/10: si spostano TUTTE le azioni di quel piatto (mai un prezzo lasciato sull'omonimo sbagliato)
+     const moveAll=(to:string)=>{for(const a of plan.actions)if('id' in a&&(a as any).id===id)(a as any).id=to}
+     if(avAct&&avAct.value===true){const can=all.filter(x=>{const o=byId.get(x);return !!o&&!o.hidden&&o.available===false});if(can.length===1){moveAll(can[0]!);continue}}
+     if(all.length===1&&said.size){moveAll(all[0]!);continue}
+     if(all.length<all0.length){doubt.set(id,all);continue}}
+    if(r.length)doubt.set(id,[id,...new Set(r)])}
   if(doubt.size){const clear=plan.actions.filter(a=>!('id' in a)||!doubt.has((a as any).id)),amb=plan.actions.filter(a=>'id' in a&&doubt.has((a as any).id))
    const asks2:HoldAsk[]=amb.map(a=>{const {id,...template}=a as any;return{type:'choose' as const,word:refs.find(r=>r.id===id)?.name??'',options:doubt.get(id)!.slice(0,8),template}})
    if(!clear.length&&asks2.length===1)return{intent:'clarify',plan:{type:'clarify',ids:asks2[0]!.type==='choose'?asks2[0]!.options:[],actions:[amb[0]!]},exclude,aliasesUsed,replyDraft:'',notes:[...notes,'piatto_ambiguo']}
@@ -856,7 +876,7 @@ export function formulaRead(message:string,menus:BrainContextInput['menus']=[]):
  const isNamed=(m:{name:string})=>{const k=menuKey(m.name);return (k.length>=3&&p.includes(' '+k+' '))||(/\bcen[ae]\b/.test(k)&&/ (?:sera|stasera|serale|cena) /.test(p))||(/\bpranz/.test(k)&&/ (?:pranzo|mezzogiorno) /.test(p))}
  const named=all.filter(isNamed),fNamed=fixed.filter(m=>(m.formulas??[]).some(f=>{const k=plain(f.name);return k.length>=3&&p.includes(' '+k+' ')}))
  const fixedWord=/ (?:prezzo fisso|menu fisso|opzion\w*|formul\w*) /.test(p)
- if(!(fixedWord||fNamed.length||(named.some(m=>m.pricing==='fisso')&&/ (?:quanto|costa\w*|prezz\w*|viene|vengono) /.test(p))))return null
+ if(!(fixedWord||fNamed.length||(named.some(m=>m.pricing==='fisso')&&/ (?:quanto|costa\w*|prezz(?:o|i|ario|ari)|viene|vengono) /.test(p))))return null
  const pick=named.length?(fNamed.length&&named.filter(m=>fNamed.includes(m)).length?named.filter(m=>fNamed.includes(m)):named):fNamed.length?fNamed:fixed
  const yesNo=/ (?:prezzo fisso|menu fisso) /.test(p)&&pick.length===1
  const label=(m:{name:string},lead:string)=>{const n=/^men[uù]\b/i.test(m.name.trim())?'*'+m.name.trim()+'*':'Menu *'+m.name.trim()+'*';return lead?lead+'il '+n:'Il '+n}

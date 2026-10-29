@@ -91,7 +91,7 @@ const COURSES=['primi','primo','secondi','secondo','contorni','contorno','dolci'
 const CLEAR_V=/\b(?:svuot\w*|togli\w*|toglie\w*|lev[ai]\w*|levare|levamo|levate|nascond\w*|rimuov\w*|elimin\w*|elim[nu]\w*|cancell\w*|cancel[ai]\w*|sgombr\w*)\b/ // 28/10 sera: anche «elimna», «cancela»
 const INSERT_V=/\b(?:inser(?:isc|ic|is|isci|iamo|ire|ite)\w*|ag+iung\w*|metti|mettici|mettete|mettiamo|mettere|mettimi|ci vanno|ci va)\b/
 const STRONG_INSERT=/\b(?:inser(?:isc|ic|is|isci|iamo|ire|ite)\w*|ag+iung\w*)\b/
-const NOT_DISH=/\b(?:capisc\w*|capit[oa]|aiut\w*|grazie|ciao|zero|gratis|tutto|niente|nulla|prezz\w*|restan\w*|resta|rimang\w*|uguali|uguale|togli\w*|nascond\w*|lascia\w*|cambi\w*|elimin\w*|cancell\w*|annull\w*|aspett\w*|scusa|sbagliat\w*|prezz\w*|cost[ao]|costano|euro|finit\w*|esaurit\w*|svuot\w*|leva\w*|rimuov\w*|cosa|quale|quali|perche|come prima|com era|mandami|mandamelo|mandarmi|mandarlo|mandarla|manda|mandi|mandate|invia\w*|inviami|fammi|vedere|vedi|guarda\w*|stamp\w*|pdf|link|foto\w*|descrizion\w*|posto|suo|sua|anzi|volevo|dire|ieri|stess[oaie]|quell[oaie]|quest[oaie]|boh|dopo|mille|ecc|eccetera|attimo|penso|pensarci|oddio|casino|mamma mia|indietro|ripristin\w*|anull\w*|annul\w*|non|cosi|brav[oaie]|buon[ae]?(?:sera|giorno|notte|pomeriggio)|ok|okay|no|nessun\w*|so|sapere|chiam\w*|tempo|funzion\w*|spariti|sparit[oaie]|scompars\w*|troppi|troppo|pochi|perfett\w*|vuot[oaie]|mettil[oaie]|mettel[oaie]|ma|sono|anche|poi|stop|ferm\w*|basta|dove|domani|forse|dunque|insomma|prova|provo|proviamo|test|mancano|manca|c erano|erano|noo+|nono|nope|mannaggia|uffa|hmm+|mmm+|ahah\w*|lol|eccomi|pronto|vediamo|cazzo|sogno|assolutamente|neanche|controllo|ridammi|bravissim\w*)\b/
+const NOT_DISH=/\b(?:capisc\w*|capit[oa]|aiut\w*|grazie|ciao|zero|gratis|tutto|niente|nulla|prezz(?:o|i|ario|ari)|restan\w*|resta|rimang\w*|uguali|uguale|togli\w*|nascond\w*|lascia\w*|cambi\w*|elimin\w*|cancell\w*|annull\w*|aspett\w*|scusa|sbagliat\w*|prezz(?:o|i|ario|ari)|cost[ao]|costano|euro|finit\w*|esaurit\w*|svuot\w*|leva\w*|rimuov\w*|cosa|quale|quali|perche|come prima|com era|mandami|mandamelo|mandarmi|mandarlo|mandarla|manda|mandi|mandate|invia\w*|inviami|fammi|vedere|vedi|guarda\w*|stamp\w*|pdf|link|foto\w*|descrizion\w*|posto|suo|sua|anzi|volevo|dire|ieri|stess[oaie]|quell[oaie]|quest[oaie]|boh|dopo|mille|ecc|eccetera|attimo|penso|pensarci|oddio|casino|mamma mia|indietro|ripristin\w*|anull\w*|annul\w*|non|cosi|brav[oaie]|buon[ae]?(?:sera|giorno|notte|pomeriggio)|ok|okay|no|nessun\w*|so|sapere|chiam\w*|tempo|funzion\w*|spariti|sparit[oaie]|scompars\w*|troppi|troppo|pochi|perfett\w*|vuot[oaie]|mettil[oaie]|mettel[oaie]|ma|sono|anche|poi|stop|ferm\w*|basta|dove|domani|forse|dunque|insomma|prova|provo|proviamo|test|mancano|manca|c erano|erano|noo+|nono|nope|mannaggia|uffa|hmm+|mmm+|ahah\w*|lol|eccomi|pronto|vediamo|cazzo|sogno|assolutamente|neanche|controllo|ridammi|bravissim\w*)\b/
 /** 24/10: parole di domanda («cosa c'è nei primi a pranzo», «quali secondi ci sono stasera») */
 const QUESTION_W=/^(?:(?:ma|e|allora|senti|scusa|ok)\s+)*(?:cosa|che cosa|che|quali?|quant\w*|come|dove|perche|mi dici|dimmi|fammi vedere|mostrami|leggimi|c e|ci sono|hai|abbiamo)\b|\b(?:c e|ci sono|cosa)\b/
 /** 28/10 sera: comandi che non sono un elenco di piatti (dopo «Ora scrivimi i piatti nuovi» senza «inserisci»). */
@@ -106,13 +106,16 @@ export function politeStrip(t:string):string{let x=t.trim()
 const DAILY=/\b(?:oggi|stasera|stassera|stamattina|domani|stamani)\b/
 const NEG=/\b(?:non|nun)\s+(?:(?:li|le|lo|la|ci|mi|piu)\s+)?(?:togli|lev|nascond|svuot|elimin|cancell|rimuov|mett|inser|aggiung)/
 /** Altri comandi nello stesso messaggio: prezzi, esaurito, foto, eliminazione di un piatto, rinomina → non è la regola (resta il resto). */
-const OTHER=/\b(?:euro|prezz\w*|cost\w*|finit\w*|esaurit\w*|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|sconto|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*)\b|€/
+// 29/10 (QA dal vivo «Carote prezzemolate …» → al modello): «prezz…»/«cost…» solo come prezzo/costo, mai «prezzemolate», «costata», «costine»
+const OTHER=/\b(?:euro|prezz(?:o|i|ario|ari)|cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|finit\w*|esaurit\w*|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|sconto|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*)\b|€/
 const PREP=new Set(['del','della','dello','dell','all','nell','sull','nei','negli','nelle','nel','nella','nello','tra','fra','in','i','gli','le','per','come','di','dei','delle','degli','ai','agli','alle','al','alla','sui','sugli','sulle','il','lo','la','l','da','dai','dagli','dalle','dal','dalla'])
 const FILL=new Set(['inserici','agiungi','ehm','beh','mah','insomma','inserisci','inserire','inseriamo','inserite','aggiungi','aggiungere','aggiungiamo','aggiungete','aggiungo','metti','mettici','mettete','mettiamo','mettere','mettimi','rimetti','rimettici','rimettere','ci','vanno','va','anche','pure','poi','e','ed','solo','soltanto','invece','il','lo','la','l','i','gli','le','un','uno','una','di','oggi','stasera','per','favore','grazie','ok','allora','dai','adesso','ora','quindi','sono','abbiamo','c','ce','cioe','tipo','sotto','dentro','nei','negli','nelle','nel','nella','tra','fra','in','ai','agli','alle','al','alla','con','da','che','mentre','invece','piatti','piatto','questi','queste','seguenti','se','puoi','potresti','voglio','vorrei','bisogna','devi','dobbiamo','facciamo','fai','scrivi','scrivimi','metto','inserisco','no','aspetta','scusa','anzi','ecco','ciao','senti','guarda','ah','eh','dunque','perfetto','bene','benissimo','esatto','mi','raccomando','subito','tutti','tutte','questo','quello','cosa','cose','vorremmo','volevo','bisogna','serve','servono','mettere','ricorda'])
 const SKIP=new Set(['niente','nulla','basta','ok','si','no','grazie','altro','tutto','tutti'])
 // DEFAULT_PROTECT → LOCUTIONS in dish-split.ts (23/10, lista curata più ampia)
 // Parola che apre il nome di un piatto (per i vocali senza virgole: «pasta alla carbonara linguine» = due piatti).
-const HEAD=new Set(['carbonara','amatriciana','gricia','strozzapreti','cavatelli','pici','tonnarelli','maltagliati','garganelli','casarecce','farfalle','ziti','calamarata','conchiglie','gnocchetti','agnolotti','cappelletti','fregola','malloreddus','passatelli','tagliolini','spaghettoni','vermicelli','sedanini','scialatielli','mezzemaniche','caserecce','culurgiones','ravioloni','tortelli','lasagnette','crespelle','pasta','spaghetti','linguine','tagliatelle','pappardelle','fettuccine','penne','fusilli','rigatoni','paccheri','tortellini','tortelloni','ravioli','gnocchi','risotto','riso','lasagna','lasagne','orecchiette','trofie','bucatini','tortiglioni','cannelloni','maccheroni','mezze','minestrone','minestra','zuppa','vellutata','tagliata','cotoletta','cotolette','scaloppine','scaloppina','orata','branzino','salsiccia','salsicce','pollo','polpette','frittata','insalata','insalatona','nodino','filetto','bistecca','arrosto','hamburger','spezzatino','involtini','frittura','fritto','patate','patatine','parmigiana','bruschetta','bruschette','tiramisu','polenta','caprese','vitello','stinco','grigliata','calzone'])
+const HEAD=new Set(['carbonara','amatriciana','gricia','strozzapreti','cavatelli','pici','tonnarelli','maltagliati','garganelli','casarecce','farfalle','ziti','calamarata','conchiglie','gnocchetti','agnolotti','cappelletti','fregola','malloreddus','passatelli','tagliolini','spaghettoni','vermicelli','sedanini','scialatielli','mezzemaniche','caserecce','culurgiones','ravioloni','tortelli','lasagnette','crespelle','pasta','spaghetti','linguine','tagliatelle','pappardelle','fettuccine','penne','fusilli','rigatoni','paccheri','tortellini','tortelloni','ravioli','gnocchi','risotto','riso','lasagna','lasagne','orecchiette','trofie','bucatini','tortiglioni','cannelloni','maccheroni','mezze','minestrone','minestra','zuppa','vellutata','tagliata','cotoletta','cotolette','scaloppine','scaloppina','orata','branzino','salsiccia','salsicce','pollo','polpette','frittata','insalata','insalatona','nodino','filetto','bistecca','arrosto','hamburger','spezzatino','involtini','frittura','fritto','patate','patatine','parmigiana','bruschetta','bruschette','tiramisu','polenta','caprese','vitello','stinco','grigliata','calzone',
+ // 29/10 (QA dal vivo «…Cotoletta di nodino lonza alla griglia…»): secondi che non fanno mai da condimento
+ 'lonza','arista','braciola','braciole','costata','merluzzo','baccala','sogliola','trota','impepata','saltimbocca','ossobuco','cotechino','trippa','tomini','salamella'])
 const VEG=new Set(['zucchine','melanzane','peperoni','spinaci','carciofi','fagiolini','broccoli','cime','cicoria','funghi','verdure','cavolfiore','finocchi'])
 const VEG_NEXT=/^(?:fritt\w*|grigliat\w*|al|alla|alle|trifolat\w*|ripien\w*|saltat\w*|lessat\w*|gratinat\w*|ripassat\w*|in|impanat\w*|arrost\w*)$/
 const capW=(x:string)=>x.charAt(0).toLocaleUpperCase('it')+x.slice(1)
@@ -137,7 +140,7 @@ function notWholeMenu(p:string,secNames:string[]):boolean{
 /** «svuota il menu cena», «togli tutto il menu di pranzo», «togli tutti i piatti del pranzo», «nascondi tutto», «leva tutti i piatti». */
 export function clearIntent(text:string,secNames:string[]=[]):boolean{
  const p=plain(text);if(!p||NEG.test(p))return false
- if(/\b(?:finit\w*|esaurit\w*|disponibil\w*|prezz\w*|euro|foto|promo\w*|evidenz\w*|allergen\w*|descrizion\w*|nascost\w*|modific\w*|ultim[oaie]|indietro)\b|\b(?:hai|ho|abbiamo)\s+(?:fatto|messo|cambiato|aggiunto|inserito|scritto)\b|\bcom e(?:ra)?\b|\bcome prima\b/.test(p))return false
+ if(/\b(?:finit\w*|esaurit\w*|disponibil\w*|prezz(?:o|i|ario|ari)|euro|foto|promo\w*|evidenz\w*|allergen\w*|descrizion\w*|nascost\w*|modific\w*|ultim[oaie]|indietro)\b|\b(?:hai|ho|abbiamo)\s+(?:fatto|messo|cambiato|aggiunto|inserito|scritto)\b|\bcom e(?:ra)?\b|\bcome prima\b/.test(p))return false
  // «svuota primi», «svuota i secondi della cena»: un sottomenu, non il Menu intero (resta il percorso di prima)
  if(/\bsvuot\w*\b/.test(p))return !p.split(' ').some(w=>COURSES.includes(w)||secNames.some(x=>plain(x).split(' ').length===1&&sameSection(x,w)))
  if(!CLEAR_V.test(p)||!/\btutt[oaie]\b/.test(p))return false
@@ -150,7 +153,7 @@ export function clearIntent(text:string,secNames:string[]=[]):boolean{
  * eliminare (con il «sì» scritto), NON lo svuotamento. «tutti i piatti del menu X», «svuota», «nascondi tutto», «togli tutto dal menu X»,
  * «… tranne …» restano lo svuotamento. */
 export function deleteMenuIntent(text:string):boolean{const p=plain(text);if(!p||NEG.test(p))return false
- if(/\b(?:piatt\w*|tranne|eccetto|a parte|salvo|nascond\w*|svuot\w*|foto|prezz\w*|sottomenu|sezion\w*|categori\w*)\b/.test(p))return false
+ if(/\b(?:piatt\w*|tranne|eccetto|a parte|salvo|nascond\w*|svuot\w*|foto|prezz(?:o|i|ario|ari)|sottomenu|sezion\w*|categori\w*)\b/.test(p))return false
  return /\b(?:togli\w*|toglie\w*|lev[ai]\w*|levare|elimin\w*|cancell\w*|rimuov\w*|butta\w*)\s+(?:(?:proprio|anche|pure|completamente|del tutto)\s+)?(?:tutto\s+)?(?:(?:il|l)\s+)?(?:intero\s+)?menu\b/.test(p)}
 const delMenuResult=(m:RuleMenu,o:{sections:SectionRef[],refs:MenuRef[]}):RuleResult=>({kind:'delete_menu',menu:m,items:o.refs.filter(r=>r.menu===m.name).length,sections:o.sections.filter(s=>s.menu===m.name).map(s=>s.name)})
 export function deleteMenuQuestion(r:{menu:RuleMenu,items:number,sections:string[]}):string{
@@ -159,7 +162,8 @@ export function deleteMenuQuestion(r:{menu:RuleMenu,items:number,sections:string
 // ---------- lettura delle liste ----------
 type Tok={w:string,raw:string}
 // 23/10 (chat Luisa): il doppio spazio fra due parole è un separatore tra piatti (come la virgola).
-const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S)[ \t\u00a0]{2,}(?=\S)/g,'$1 , ').replace(/[’`]/g,"'").replace(/\n+/g,' ; ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
+// 29/10 (chat vera di Luisa «impepata di   cozze»): lo spazio doppio divide i piatti, ma mai subito dopo una preposizione o un articolo
+const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S+)[ \t\u00a0]{2,}(?=\S)/g,(m0,w)=>/^(?:di|del|della|dello|dei|degli|delle|al|alla|allo|ai|agli|alle|con|e|ed|in|a|da|su|o|la|il|lo|le|i|gli|l')$/i.test(w)?w+' ':w+' , ').replace(/[’`]/g,"'").replace(/\n+/g,' ; ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
  return s.split(' ').filter(Boolean).flatMap(raw=>{if(/^[,;:.!?]$/.test(raw))return[{w:raw===':'?':':raw==='.'||raw==='!'||raw==='?'?';':raw,raw}];const parts=raw.split("'");return parts.map((x,i)=>({w:/^pur[eè]$/i.test(x)&&/è/i.test(x)?'puree':plain(x),raw:i<parts.length-1?x+"'":x})).filter(t=>t.w)})} // 28/10 sera: «purè» non è «pure»
 /** Posizioni del testo che nominano un Menu («nel menu cena», «a pranzo», «per stasera»): non sono nomi di piatti. */
 function menuSpans(t:Tok[],menus:{name:string}[]):Set<number>{const out=new Set<number>(),W=t.map(x=>x.w)
@@ -209,16 +213,20 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
  // pezzo dopo una parola piena in minuscolo (mai il Title Case «Insalata Mista») è il probabile inizio di un altro piatto. È solo un indizio: il confine risulta indovinato (`guessed`) e
  // l'elenco si fa confermare prima di scrivere.
  const capStart=(p:number[],j:number)=>j>0&&/^\p{Lu}\p{Ll}/u.test(R[p[j]!]??'')&&/^\p{Ll}/u.test(R[p[j-1]!]??'')&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di','da','a','in'].includes(W[p[j-1]!]??'')
- const headCut=(p:number[])=>{let cut:number[]=[];for(let j=0;j<p.length;j++){const k=p[j]!
+ const headCut=(p:number[])=>{for(const c of cuts(p))out.push(txt(c))}
+ const cuts=(p:number[]):number[][]=>{const res:number[][]=[];let cut:number[]=[];for(let j=0;j<p.length;j++){const k=p[j]!
    // 28/10 sera (vocale «tagliata orata al forno e salsiccia»): due piatti che stanno in piedi da soli in fila = probabile confine (proposta)
    const sa=(x:number)=>isStandaloneWord(W[x]!),PART=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,OR=['o','oppure','od']
    if(OR.includes(W[p[j-1]!]??'')){/* «orata o branzino»: mai un confine */}
-   else if(cut.length&&!PART.test(W[k]!)&&sa(k)&&cut.some(x=>sa(x)||hd(x))&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di'].includes(W[p[j-1]!]??'')&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){out.push(txt(cut));cut=[];guessed=true}
-   else if(cut.length&&capStart(p,j)&&cut.some(x=>!FILL.has(W[x]!)&&!INSERT_V.test(W[x]!)&&!SKIP.has(W[x]!))){out.push(txt(cut));cut=[];guessed=true}
-   else if(cut.length&&!PART.test(W[k]!)&&hd(k)&&cut.some(x=>hd(x))&&!PREP.has(W[p[j-1]!]??'')&&W[p[j-1]!]!=='e'&&W[p[j-1]!]!=='ed'&&W[p[j-1]!]!=='con'&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){out.push(txt(cut));cut=[];guessed=true}
+   else if(cut.length&&!PART.test(W[k]!)&&sa(k)&&cut.some(x=>sa(x)||hd(x))&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di'].includes(W[p[j-1]!]??'')&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
+   else if(cut.length&&capStart(p,j)&&cut.some(x=>!FILL.has(W[x]!)&&!INSERT_V.test(W[x]!)&&!SKIP.has(W[x]!))){res.push(cut);cut=[];guessed=true}
+   else if(cut.length&&!PART.test(W[k]!)&&hd(k)&&cut.some(x=>hd(x))&&!PREP.has(W[p[j-1]!]??'')&&W[p[j-1]!]!=='e'&&W[p[j-1]!]!=='ed'&&W[p[j-1]!]!=='con'&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
    cut.push(k)}
-  if(cut.length)out.push(txt(cut))}
- const flushPart=(ix:number[])=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
+  if(cut.length)res.push(cut);return res}
+ // 29/10 (QA dal vivo «Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori» → UN piatto): i confini indovinati
+ // (maiuscola a metà, parola che apre un piatto) vengono PRIMA della «e» dubbia, che altrimenti teneva fermo tutto il pezzo.
+ const flushPart=(ix:number[])=>{if(!ix.length)return;const rs=cuts(ix);if(rs.length>1){for(const r of rs)flushOne(r);return};flushOne(ix)}
+ const flushOne=(ix:number[])=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
   for(const pc of splitPieces(Wp,{lexicon:lex,section:o.section??null},!!o.ask)){const abs=pc.ix.map(j=>ix[j]!)
    if(pc.doubt&&o.ask){const rd=doubtReadings(Wp,pc),one=clean(txt(rd.one.map(j=>ix[j]!))),parts=rd.parts.map(x=>clean(txt(x.map(j=>ix[j]!)))).filter(Boolean)
     if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts});continue}}
@@ -272,7 +280,8 @@ function findExisting(name:string,secId:string|null,items:MenuRef[]):MenuRef|nul
  const all=items.filter(r=>sameName(r.name,name));if(!all.length)return null
  const pick=(xs:MenuRef[])=>xs.find(r=>!r.hidden)??xs[0]??null
  return pick(all.filter(r=>r.sectionId===secId))??pick(all)}
-const accentize=(n:string,vocab:string[])=>{const acc=new Map(vocab.flatMap(v=>v.split(/\s+/)).filter(w=>plain(w)!==w.toLowerCase()).map(w=>[plain(w),w.toLowerCase()] as const));return n.split(' ').map(w=>acc.get(plain(w))??w).join(' ')}
+// 29/10 (QA dal vivo «…con rucola e pomodori» → «rucola, e pomodori»: copiava la virgola di «Penne cremose con rucola, carne…»): solo parole intere
+const accentize=(n:string,vocab:string[])=>{const acc=new Map(vocab.flatMap(v=>v.split(/[^\p{L}']+/u)).filter(w=>!!w&&plain(w)!==w.toLowerCase()).map(w=>[plain(w),w.toLowerCase()] as const));return n.split(' ').map(w=>acc.get(plain(w))??w).join(' ')}
 // 28/10 sera (chat di Luisa «tagliolini» → «Fagiolini», «pancetta» → «paoletta»): il nome nuovo è quello scritto. Nessuna correzione dei
 // refusi sul vocabolario del locale (che rinominava i piatti): solo abbreviazioni note, accenti del locale e iniziale maiuscola.
 const newName=(said:string,vocab:string[])=>capW(accentize(expandAbbr(said).toLowerCase(),vocab))
@@ -627,7 +636,7 @@ function runSectionClear(menu:RuleMenu,scp:{words:string[],clear:string,insert:s
 
 // ---------- scrittura da telefono (23/10, «a prova di chiunque») ----------
 /** Abbreviazioni comuni → parole intere, solo per la lettura delle regole (il modello riceve il messaggio originale). */
-export function shorthand(t:string):string{return fixVerbs(t).replace(/(^|\s)x(?=\s)/gi,'$1per').replace(/\bnn\b/gi,'non').replace(/\bcmq\b/gi,'comunque').replace(/\btt\b/gi,'tutti').replace(/\bxk[eèé]\b/gi,'perché').replace(/\bqst[io]?\b/gi,'questi').replace(/\bvia tutt([ieoa])\b/gi,'togli tutt$1').replace(/\bleva(?:mi|ci)? via\b/gi,'togli').replace(/[A-Za-zÀ-ú]+/g,w=>{const x=plain(w);for(const [re,full] of ABBR)if(re.test(x))return full;return w})}
+export function shorthand(t:string):string{return fixVerbs(t).replace(/(^|\s)x(?=\s)/gi,'$1per').replace(/\bnn\b/gi,'non').replace(/\bcmq\b/gi,'comunque').replace(/\btt\b/gi,'tutti').replace(/\bxk[eèé]\b/gi,'perché').replace(/\bqst[io]?\b/gi,'questi').replace(/\bvia tutt([ieoa])\b/gi,'togli tutt$1').replace(/\bleva(?:mi|ci)? via\b/gi,'togli').replace(/[A-Za-zÀ-ú]+/g,abbrOf)}
 /** 28/10 sera (audit): verbi storpiati a inizio comando («insersci», «isnerisci», «aggingi», «in serisci», «mettece», «elimna»), «annula»,
  * «virgola»/«punto» detti a voce e la barra come separatori. Solo forme note o a una/due lettere da quelle giuste. */
 const VERB_FIX:[RegExp,string][]=[[/\bin\s+se\s*ri?sci\b/gi,'inserisci'],[/\binse\s+risci\b/gi,'inserisci'],[/\bin\s+serisci\b/gi,'inserisci'],[/\ba\s+ggiungi\b/gi,'aggiungi'],[/\ban+ul+a\b/gi,'annulla']]
@@ -642,7 +651,9 @@ export function fixVerbs(t:string):string{for(const [re,to] of VERB_FIX)t=t.repl
   return w})}
 /** Nomi abbreviati dei piatti più comuni («carbo», «amatri») → nome intero (solo parole intere, solo per piatti nuovi). */
 const ABBR:[RegExp,string][]=[[/^carbo$/,'carbonara'],[/^amatri(?:cia)?$/,'amatriciana'],[/^matriciana$/,'amatriciana'],[/^parmi(?:gia)?$/,'parmigiana'],[/^tira(?:mi)?$/,'tiramisù'],[/^cotol(?:etta)?$/,'cotoletta'],[/^polpet$/,'polpette'],[/^lasagn$/,'lasagna'],[/^insal$/,'insalata']]
-export const expandAbbr=(n:string)=>n.split(' ').map(w=>{const x=plain(w);for(const [re,full] of ABBR)if(re.test(x))return full;return w}).join(' ')
+// 29/10 (QA dal vivo): la parola già intera («Cotoletta») resta com'è, maiuscola compresa: la maiuscola a metà elenco è l'indizio di un piatto nuovo.
+const abbrOf=(w:string)=>{const x=plain(w);for(const [re,full] of ABBR)if(re.test(x)){if(x===plain(full))return w;return /^\p{Lu}/u.test(w)?full[0]!.toUpperCase()+full.slice(1):full};return w}
+export const expandAbbr=(n:string)=>n.split(' ').map(abbrOf).join(' ')
 
 // ---------- prezzo di un'opzione del Menu a prezzo fisso ----------
 const euroF=(n:number)=>n.toFixed(2).replace('.',',')+' €'
@@ -655,7 +666,7 @@ function formulaPrice(text:string,text0:string,o:RuleInput):RuleResult|null{
  const p=plain(text);
  // 28/10 sera (audit): «costa 20 vero», «dimmi il prezzo», «mandami il menu col completo a 20», «il cliente dice che»: mai una scrittura
  if(/\?|-\s*\d/.test(text)||/\b(?:vero|dimmi|quanto|costava|dice|dicono|detto|chiede|chiedono|cliente|clienti)\b/.test(p)||INSERT_V.test(p)&&!/\b(?:metti|mettilo|mettila)\b/.test(p)||/\b(?:mand\w*|invia\w*)\b/.test(p)&&!/\b(?:metti\w*|porta\w*|fai|cambia\w*)\b/.test(p))return null
- {const all=menusAll(text0,o.menus).filter(m=>m.pricing==='fisso');if(twoMenuCommand(text0,all))return oneAtATime(all)}if(!/\b(?:cost\w*|mett\w*|port\w*|fai|fallo|falla|a|prezzo|euro)\b/.test(p)||/\b(?:alz\w*|abbass\w*|aument\w*|diminu\w*|scont\w*|di un euro|in piu|in meno)\b|%/.test(p))return null
+ {const all=menusAll(text0,o.menus).filter(m=>m.pricing==='fisso');if(twoMenuCommand(text0,all))return oneAtATime(all)}if(!/\b(?:cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|mett\w*|port\w*|fai|fallo|falla|a|prezzo|euro)\b/.test(p)||/\b(?:alz\w*|abbass\w*|aument\w*|diminu\w*|scont\w*|di un euro|in piu|in meno)\b|%/.test(p))return null
  const fm=p.match(/\b(?:(solo) )?(primo|secondo|completo)\b/);if(!fm)return null
  const ms=menusIn(text0,o.menus).filter(m=>m.pricing==='fisso');if(ms.length!==1)return null
  const sp=spokenPrice(text);let nums=sp!==null?[sp]:[...text.replace(/(\d)\s*,\s*(\d{1,2})\b/g,'$1.$2').matchAll(/\d+(?:\.\d{1,2})?/g)].map(x=>Number(x[0]));if(!nums.length){const w=singlePrice(text)??g9Prices(text,false)[0]??null;if(w!==null)nums=[w]}if(nums.length!==1||!(nums[0]!>0)||nums[0]!>200)return null
@@ -818,7 +829,7 @@ const SW_IN=/^(?:metti|mettici|mettiamo|mettete|mettere|mettimi|metto|aggiung\w*
 const SW_SUB=/^(?:cambia\w*|cambi|sostituisc\w*|sostituire|scambia\w*|rimpiazz\w*)$/
 const SW_LEAD=new Set(['ok','allora','ehm','no','scusa','e','ed','poi','oggi','adesso','ora','quindi','dai','anche','senti','ciao','buongiorno','allora','per','favore','mi','raccomando','ah','ecco','vabbe','va','bene','si'])
 const SW_ART=new Set(['il','lo','la','l','i','gli','le','un','uno','una','dei','degli','delle','del','della','dello','dell','di','d'])
-const SW_STOP=/^(?:finit\w*|esaurit\w*|prezz\w*|euro|cost\w*|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|nascond\w*|annull\w*|\d.*)$/
+const SW_STOP=/^(?:finit\w*|esaurit\w*|prezz(?:o|i|ario|ari)|euro|cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|nascond\w*|annull\w*|\d.*)$/
 export type SwapWait={kind:'swap',text:string,word:string,options:string[]}
 type SwapCl={out:Tok[],in:Tok[]}
 /** Clausole di sostituzione del testo (già senza parole del Menu). null = non è una sostituzione. */
@@ -932,7 +943,10 @@ export function swapTurn(o:RuleInput,forced:Record<string,string>={}):RuleResult
  if(soldOut.length&&!sold.length)return null
  for(const id of soldOut){const r=o.refs.find(x=>x.id===id)!;if(!report.sections.some(x=>x.secId===r.sectionId))report.sections.push({secId:r.sectionId!,name:r.section??'',created:[],shown:[],already:[]})}
  if(sold.length)report.soldOut=sold.map(a=>o.refs.find(r=>r.id===(a as any).id)!.name)
- return{kind:'apply',menu,actions:[...dels,...b.actions,...sold],report}}
+ // 29/10 (QA dal vivo «sostituisci le scaloppine al vino bianco con scaloppine al limone» → il nuovo finiva in fondo): uno al posto di
+ // uno = stesso posto nel sottomenu (si crea subito dopo il vecchio, poi il vecchio si toglie).
+ const at=(a:MenuAction)=>{if(a.kind!=='create')return a;for(const pp of pairs){if(pp.in.length!==pp.out.length)continue;const k=pp.in.findIndex(n=>sameName(n,a.name)||plain(newName(n,vocab))===plain(a.name));const r=k>=0?pp.out[k]:undefined;if(r&&r.sectionId===a.sectionId)return{...a,afterId:r.id} as MenuAction}return a}
+ return{kind:'apply',menu,actions:[...b.actions.map(at),...dels,...sold],report}}
 /** Risposta alla domanda «Quale *X* tolgo? 1. … 2. …» della sostituzione: numero, nome del Menu/piatto, o «sì» con una sola opzione. */
 export function swapAnswer(o:RuleInput,w:SwapWait):RuleResult|null{
  const p=plain(o.text),num=p.match(/^(?:il |la |numero |n )?(\d)$/)?.[1]??(/^(?:il |la )?prim[oa]\b/.test(p)?'1':/^(?:il |la )?second[oa]\b/.test(p)?'2':null)
