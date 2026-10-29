@@ -181,3 +181,19 @@ describe('RL11) ritocchi dopo il giro dal vivo v197',()=>{
  it('modello chiede solo tra scaloppine ALLA CARTA con «menu sera» detto → Scaloppine al vino bianco della Cena',async()=>{const pl:Planner=c=>{const refs=['Tagliata con funghi porcini e panna','Scaloppine al limone','Scaloppine al marsala','Scaloppine con funghi porcini e panna'].map(n=>code(c,n))
    return P('clarify',[A('set_available',{item:refs[1],value:false})],'Quali Scaloppine?',{item_refs:refs,clarify:{question:'Quali Scaloppine?',item_refs:refs,missing:[]}})}
   const r=await play(['le scaloppine del menu sera sono finite'],pl);expect(avail(r.menus[1],'Menu Cena','Secondi','Scaloppine al vino bianco')).toBe(false);expect(avail(r.menus[1],'Alla carta','Secondi di carne','Scaloppine al limone')).toBe(true)})})
+
+// Chat vera di Luisa 29/10 10:46–10:50 (Menu Giorno, bot v196): Primi mai inseriti («Giorno o Cena?»), «Parmigiana di melanzane fritto di
+// anelli con verdure» scritto come piatto unico.
+describe('RL12) chat vera di Luisa 29/10 mattina',()=>{
+ const G=(w:any,s:string)=>secItems(w,'Menu Giorno',s)
+ it('Primi già vuoti → «Inserisci penne all\'arrabbiata tagliolini panna spek e zucchine strozzapreti ai 4 formaggi»: nei Primi del Giorno',async()=>{
+  const r=await play(['Elimina primi menù pranzo','Inserisci penne all\'arrabbiata tagliolini panna spek e zucchine strozzapreti ai 4 formaggi','Si'])
+  expect(r.replies[1]).not.toMatch(/Menu Cena/);expect(G(r.menus[3],'Primi')).toEqual(["Penne all'arrabbiata",'Tagliolini panna spek e zucchine','Strozzapreti ai 4 formaggi'])})
+ it('«Inserisci coppa alla griglia  parmigiana di melanzane fritto di anelli con verdure» → 3 piatti (proposta)',async()=>{
+  const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia  parmigiana di melanzane fritto di anelli con verdure','Si'])
+  expect(G(r.menus[2],'Secondi')).toEqual([]);expect(G(r.menus[3],'Secondi')).toEqual(['Coppa alla griglia','Parmigiana di melanzane','Fritto di anelli con verdure'])})
+ it('«Inserisci cavolfiore gratinato broccoli lessi peperoni fritti con aglio» → 3 contorni',async()=>{
+  const r=await play(['Elimina tutti i contorni menù pranzo','Inserisci cavolfiore gratinato broccoli lessi peperoni fritti con aglio','Si'])
+  expect(G(r.menus[3],'Contorni')).toEqual(['Cavolfiore gratinato','Broccoli lessi','Peperoni fritti con aglio'])})
+ it('«pollo fritto» resta un piatto',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','inserisci pollo fritto, tagliata'])
+  expect(G(r.menus[2],'Secondi')).toEqual(['Pollo fritto','Tagliata'])})})

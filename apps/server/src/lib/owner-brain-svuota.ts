@@ -216,7 +216,7 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
  const headCut=(p:number[])=>{for(const c of cuts(p))out.push(txt(c))}
  const cuts=(p:number[]):number[][]=>{const res:number[][]=[];let cut:number[]=[];for(let j=0;j<p.length;j++){const k=p[j]!
    // 28/10 sera (vocale «tagliata orata al forno e salsiccia»): due piatti che stanno in piedi da soli in fila = probabile confine (proposta)
-   const sa=(x:number)=>isStandaloneWord(W[x]!),PART=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,OR=['o','oppure','od']
+   const sa=(x:number)=>isStandaloneWord(W[x]!),PART0=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,PART={test:(w:string)=>PART0.test(w)&&!(/^fritt[oa]$/.test(w)&&/^(?:di|misto|mista|misti)$/.test(W[p[j+1]!]??''))} /* 29/10 (chat vera «parmigiana di melanzane fritto di anelli»): «fritto di/misto» apre un piatto */,OR=['o','oppure','od']
    if(OR.includes(W[p[j-1]!]??'')){/* «orata o branzino»: mai un confine */}
    else if(cut.length&&!PART.test(W[k]!)&&sa(k)&&cut.some(x=>sa(x)||hd(x))&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di'].includes(W[p[j-1]!]??'')&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
    else if(cut.length&&capStart(p,j)&&cut.some(x=>!FILL.has(W[x]!)&&!INSERT_V.test(W[x]!)&&!SKIP.has(W[x]!))){res.push(cut);cut=[];guessed=true}
@@ -321,7 +321,9 @@ export type RuleInput={text:string,menus:RuleMenu[],sections:SectionRef[],refs:M
  /** 23/10: lessico del locale (nomi attuali + storico + regole imparate) per la divisione con la «e» */
  lexicon?:Lexicon|null}
 const infoOf=(m:RuleMenu,sections:SectionRef[],refs:MenuRef[]):MenuInfo=>({menu:m,secs:sections.filter(s=>s.menu===m.name),items:refs.filter(r=>r.menu===m.name)})
-const hasDigits=(p:string)=>/\d/.test(p)
+// 29/10 (chat vera di Luisa 10:47 «… strozzapreti ai 4 formaggi» → «Giorno o Cena?»): un numero DENTRO il nome non è un prezzo
+const NAME_NUM=/\b\d+\s+(?:formaggi|stagioni|gusti|cereali|salumi|sapori|carni|verdure|pomodori|pepi|pz|pezzi|cl|ml|gr|g)\b/g
+const hasDigits=(p:string)=>/\d/.test(p.replace(NAME_NUM,' '))
 /** Indice (nelle parole) dove comincia la parte «inserisci» di un messaggio che svuota e inserisce insieme. */
 function splitClearInsert(text:string,secNames:string[]):{clear:string,insert:string}{const ws=text.split(/(\s+)/),flat=ws.map(w=>plain(w))
  // si divide solo davanti a un verbo d'inserimento («… e nei primi inserisci …», «togli tutto e metti …»): mai su una parola di sottomenu
