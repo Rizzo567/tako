@@ -4,8 +4,8 @@ Richiesta di Manuel: «procedi con i test e il reinforcement learning» (piano d
 questi problemi non si verifichino più».
 
 - Ramo: `codex/manuel-bot-luisa-1028`.
-- Online: **v201** (prima v196).
-- Commit locali, non pushati: `41b072ac` → v197, `523db2aa` → v198, `19c68b56` → v199, commit «proposta lasciata cadere» → v200, commit «liste a prova di errore» → v201.
+- Online: **v202** (prima v196).
+- Commit locali, non pushati: `41b072ac` → v197, `523db2aa` → v198, `19c68b56` → v199, commit «proposta lasciata cadere» → v200, commit «liste a prova di errore» → v201, `79c90d30` → v202.
 
 ## Cosa vuol dire «RL» qui
 Haiku non si addestra: la decisione del 17/10 è memoria e regole, niente fine-tuning. Il ciclo lavora sul comportamento, a ricompensa:
@@ -36,8 +36,9 @@ Il banco delle liste è nel repo: `tests/eval/split-battery-1029.test.ts`. Legge
 ## Punteggi
 | Giro | v196 | dopo le correzioni |
 |---|---|---|
-| R1 dal vivo (Victoria, 69 messaggi) | 57/69 passi, 15/20 scenari | 64/69, 19/20 (v197); scenari toccati 4/4 (v198) |
-| R2 dal vivo (pizzeria + street food, 28) | 22/28, 8/8 | 26/28, 8/8 (v197) |
+| R1 dal vivo (Victoria, 69 messaggi) | 57/69 passi, 15/20 scenari | 67/69, 20/20 (v201) |
+| R2 dal vivo (pizzeria + street food, 28) | 22/28, 8/8 | 26/28, 8/8 (v201) |
+| «togli tutto» / «elimina il menu» (12) | — | 5/5 scenari (v202) |
 | Mattina di Luisa (11 messaggi veri) | — | 11/11 (v199) |
 | Modo d'uso «svuota + i primi sono…» (12) | — | 12/12 (v201) |
 | Banco liste senza virgole, nomi veri (1200 per seme, 4 semi) | **81 scritture sbagliate** su 1200, 818 esatte | **0 scritture sbagliate** su 4800, 1050–1073 esatte su 1200 |
@@ -75,6 +76,13 @@ I test sono in `tests/bot-rl-1029.test.ts` (RL1–RL15).
 **Proposte lasciate a metà**
 - Una proposta in attesa del «sì» cadeva in silenzio quando arrivava un altro comando: Secondi di Victoria rimasti vuoti, chat vera delle 10:55.
 - Ora il bot avvisa: «⚠️ … NON l'ho inserito», con i piatti.
+
+**Svuotare o eliminare un Menu (v202, decisione di Manuel 29/10)**
+- «togli/leva tutto il menu pranzo» svuota subito: sottomenu e prezzi fissi restano, «annulla» per 10 minuti.
+- «elimina (tutto) il menu pranzo», «cancella il menù», «togli il menu» → «Vuoi *svuotare* il Menu Giorno o *eliminarlo* definitivamente?».
+  - «svuota» svuota; «elimina» elimina il Menu.
+  - «sì», «ok» o 👍 da soli fanno richiedere quale; «no» non cambia niente.
+- Supera la correzione del 22/10 sera. Test RL16, prova dal vivo `scenari-r6.mjs`.
 
 ## Revisione indipendente
 Una revisione dei cambi di v197 ha trovato 4 difetti gravi e 2 medi. Sono tutti corretti prima del rilascio, con test (RL10):
