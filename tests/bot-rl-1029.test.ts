@@ -197,3 +197,14 @@ describe('RL12) chat vera di Luisa 29/10 mattina',()=>{
   expect(G(r.menus[3],'Contorni')).toEqual(['Cavolfiore gratinato','Broccoli lessi','Peperoni fritti con aglio'])})
  it('«pollo fritto» resta un piatto',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','inserisci pollo fritto, tagliata'])
   expect(G(r.menus[2],'Secondi')).toEqual(['Pollo fritto','Tagliata'])})})
+
+// Chat vera 29/10 10:55 (…384): proposta dei Secondi in attesa del «sì», poi un altro comando → la proposta cade, ma lo si DICE.
+describe('RL13) proposta lasciata cadere: avviso coi piatti',()=>{
+ it('proposta Secondi → «Elimina tutti i contorni menu giorno»: Contorni svuotati + avviso, Secondi non scritti',async()=>{
+  const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','Elimina tutti i contorni menu giorno'])
+  expect(r.replies[1]).toMatch(/Ho capito così/);expect(secItems(r.menus[3],'Menu Giorno','Contorni')).toEqual([]);expect(secItems(r.menus[3],'Menu Giorno','Secondi')).toEqual([])
+  expect(r.replies[2]).toMatch(/NON l’ho inserito/);expect(r.replies[2]).toMatch(/Coppa alla griglia/)})
+ it('«sì» alla proposta: nessun avviso',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','sì'])
+  expect(r.replies[2]).not.toMatch(/NON l’ho inserito/);expect(secItems(r.menus[3],'Menu Giorno','Secondi').length).toBe(3)})
+ it('«no» alla proposta: nessun avviso',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','no'])
+  expect(r.replies[2]).not.toMatch(/NON l’ho inserito/)})})

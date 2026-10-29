@@ -580,6 +580,9 @@ function approvalFor(actions:MenuAction[],refs:MenuRef[],message:string,answered
 const CMD_RE_NEW=/\b(?:aggiung\w*|nascond\w*|togli\w*|elimin\w*|rinomin\w*|abbass\w*|alz\w*|aument\w*|diminu\w*)\b/
 const draftless=(text:string,name:string)=>{const ws=new Set(plain(name).split(' '));return plain(text).split(' ').filter(w=>!ws.has(w)&&!(w.length>4&&[...ws].some(x=>x.length>4&&x.slice(0,-1)===w.slice(0,-1)))).join(' ')}
 async function brainTurnR(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget:Budget,voice=false,replay=false):Promise<string>{
+ const out=await brainTurnR0(ctx,text0,key,ai,budget,voice,replay),note=(ctx as any).lostNote as string|undefined;delete (ctx as any).lostNote
+ return note&&out&&!out.includes('NON l’ho inserito')?out+'\n\n'+note:out}
+async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget:Budget,voice=false,replay=false):Promise<string>{
  // notte 22/10 (cc-conferme-02): 👍 / 👌 / ✅ da soli valgono «ok» (prima «Per "👍" mi manca un dettaglio»); per eliminare serve un sì scritto.
  const thumbs=budget.engine==='haiku'&&/^(?:\u{1F44D}|\u{1F44C}|\u2705|\u{1F197})[\u{1F3FB}-\u{1F3FF}\uFE0F]*$/u.test(text0.trim())
  budget.brain=true;const text=thumbs?'ok':(budget.engine==='haiku'?fixTruncatedNumbers(text0):text0).trim()||'[messaggio vuoto]'
@@ -712,6 +715,12 @@ async function brainTurnR(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget:
    // correzione; lettura con tetto di tempo (mai bloccante: in errore valgono i nomi attuali).
    if(ruleWait?.kind==='split'||/\b(?:e|ed|sono|separat\w*|divid\w*|unisc\w*|insieme|parte|solo|unico)\b/.test(plain(text)))lexicon=await loadLexicon(db as any,ctx.tenant,refs.map(r=>r.name))
    const rr=ruleTurn({text,menus:base.menus,sections,refs,history:hist,wait:ruleWait,draftName,lexicon})
+   // 29/10 (chat vera di Luisa 10:55: proposta dei Secondi in attesa del «sì», poi «elimina tutti i contorni» → Secondi mai inseriti e
+   // nessun avviso): una proposta lasciata cadere da un comando nuovo si DICE, coi piatti, così il titolare sa che non è nel menu.
+   if(ruleWait?.kind==='propose'&&!/^(?:(?:no|ah|allora|aspetta|scusa|ok|ops)\s+)*(?:no|annulla|lascia (?:stare|perdere)|lasciamo (?:stare|perdere)|niente|no grazie|ho sbagliato|non importa|fa niente)$/.test(plain(text))){
+    const fresh=rr?JSON.stringify(ruleTurn({text,menus:base.menus,sections,refs,history:hist,wait:null,draftName,lexicon})):null
+    if(!rr||fresh===JSON.stringify(rr)){const w=ruleWait as Extract<RuleWait,{kind:'propose'}>,parts=w.lists.filter(l=>l.names.length).map(l=>{const sc=sections.find(x=>x.id===l.secId);return (sc?'*'+safe(sc.name)+'*: ':'')+l.names.map(n=>safe(n)).join(', ')})
+     if(parts.length)(ctx as any).lostNote='⚠️ Quello che ti avevo proposto prima NON l’ho inserito (aspettavo il tuo «sì»): '+parts.join('; ')+'. Se va bene riscrivimelo.'}}
    if(rr){ruleDone=true;if(askP){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}
     if('learn' in rr&&rr.learn?.length)ruleLearn=rr.learn
     if(rr.kind==='apply'){pre={actions:rr.actions,why:'regola'};ruleRep=rr.report;ruleAsk=rr.ask??null}
