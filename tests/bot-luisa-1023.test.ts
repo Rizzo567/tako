@@ -146,8 +146,8 @@ describe('6) «elimina i primi e inserisci A, B» e «sì» seguito da «e inser
 describe('7) sostituzione di un sottomenu: subito con «annulla»; il «sì» resta per eliminare un Menu intero',()=>{
  it('togli i primi + metti questi: nessuna domanda',async()=>{const r=await play(['oggi a pranzo togli i primi e metti lasagna e gnocchi al ragù'])
   expect(r.replies[0]).not.toMatch(/\?/);expect(secItems(r.menus[1],'Menu Giorno','Primi').length).toBeGreaterThanOrEqual(2);expect(r.replies[0]).toMatch(/annulla/)})
- it('«elimina il menu pranzo» chiede ancora il sì',async()=>{const r=await play(['elimina il menu pranzo'])
-  expect(r.replies[0]).toMatch(/Rispondi \*sì\*/);expect(allItems(r.menus[1])).toBe(allItems(r.menus[0]))})})
+ it('«elimina il menu pranzo» chiede svuota o elimina (decisione 29/10)',async()=>{const r=await play(['elimina il menu pranzo'])
+  expect(r.replies[0]).toMatch(/Rispondi \*svuota\* oppure \*elimina\*/);expect(allItems(r.menus[1])).toBe(allItems(r.menus[0]))})})
 
 // ======================= prezzo delle opzioni detto «alla Luisa» =======================
 describe('opzioni del Menu a prezzo fisso: «Il primo del menu da 12 costa 9», «Il solo secondo a pranzo mettilo a 11»',()=>{

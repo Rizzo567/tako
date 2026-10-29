@@ -592,7 +592,10 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
  const pr=(await db.execute(sql`SELECT command,revision FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now()`))[0]
  const cmd=pr&&Number(pr.revision)===row.revision?pr.command as any:null
  let pend=pendOf(cmd)
- if(thumbs&&pend?.kind==='batch'&&pend.why==='delete')return 'Per eliminare mi serve un *sì* scritto: rispondi *sì* per confermare oppure *annulla*.'
+ if(thumbs&&pend?.kind==='batch'&&pend.why==='delete'){const dm=Array.isArray(pend.actions)&&pend.actions.length===1&&pend.actions[0]?.kind==='delete_menu'&&pend.actions[0]?.withItems?pend.actions[0]:null
+  // 29/10: alla domanda «svuotarlo o eliminarlo?» il pollice non dice quale
+  if(dm)return 'Dimmi quale: scrivi *svuota* (tolgo solo i piatti del '+(/^men[uù]\b/i.test(String(dm.name).trim())?'*'+safe(String(dm.name).trim())+'*':'Menu *'+safe(String(dm.name).trim())+'*')+') oppure *elimina* (sparisce il Menu intero). Se non vuoi cambiare niente scrivi *no*.'
+  return 'Per eliminare mi serve un *sì* scritto: rispondi *sì* per confermare oppure *annulla*.'}
  let answered=pend?.kind==='ask'&&!!pend.ask.twins?.length
  const undoRec=await readUndo(db,ctx.phone),undoOK=!!undoRec&&Date.now()-Number(undoRec.at)<=undoWindowMs,dropText=undoRec&&Date.now()-Number(undoRec.at)<=3*60*1000?'Ok, lascio stare.':'Ok, lascio stare: non ho cambiato nulla.' // fase 3: mai «non ho cambiato nulla» subito dopo una scrittura
  const undoNames=undoOK?(undoRec!.full?[...undoRec!.full.names.restored,...undoRec!.full.names.removed]:undoRec!.items.map(i=>String(refs.find(r=>r.id===i.id)?.name??i.after?.name??i.before?.name??'')).filter(Boolean)):[]
@@ -686,12 +689,15 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
   // «nei primi inserisci A, B» = visibili/creati nel sottomenu del Menu di cui si parla, gli altri non si toccano. Letta dal SERVER prima del
   // modello (owner-brain-svuota.ts); con un Menu ambiguo una domanda di una riga. Anche la sostituzione «stasera a cena primi: …» detta
   // con il Menu (bug 16:37 «trovo più sottomenu Primi», 17:48 «pasta e fagioli» persa) è letta dal server.
-  let ruleDone=false
+  let ruleDone=false,ruleText=text
   // Risposta alla proposta «Elimino il Menu X intero?»: «sì» scritto → eliminato (annulla 10 minuti); «no»/«annulla» → niente.
   const delM=cmd?.kind==='batch'&&cmd.why==='delete'&&Array.isArray(cmd.actions)&&cmd.actions.length===1&&cmd.actions[0]?.kind==='delete_menu'&&cmd.actions[0]?.withItems?cmd.actions[0] as Extract<MenuAction,{kind:'delete_menu'}>:null
   if(delM&&base.menus.some(m=>m.id===delM.menuId)){const pt=plain(text)
-   if(/^(?:s[iì]|si si|sì sì|si confermo|confermo|si elimina|si eliminalo|elimina|eliminalo|si cancellalo|cancellalo|ok si|si ok|si certo|certo)(?:\s+(?:grazie|pure|dai|tutto))?$/.test(pt)){pre={actions:[delM],why:'regola-elimina'};ruleDone=true}
-   else if(/^(?:ok|okay|oki|va bene|perfetto|vai|procedi|d accordo|esatto|giusto|fallo|confermo tutto)$/.test(pt)){preReply='Per eliminare il '+mLab(delM.name)+' intero mi serve un *sì* scritto: rispondi *sì* per eliminarlo, oppure *no*.';ruleDone=true}
+   // Decisione Manuel 29/10: la domanda è «svuotarlo o eliminarlo definitivamente?». «svuota» = via i piatti (regola dello svuotamento,
+   // come «svuota il menu X»); il Menu intero sparisce SOLO con «elimina» scritto; «sì»/«ok» da soli non bastano (non dicono quale).
+   if(/^(?:(?:s[iì]|ok|okay|allora|no)\s+)?(?:svuot\w*|solo (?:i )?piatti|(?:togli|leva) (?:solo )?i piatti|(?:la )?prima)(?:\s+(?:grazie|pure|dai|lo|il menu|solo))*$/.test(pt)){ruleText='svuota il '+(/^men[uù]\b/i.test(delM.name.trim())?'':'menu ')+delM.name.trim();closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}
+   else if(/^(?:(?:s[iì]|ok|si si|confermo)\s+)?(?:elimin\w*|cancell\w*|definitivamente|(?:la )?seconda)(?:\s+(?:lo|tutto|definitivamente|del tutto|il menu|grazie|pure|dai))*$/.test(pt)){pre={actions:[delM],why:'regola-elimina'};ruleDone=true}
+   else if(/^(?:s[iì]|si si|sì sì|certo|ok si|si ok|si certo|confermo|ok|okay|oki|va bene|perfetto|vai|procedi|d accordo|esatto|giusto|fallo|confermo tutto)(?:\s+(?:grazie|pure|dai|tutto))?$/.test(pt)||(!pt&&/[👍👌]/u.test(text))){preReply='Dimmi quale: scrivi *svuota* (tolgo solo i piatti del '+mLab(delM.name)+') oppure *elimina* (sparisce il Menu intero). Se non vuoi cambiare niente scrivi *no*.';ruleDone=true}
    else if(/^(?:no|non|annulla|lascia stare|lascia perdere|niente|fermo|aspetta|no grazie|no no|non eliminare|non eliminarlo|no lascia stare|anzi no|anzi|ho sbagliato|scusa)\b/.test(pt)){preReply='Ok, non elimino niente: il '+mLab(delM.name)+' resta com\u2019è.';closePend=true;ruleDone=true}
    // 28/10 sera (audit: «elimina il menu cena» → «sì ma tieni i primi» / «grazie» / «?» → «sì» eliminava tutto): qualunque altra risposta
    // chiude la richiesta di eliminazione; il messaggio si legge come nuovo e un «sì» dopo non elimina più nulla.
@@ -714,11 +720,11 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
    // 23/10: lessico del locale (nomi attuali + storico + regole imparate) solo se il messaggio può contenere una «e» da decidere o una
    // correzione; lettura con tetto di tempo (mai bloccante: in errore valgono i nomi attuali).
    if(ruleWait?.kind==='split'||/\b(?:e|ed|sono|separat\w*|divid\w*|unisc\w*|insieme|parte|solo|unico)\b/.test(plain(text)))lexicon=await loadLexicon(db as any,ctx.tenant,refs.map(r=>r.name))
-   const rr=ruleTurn({text,menus:base.menus,sections,refs,history:hist,wait:ruleWait,draftName,lexicon})
+   const rr=ruleTurn({text:ruleText,menus:base.menus,sections,refs,history:hist,wait:ruleWait,draftName,lexicon})
    // 29/10 (chat vera di Luisa 10:55: proposta dei Secondi in attesa del «sì», poi «elimina tutti i contorni» → Secondi mai inseriti e
    // nessun avviso): una proposta lasciata cadere da un comando nuovo si DICE, coi piatti, così il titolare sa che non è nel menu.
    if(ruleWait?.kind==='propose'&&!/^(?:(?:no|ah|allora|aspetta|scusa|ok|ops)\s+)*(?:no|annulla|lascia (?:stare|perdere)|lasciamo (?:stare|perdere)|niente|no grazie|ho sbagliato|non importa|fa niente)$/.test(plain(text))){
-    const fresh=rr?JSON.stringify(ruleTurn({text,menus:base.menus,sections,refs,history:hist,wait:null,draftName,lexicon})):null
+    const fresh=rr?JSON.stringify(ruleTurn({text:ruleText,menus:base.menus,sections,refs,history:hist,wait:null,draftName,lexicon})):null
     if(!rr||fresh===JSON.stringify(rr)){const w=ruleWait as Extract<RuleWait,{kind:'propose'}>,parts=w.lists.filter(l=>l.names.length).map(l=>{const sc=sections.find(x=>x.id===l.secId);return (sc?'*'+safe(sc.name)+'*: ':'')+l.names.map(n=>safe(n)).join(', ')})
      if(parts.length)(ctx as any).lostNote='⚠️ Quello che ti avevo proposto prima NON l’ho inserito (aspettavo il tuo «sì»): '+parts.join('; ')+'. Se va bene riscrivimelo.'}}
    if(rr){ruleDone=true;if(askP){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}

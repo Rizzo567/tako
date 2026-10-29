@@ -150,15 +150,21 @@ export function clearIntent(text:string,secNames:string[]=[]):boolean{
  if(/\btutt[oaie] e (?:due|tre|2|3)\b|\bentramb\w*/.test(p))return false
  return !notWholeMenu(p,secNames)}
 
-/** Correzione di Manuel 22/10 sera: «togli tutto il menu pranzo», «elimina il menu pranzo», «cancella il menù cena» = il MENU intero da
- * eliminare (con il «sì» scritto), NON lo svuotamento. «tutti i piatti del menu X», «svuota», «nascondi tutto», «togli tutto dal menu X»,
- * «… tranne …» restano lo svuotamento. */
+/** Decisione Manuel 29/10 (supera la correzione del 22/10 sera): «togli/leva tutto il menu pranzo» = SVUOTA (via i piatti, restano
+ * sottomenu e prezzi fissi). «elimina (tutto) il menu pranzo», «cancella il menù cena», «togli il menu di pranzo» = domanda «svuotarlo o
+ * eliminarlo definitivamente?» (deleteMenuQuestion): il Menu intero sparisce solo con «elimina» scritto. «tutti i piatti del menu X»,
+ * «svuota», «nascondi tutto», «togli tutto dal menu X», «… tranne …» restano lo svuotamento. */
 export function deleteMenuIntent(text:string):boolean{const p=plain(text);if(!p||NEG.test(p))return false
  if(/\b(?:piatt\w*|tranne|eccetto|a parte|salvo|nascond\w*|svuot\w*|foto|prezz(?:o|i|ario|ari)|sottomenu|sezion\w*|categori\w*)\b/.test(p))return false
+ if(/\b(?:togli\w*|toglie\w*|lev[ai]\w*|levare)\s+(?:(?:proprio|anche|pure)\s+)?tutto\s+(?:(?:il|l)\s+)?menu\b/.test(p))return false
  return /\b(?:togli\w*|toglie\w*|lev[ai]\w*|levare|elimin\w*|cancell\w*|rimuov\w*|butta\w*)\s+(?:(?:proprio|anche|pure|completamente|del tutto)\s+)?(?:tutto\s+)?(?:(?:il|l)\s+)?(?:intero\s+)?menu\b/.test(p)}
 const delMenuResult=(m:RuleMenu,o:{sections:SectionRef[],refs:MenuRef[]}):RuleResult=>({kind:'delete_menu',menu:m,items:o.refs.filter(r=>r.menu===m.name).length,sections:o.sections.filter(s=>s.menu===m.name).map(s=>s.name)})
 export function deleteMenuQuestion(r:{menu:RuleMenu,items:number,sections:string[]}):string{
- return 'Elimino il '+mLabel(r.menu.name)+' intero? Spariscono '+(r.sections.length?'i sottomenu '+andList(r.sections.map(x=>'*'+x+'*'))+', ':'')+(r.items===1?'1 piatto':r.items+' piatti')+(r.menu.pricing==='fisso'?' e i prezzi fissi':'')+'. Rispondi *sì* per eliminarlo, oppure *no*.\n\nSe vuoi solo togliere i piatti e tenere i sottomenu scrivi «togli tutti i piatti del '+r.menu.name.replace(/^men[uù]\s+/i,'menu ').toLowerCase()+'».'}
+ const piatti=r.items===1?'1 piatto':r.items+' piatti'
+ return 'Vuoi *svuotare* il '+mLabel(r.menu.name)+' o *eliminarlo* definitivamente?\n\n'
+  +'*svuota* = tolgo '+(r.items===1?'il piatto':'tutti i '+piatti)+(r.sections.length?', restano i sottomenu '+andList(r.sections.map(x=>'*'+x+'*')):'')+(r.menu.pricing==='fisso'?(r.sections.length?' e i prezzi fissi':', restano i prezzi fissi'):'')+'.\n'
+  +'*elimina* = sparisce il Menu intero'+(r.sections.length||r.items?', con '+[r.sections.length?'sottomenu':'',r.items?piatti:''].filter(Boolean).join(' e '):'')+'.\n\n'
+  +'Rispondi *svuota* oppure *elimina*. Se non vuoi cambiare niente scrivi *no*.'}
 
 // ---------- lettura delle liste ----------
 type Tok={w:string,raw:string}

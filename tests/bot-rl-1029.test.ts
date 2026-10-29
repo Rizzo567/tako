@@ -241,3 +241,25 @@ describe('RL15) «svuota il menu pranzo» + «i primi sono … i secondi sono �
  it('in tre messaggi separati',async()=>{const r=await play(['svuota il menu pranzo',"i primi sono penne all'arrabbiata, tagliolini panna speck e zucchine, strozzapreti ai 4 formaggi",'i secondi sono coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure','i contorni sono cavolfiore gratinato, broccoli lessi, peperoni fritti con aglio'])
   expect([G(r.menus[4],'Primi'),G(r.menus[4],'Secondi'),G(r.menus[4],'Contorni')]).toEqual([P1,S1,C1])})
  it('il Menu Cena non si tocca',async()=>{const r=await play(['svuota il menu pranzo',msgs[0]![1],'sì']);for(const s of ['Primi','Secondi','Contorni'])expect(CENA(r.menus[r.menus.length-1],s)).toEqual(CENA(r.menus[0],s))})})
+
+// Decisione Manuel 29/10: «togli tutto il menu pranzo» = svuota; «elimina (tutto) il menu pranzo» = «svuotarlo o eliminarlo definitivamente?»
+describe('RL16) togli tutto = svuota; elimina il menu = domanda svuota/elimina',()=>{
+ const G=(w:any,s:string)=>secItems(w,'Menu Giorno',s)
+ const empty=(w:any)=>expect([G(w,'Primi'),G(w,'Secondi'),G(w,'Contorni')]).toEqual([[],[],[]])
+ const out:string[]=[]
+ afterAll(()=>console.log('RL16 risposte:\n'+out.join('\n=====\n')))
+ for(const t of ['togli tutto il menu pranzo','leva tutto il menu del pranzo','togli tutto il menù pranzo'])it(t+' → svuotato subito, sottomenu e Cena intatti',async()=>{const r=await play([t]);out.push(t+'\n→ '+r.replies[0])
+  empty(r.menus[1]);expect(shape(r.menus[1])).toBe(shape(r.menus[0]));expect(r.replies[0]).toMatch(/svuotato/);expect(r.replies[0]).not.toMatch(/\?$/)
+  for(const s of ['Primi','Secondi','Contorni'])expect(CENA(r.menus[1],s)).toEqual(CENA(r.menus[0],s))})
+ for(const t of ['elimina tutto il menu pranzo','elimina il menu pranzo','cancella il menù del pranzo','togli il menu pranzo'])it(t+' → domanda, niente scritto',async()=>{const r=await play([t]);out.push(t+'\n→ '+r.replies[0])
+  same(r,0,1);expect(r.replies[0]).toMatch(/Vuoi \*svuotare\* il \*Menu Giorno\* o \*eliminarlo\* definitivamente\?/);expect(r.replies[0]).toMatch(/\*Primi\*, \*Secondi\* e \*Contorni\*/)})
+ for(const a of ['svuota','svuotalo','sì svuota','solo i piatti','la prima'])it('… → «'+a+'» = svuotato, Menu e sottomenu restano',async()=>{const r=await play(['elimina tutto il menu pranzo',a]);out.push('elimina tutto il menu pranzo → '+a+'\n→ '+r.replies[1])
+  empty(r.menus[2]);expect(shape(r.menus[2])).toBe(shape(r.menus[0]))})
+ for(const a of ['elimina','eliminalo','elimina definitivamente','sì eliminalo','definitivamente'])it('… → «'+a+'» = Menu eliminato',async()=>{const r=await play(['elimina tutto il menu pranzo',a]);expect(M(r.menus[2],'Menu Giorno')).toBeFalsy();expect(M(r.menus[2],'Menu Cena')).toBeTruthy()})
+ for(const a of ['sì','ok','va bene','👍'])it('… → «'+a+'» da solo = richiede quale, niente scritto; poi «svuota» svuota',async()=>{const r=await play(['elimina tutto il menu pranzo',a,'svuota']);out.push('… → '+a+'\n→ '+r.replies[1])
+  same(r,0,2);expect(r.replies[1]).toMatch(/scrivi \*svuota\*/);empty(r.menus[3]);expect(M(r.menus[3],'Menu Giorno')).toBeTruthy()})
+ for(const a of ['no','annulla','lascia stare','grazie'])it('… → «'+a+'» = niente; poi «sì» non elimina',async()=>{const r=await play(['elimina tutto il menu pranzo',a,'sì']);same(r,0,3)})
+ it('svuota → poi «i primi sono …» come sempre',async()=>{const r=await play(['elimina tutto il menu pranzo','svuota',"i primi sono lasagna, gnocchi al ragù"]);expect(G(r.menus[3],'Primi')).toEqual(['Lasagna','Gnocchi al ragù'])})
+ it('svuota → «annulla» rimette tutto',async()=>{const r=await play(['elimina tutto il menu pranzo','svuota','annulla']);same(r,0,3)})
+ it('alla carta: «elimina il menu alla carta» → «svuota» chiede ancora il sì (tanti piatti)',async()=>{const r=await play(['elimina il menu alla carta','svuota']);out.push('alla carta → svuota\n→ '+r.replies[1]);same(r,0,2);expect(r.replies[1]).toMatch(/sì/)})
+})

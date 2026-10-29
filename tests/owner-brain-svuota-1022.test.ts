@@ -78,7 +78,7 @@ function violations(c:Case,r:{replies:string[],menus:any[]}):string[]{const out:
  for(let t=1;t<r.menus.length;t++){const a=r.menus[t-1],b=r.menus[t]
   const txt0=c.turns[t-1],tt=typeof txt0==='string'?txt0:txt0.voice,menusA=a.menus.map((m:any)=>m.id),menusB=b.menus.map((m:any)=>m.id)
   // INVARIANTE: un Menu sparisce SOLO dopo «Elimino il Menu … intero? Rispondi sì» e un «sì» scritto
-  if(menusA.some((x:string)=>!menusB.includes(x))&&!(/^s[iì](?![a-z])/i.test(tt.trim())&&/Elimino il .* intero\?|mi serve un \*sì\* scritto/.test(r.replies[t-2]??'')))out.push(`t${t}: Menu eliminato senza il sì`)
+  if(menusA.some((x:string)=>!menusB.includes(x))&&!(/^(?:s[iì] )?(?:elimin|cancell)/i.test(tt.trim())&&/o \*eliminarlo\* definitivamente\?|scrivi \*svuota\*/.test(r.replies[t-2]??'')))out.push(`t${t}: Menu eliminato senza il sì`)
   const okShape=(c.del?.confirm===t&&!M(b,c.del.menu)&&JSON.stringify(a.menus.filter((m:any)=>m.name!==c.del!.menu))===JSON.stringify(b.menus))||(/annulla/.test(tt)&&c.del)
   if(shape(a)!==shape(b)&&!okShape)out.push(`t${t}: Menu/sottomenu/prezzi fissi cambiati`)
   // 22/10 notte: eliminare piatti è la regola (svuota, sostituzione, «togli X»), ma SOLO nel Menu del caso; mai con «inserisci» (keepVisible),
@@ -117,8 +117,8 @@ describe('regola svuota/inserisci — funzioni pure',()=>{
   for(const t of ['togli tutti i piatti del menu di pranzo','svuota il menu cena','togli tutti i piatti del pranzo','nascondi tutto','leva tutti i piatti','Nel menu cena dobbiamo cambiare tutto il menù, nascondi tutto','Il menù cena si deve vedere ma devi nascondere tutti i piatti','elimina tutti i piatti del menu cena','togli tutto quanto dalla cena','svuotalo'])expect(clearIntent(t,['Primi','Secondi','Contorni']),t).toBe(true)
   for(const t of ['togli tutti i primi','togli tutte le linguine','togli tutto dai secondi','togli tutto quello che hai fatto','togli tutte le foto','togli tutti i prezzi','non togliere tutto','tutto esaurito','togli tutti e due','rimetti tutto com era','togli tutti i piatti nascosti','nascondi il menu cena','togli la carbonara'])expect(clearIntent(t,['Primi','Secondi','Contorni']),t).toBe(false)})
  it('deleteMenuIntent: «tutto il menu X»/«il menu X» = eliminare il Menu; «tutti i piatti del menu X» no',()=>{
-  for(const t of ['togli tutto il menu pranzo','elimina il menu pranzo','cancella il menù cena','togli il menu di pranzo','leva tutto il menu della cena','rimuovi completamente il menu cena'])expect(deleteMenuIntent(t),t).toBe(true)
-  for(const t of ['togli tutti i piatti del menu pranzo','leva tutti i piatti dal menu cena','svuota il menu cena','nascondi tutto il menu cena','togli tutto il menu cena tranne le patate','non eliminare il menu pranzo','togli tutto dal menu pranzo','elimina la carbonara dal menu cena'])expect(deleteMenuIntent(t),t).toBe(false)})
+  for(const t of ['elimina il menu pranzo','elimina tutto il menu pranzo','cancella il menù cena','togli il menu di pranzo','rimuovi completamente il menu cena'])expect(deleteMenuIntent(t),t).toBe(true)
+  for(const t of ['togli tutto il menu pranzo','leva tutto il menu della cena','togli tutti i piatti del menu pranzo','leva tutti i piatti dal menu cena','svuota il menu cena','nascondi tutto il menu cena','togli tutto il menu cena tranne le patate','non eliminare il menu pranzo','togli tutto dal menu pranzo','elimina la carbonara dal menu cena'])expect(deleteMenuIntent(t),t).toBe(false)})
  it('sameName: omonimo con articoli, «di», plurali, una lettera; nome diverso = piatto nuovo',()=>{
   expect(sameName('nodino di burro e salvia','Nodino burro e salvia')).toBe(true)
   expect(sameName('le lasagne','Lasagna')).toBe(true)
@@ -306,20 +306,24 @@ export const BATTERIA:Case[]=[
  {id:'o07',turns:['svuota il pranzo','nei primi inserisci pasta e fagioli, nei secondi arrosto di vitello','e nei contorni patate al forno'],menu:'Menu Giorno',exact:{Primi:['Pasta e fagioli'],Secondi:['Arrosto di vitello'],Contorni:['Patate al forno']}},
  {id:'o08',turns:['svuota il menu cena','nei primi inserisci carbonara','i secondi restano uguali'],menu:'Menu Cena',exact:{Primi:['Carbonara'],Secondi:[]},model:[3]},
  {id:'o09',turns:['svuota il menu cena','nei primi inserisci carbonara','e nei secondi orata al forno'],menu:'Menu Cena',exact:{Primi:['Carbonara'],Secondi:['Orata al forno']}},
- // correzione Manuel 22/10 sera: «tutto il menu X» / «il menu X» = ELIMINARE il Menu, solo col «sì» scritto
- {id:'d01',turns:['togli tutto il menu pranzo'],menu:'Menu Giorno',noWrite:true,ask:[1],reply:/Elimino il \*Menu Giorno\* intero\?/},
- {id:'d02',turns:['elimina il menu pranzo','sì'],menu:'Menu Giorno',ask:[1],del:{menu:'Menu Giorno',confirm:2}},
+ // decisione Manuel 29/10 (supera il 22/10 sera): «togli tutto il menu X» = SVUOTA; «elimina (tutto) il menu X» = «svuotarlo o eliminarlo?»
+ {id:'d01',turns:['togli tutto il menu pranzo'],menu:'Menu Giorno',allHidden:true,reply:/svuotato/},
+ {id:'d01b',turns:['elimina tutto il menu pranzo'],menu:'Menu Giorno',noWrite:true,ask:[1],reply:/Vuoi \*svuotare\* il \*Menu Giorno\* o \*eliminarlo\* definitivamente\?/},
+ {id:'d02',turns:['elimina il menu pranzo','elimina'],menu:'Menu Giorno',ask:[1],del:{menu:'Menu Giorno',confirm:2}},
+ {id:'d02b',turns:['elimina tutto il menu pranzo','svuota'],menu:'Menu Giorno',ask:[1],allHidden:true},
+ {id:'d02c',turns:['elimina il menu pranzo','sì'],menu:'Menu Giorno',noWrite:true,ask:[1],reply:/scrivi \*svuota\*/},
  {id:'d03',turns:['elimina il menu pranzo','no'],menu:'Menu Giorno',noWrite:true,ask:[1]},
  {id:'d04',turns:['elimina il menu pranzo','annulla'],menu:'Menu Giorno',noWrite:true,ask:[1]},
- {id:'d05',turns:['togli tutto il menu cena','si','annulla'],menu:'Menu Cena',ask:[1],del:{menu:'Menu Cena',confirm:2},undoTo:0},
+ {id:'d05',turns:['elimina il menu cena','eliminalo definitivamente','annulla'],menu:'Menu Cena',ask:[1],del:{menu:'Menu Cena',confirm:2},undoTo:0},
  {id:'d06',turns:['cancella il menù della cena'],menu:'Menu Cena',noWrite:true,ask:[1]},
- {id:'d07',turns:['togli tutto il menu di pranzo','ok'],menu:'Menu Giorno',noWrite:true,ask:[1],reply:/sì\* scritto/},
- {id:'d07b',turns:['togli tutto il menu di pranzo','ok','sì'],menu:'Menu Giorno',ask:[1],del:{menu:'Menu Giorno',confirm:3}},
- {id:'d08',turns:['elimina il menu','cena','sì'],menu:'Menu Cena',ask:[1,2],del:{menu:'Menu Cena',confirm:3}},
+ {id:'d07',turns:['elimina il menu di pranzo','ok'],menu:'Menu Giorno',noWrite:true,ask:[1],reply:/scrivi \*svuota\*/},
+ {id:'d07b',turns:['elimina il menu di pranzo','ok','elimina'],menu:'Menu Giorno',ask:[1],del:{menu:'Menu Giorno',confirm:3}},
+ {id:'d08',turns:['elimina il menu','cena','elimina'],menu:'Menu Cena',ask:[1,2],del:{menu:'Menu Cena',confirm:3}},
  {id:'d09',turns:['togli tutti i piatti del menu pranzo'],menu:'Menu Giorno',allHidden:true},
  {id:'d10',turns:['leva tutti i piatti dal menu cena'],menu:'Menu Cena',allHidden:true},
  {id:'d11',turns:['togli tutto il menu cena tranne le patate al forno'],menu:'Menu Cena',exact:{Contorni:['Patate al forno'],Primi:[],Secondi:[]}},
- {id:'d12',turns:[V('allora togli tutto il menu del pranzo'),'sì'],menu:'Menu Giorno',ask:[1],del:{menu:'Menu Giorno',confirm:2}},
+ {id:'d12',turns:[V('allora togli tutto il menu del pranzo')],menu:'Menu Giorno',allHidden:true},
+ {id:'d12b',turns:[V('allora elimina il menu del pranzo'),'svuotalo'],menu:'Menu Giorno',ask:[1],allHidden:true},
  {id:'d13',turns:['elimina il menu pranzo','👍'],menu:'Menu Giorno',noWrite:true,ask:[1]},
  // sostituzione giornaliera (resta com'è, letta dal server col Menu detto)
  {id:'r01',turns:['stasera a cena primi: carbonara e pasta e fagioli, secondi orata al forno'],menu:'Menu Cena',exact:{Primi:['Carbonara','Pasta e fagioli'],Secondi:['Orata al forno'],Contorni:['Patate al forno','Insalata mista']}},
