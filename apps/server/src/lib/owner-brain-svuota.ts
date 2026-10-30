@@ -397,6 +397,9 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
  if(!o.wait&&/\b(?:inser\w*|aggiung\w*)\b.*\b(?:svuot\w*|togli\w*|elimin\w*|cancell\w*|lev[ai]\w*)\b/.test(plain(text0)))return{kind:'info',text:'Una cosa alla volta: non ho cambiato nulla. Scrivimi prima cosa togliere (per esempio «elimina i secondi del menu cena»), poi cosa inserire.'}
  // 28/10 sera (prova dal vivo: «c'è la carbonara nel menu cena?» → «Cosa vuoi cambiare?»): domanda sulla presenza di un piatto, risposta
  // dal menu (sola lettura). Solo per un nome di piatto, mai per un sottomenu («ci sono i primi?» resta al modello).
+ // 30/10 sera (replay dal vivo della mattina del 30/10: «No» senza niente in sospeso → il modello ha annullato i Secondi appena scritti): un «no»
+ // da solo non cambia mai niente
+ if(!o.wait&&/^(?:no|nono|no no|no grazie|non|niente|no niente)$/.test(plain(text0)))return{kind:'info',text:'Ok, non ho cambiato niente. Se vuoi tornare indietro sull’ultima modifica scrivi *annulla*.'}
  if(!o.wait){const pr=presenceAnswer(text0,o);if(pr)return pr} // 24/10: refusi del pasto e «da 12 …»
  // 23/10 (chat Luisa): «menu pranzo da 12 (euro)» = il Menu, non un prezzo: si toglie «da 12 euro» prima di leggere il comando.
  const text=o.wait?.kind==='menu'?text0:stripMenuPrice(text0,o.menus)||text0,p=plain(text)
@@ -466,6 +469,7 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
     if(!lists.length)return r
     const rp=reProposal(info,{clearIds:w.clearIds,doubts:(w.doubts??[]).filter(d=>d.secId!==sid)},lists,LEAD)
     return rp.kind==='ask'&&rp.wait.kind==='propose'?{kind:'ask',question:r.question+'\n\n'+rp.question,wait:{...rp.wait,ctxSec:sid}}:r}
+   if(r.kind==='ask'&&r.wait.kind==='names'){const rp=reProposal(info,w,w.lists,LEAD);return rp.kind==='ask'?{...rp,question:r.question+'\n\n'+rp.question}:r}
    if(r.kind==='info'){const rp=reProposal(info,w,w.lists,LEAD);return rp.kind==='ask'?{...rp,question:r.text+'\n\n'+rp.question,...(r.learn?{learn:r.learn}:{})}:r}
    return r}
   // «inserisci …» senza sottomenu dopo aver svuotato un sottomenu mentre la proposta aspettava: va nel sottomenu svuotato
@@ -938,7 +942,7 @@ export function insertForQuestion(question:string,text:string,o:{menus:RuleMenu[
  const info=infoOf(m,o.sections,o.refs),qt=tokens(question),qs=mentions(qt,info.secs,menuSpans(qt,o.menus)).filter(x=>x.secId);const secIds=[...new Set(qs.map(x=>x.secId))];if(secIds.length!==1)return null
  const sec=info.secs.find(x=>x.id===secIds[0])!,p=plain(text);if(OTHER.test(p)||hasDigits(p)||CLEAR_V.test(p)||/\?/.test(text))return null
  const vocab=o.refs.map(r=>r.name),toks=tokens(text),sk=menuSpans(toks,o.menus),names=splitNamesX(toks.filter((x,i)=>!sk.has(i)),vocab,{lexicon:o.lexicon,section:sec.name,ask:false}).names
- if(!names.length||names.some(n=>NOT_DISH.test(plain(n))))return null
+ if(!names.length||names.some(n=>NOT_DISH.test(plain(n))||COURSES.includes(plain(n))||info.secs.some(x=>sameSection(x.name,n))))return null // 30/10 sera: «Contorni» non è un piatto
  const b=buildInsert(info,{lists:[{secId:sec.id,word:sec.name,names}],loose:[]},vocab);if(!b.actions.length)return null
  const list=b.actions.map(a=>'• '+(a.kind==='create'?(a as any).name:info.items.find(r=>r.id===(a as any).id)?.name??'')).filter(x=>x.length>2)
  return{actions:b.actions,question:'Aggiungo nei *'+sec.name+'* del '+mLabel(m.name)+':\n'+[...new Set(list)].join('\n')+'\n\nRispondi *sì* per aggiungerli, oppure riscrivimi i piatti.'}}

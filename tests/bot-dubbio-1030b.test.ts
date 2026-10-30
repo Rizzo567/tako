@@ -166,3 +166,9 @@ describe('R9) catena di Luisa 28/10: la proposta non si perde mai',()=>{
   expect(CENA(last(r),'Primi')).toEqual(['Tagliolini cozze e pomodori','Gnocchi sorrentina','Orecchiette broccoli e pancetta'])
   expect(CENA(last(r),'Secondi')).toEqual(['Impepata di cozze','Fritto di anelli con verdure','Scaloppine al vino bianco','Nodino alla griglia'])
   expect(CENA(last(r),'Contorni')).toEqual(['Insalata mista','Zucchine trifolate','Patate al forno'])})})
+describe('R10) replay dal vivo 30/10 sera',()=>{
+ const undo:Planner=c=>{const m=plainT(c.message);if(/^(?:no|annulla)$/.test(m))return P('change',[A('undo_last')],'Ok, annullo.');return P('chat',[],'MODELLO')}
+ it('«No» senza niente in sospeso non annulla l’ultima modifica',async()=>{const r=await play(['Svuota menù pranzo','I secondi sono cotoletta di nodino, merluzzo gratinato','No'],undo)
+  expect(r.replies[2]).toMatch(/non ho cambiato niente/);expect(G(last(r),'Secondi')).toEqual(['Cotoletta di nodino','Merluzzo gratinato'])})
+ it('proposta del Menu Cena + «elimina primi menù pranzo»: la proposta resta',async()=>{const r=await play(['Elimina secondi menù sera','Inserisci impepata di cozze Fritto di anelli con verdure','Elimina primi menù pranzo','sì'])
+  expect(r.replies[2]).toMatch(/NON li ho ancora scritti/);expect(CENA(last(r),'Secondi')).toEqual(['Impepata di cozze','Fritto di anelli con verdure'])})})
