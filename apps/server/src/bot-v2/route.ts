@@ -10,7 +10,7 @@ import {sql} from 'drizzle-orm'
 import type {DB} from '@tako/db'
 import {readBotWorkspace,applyBotChange} from '../lib/menu-workspace-bot.js'
 import {workspaceSchema,type Workspace} from '../lib/menu-workspace-contract.js'
-import {applyActions,describeAction,safe,type MenuAction,type MenuRef,type SectionRef} from '../lib/twilio-menu-ai.js'
+import {applyActions,describeAction,safe,localDate,type MenuAction,type MenuRef,type SectionRef,type UsageEvent} from '../lib/twilio-menu-ai.js'
 import {publicNames} from '../lib/owner-brain-sections.js'
 import {inheritPhotos,inheritedNote} from '../lib/menu-photo-inherit.js'
 import {undoRecordFor,applyUndo,undoWindowMs,type UndoRecord} from '../lib/twilio-menu-hold.js'
@@ -21,7 +21,8 @@ import {verifyApplied} from '../lib/owner-brain-plan.js'
 import {loadLexicon,saveSplitRules} from '../lib/dish-lexicon.js'
 import {signMenuPdfToken,menuPdfUrl,menuPdfSecret,chatPdfAvailable} from '../lib/whatsapp-menu-pdf.js'
 import {nextMessage,withMedia,withoutMedia} from '../lib/twilio-menu-command.js'
-import {reportFailure,inBackground} from '../lib/twilio-menu-alerts.js'
+import type {Failure} from '../lib/twilio-menu-alerts.js'
+import {phoneTail} from '../lib/whatsapp-phone.js'
 import {copy,fill} from '../lib/twilio-menu-copy.js'
 import type {GroqOptions} from '../lib/twilio-menu-ai.js'
 import type {RuleMenu} from '../lib/owner-brain-svuota.js'
@@ -35,7 +36,7 @@ export type V2Ctx={phone:string,tenant:string,actor:string}
 export type V2Deps={
  /** transazione del webhook, con `pg_advisory_xact_lock` del telefono già preso */tx:Tx,
  /** `restaurants.settings` del locale (già letti dall'aggancio del webhook; assenti = letti qui, una volta) */settings?:unknown,
- /** contatore d'uso (route v1: `recordUsage`) per le chiamate Haiku */meter?:GroqOptions['meter'],
+ /** NON usato (il contatore v1 `recordUsage` scrive sul `db` globale): i consumi v2 vanno sulla `tx` del turno (`flushLog`) */meter?:GroqOptions['meter'],
  /** «Ci sto lavorando…» (solo se il lettore impiega più di 5 s: mai col lettore deterministico) */working?:()=>void,
  /** lettore da usare (test); altrimenti quello impostato con `setV2Reader`, altrimenti regole → Haiku */reader?:Reader}
 
@@ -46,13 +47,24 @@ const MIN=60*1000,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=50
 const WRITE_LABELS:[string,string]=['WhatsApp: aggiornamento automatico','WhatsApp: pubblicazione automatica']
 const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullamento pubblicato']
 
-/** Lavoro sul `db` GLOBALE (uso, allarmi) dall'interno del turno: MAI atteso. Nell'edge il pool ha UNA connessione (packages/db
- * client.ts `max:1`) ed è tenuta dalla transazione del webhook: un `await` qui aspetta la fine della transazione, cioè per sempre
- * (dal vivo v213: ogni lettura Haiku finiva sul tetto del budget, «Non ho capito», e nessuna riga d'uso). Parte dopo, in background. */
-const later=(work:()=>Promise<unknown>)=>{void inBackground(Promise.resolve().then(work).catch(()=>{}))}
-/** contatore d'uso che non blocca mai il turno (vedi `later`) */
-export const detachedMeter=(meter:GroqOptions['meter']|undefined):GroqOptions['meter']|undefined=>meter?(e=>{later(async()=>meter(e))}):undefined
-const fail=(f:Parameters<typeof reportFailure>[0])=>later(()=>reportFailure(f))
+/** Consumi ed errori del turno: si scrivono sulla TRANSAZIONE del turno (`tx`), mai sul `db` globale. Nell'edge il pool ha UNA
+ * connessione (packages/db client.ts `max:1`) tenuta dalla transazione del webhook: un `await` sul `db` globale aspetta per sempre
+ * (dal vivo v213), e il lavoro in background dopo la risposta non arriva a terra (dal vivo v214: nessuna riga). Stesse righe di v1
+ * (`recordUsage`: `tako_whatsapp_ai_usage` per giorno e modello; `reportFailure`: la riga in `tako_whatsapp_errors`). L'avviso WhatsApp
+ * a Manuel per i guasti v2 non parte (servirebbe il `db` globale): restano le righe. */
+export type TurnLog={usage:UsageEvent[],errors:Failure[],meter:(e:UsageEvent)=>void,fail:(f:Failure)=>void}
+export function turnLog():TurnLog{const l:TurnLog={usage:[],errors:[],meter:e=>{l.usage.push(e)},fail:f=>{l.errors.push(f)}};return l}
+const cleanDetail=(s:string|undefined)=>(s??'').replace(/whatsapp:\+?\d+/g,'whatsapp:…').replace(/\+?\d{9,15}/g,'…').slice(0,160)
+/** Scrive (e svuota) consumi ed errori raccolti finora, sulla transazione del turno. Mai un'eccezione verso il turno. */
+export async function flushLog(tx:Tx,l:TurnLog){
+ // ogni riga in un savepoint (se c'è): una INSERT che fallisce non deve far abortire la transazione del turno
+ const run=(q:any)=>typeof (tx as any).transaction==='function'?(tx as any).transaction((t:Tx)=>t.execute(q)):tx.execute(q)
+ const usage=l.usage.splice(0),errors=l.errors.splice(0)
+ for(const e of usage){try{const day=localDate('Europe/Rome').date
+  await run(sql`INSERT INTO tako_whatsapp_ai_usage(day,model,requests,prompt_tokens,completion_tokens,rate_limited,audio_seconds) VALUES(${day},${e.model},${e.limited?0:1},${e.prompt},${e.completion},${e.limited?1:0},${e.audioSeconds??0}) ON CONFLICT(day,model) DO UPDATE SET requests=tako_whatsapp_ai_usage.requests+EXCLUDED.requests,prompt_tokens=tako_whatsapp_ai_usage.prompt_tokens+EXCLUDED.prompt_tokens,completion_tokens=tako_whatsapp_ai_usage.completion_tokens+EXCLUDED.completion_tokens,rate_limited=tako_whatsapp_ai_usage.rate_limited+EXCLUDED.rate_limited,audio_seconds=tako_whatsapp_ai_usage.audio_seconds+EXCLUDED.audio_seconds`)}
+  catch(error){try{console.error(JSON.stringify({event:'v2_usage_record_failed',error:errText(error).slice(0,80)}))}catch{}}}
+ for(const f of errors){try{await run(sql`INSERT INTO tako_whatsapp_errors(kind,restaurant_id,phone_tail,detail,alerted) VALUES(${f.kind},${f.tenant??null},${f.phone?phoneTail(f.phone):null},${cleanDetail(f.detail)||null},${false})`);console.error(JSON.stringify({event:'whatsapp_failure',kind:f.kind,v2:true}))}
+  catch(error){try{console.error(JSON.stringify({event:'v2_failure_record_failed',kind:f.kind,error:errText(error).slice(0,80)}))}catch{}}}}
 const named=(name:string,msg:string)=>Object.assign(new Error(msg),{name})
 /** fetch per Haiku col budget del turno: secondo tentativo solo se il primo è stato rapido; ogni tentativo fallito si conta
  * (429 → `limited:true`, altri errori → richiesta senza token). I tentativi riusciti li conta già `HaikuReader` coi token veri. */
@@ -71,13 +83,13 @@ export function budgetedFetch(base:(u:string,i:RequestInit)=>Promise<Response>,m
 let override:Reader|null=null
 /** Solo test / banco: lettore usato da tutti i turni v2 finché non si rimette `null`. */
 export function setV2Reader(r:Reader|null){override=r}
-function readerFor(ctx:V2Ctx,deps:V2Deps):Reader{
+function readerFor(ctx:V2Ctx,deps:V2Deps,log:TurnLog):Reader{
  if(deps.reader)return deps.reader
  if(override)return override
  // come v1: Haiku giù / scheda non valida → avviso a Manuel (in background); il motore risponde «Non ho capito…» senza azioni
- const meter=detachedMeter(deps.meter)
+ const meter=log.meter as GroqOptions['meter']
  return new RulesThenHaikuReader(new HaikuReader({key:process.env.ANTHROPIC_API_KEY??'',meter,fetch:budgetedFetch((u,i)=>globalThis.fetch(u,i),meter),
-  onError:reason=>fail({kind:'job_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'haiku v2: '+reason})}))}
+  onError:reason=>log.fail({kind:'job_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'haiku v2: '+reason})}))}
 
 /** Catalogo come lo vede v1 (stessa funzione locale di routes/twilio-menu.ts). */
 export const catalogOf=(w:Workspace)=>({refs:w.menus.flatMap(m=>m.sections.flatMap(s=>s.items.map(i=>({id:i.id,name:i.name,price:i.price,available:i.available,hidden:i.hidden,menu:m.name,section:s.name,sectionId:s.id,hasImage:!!i.imageUrl,featured:i.featured,tags:i.tags} as MenuRef)))),sections:w.menus.flatMap(m=>{const pub=publicNames(m,w.design?.manualOrder===true);return m.sections.map(s=>({id:s.id,name:s.name,menu:m.name,...(pub.get(s.id)?{pub:pub.get(s.id)}:{})} as SectionRef))})})
@@ -144,7 +156,7 @@ const errText=(e:unknown)=>e instanceof Error?e.message:String(e)
  * la transazione del webhook si annulla per intero e il webhook risponde come v1 (copy.failed / prova scaduta).
  * Letture per messaggio: workspace 1, stato 1, «annulla» 1, cronologia 1, settings 0 (dall'aggancio) o 1, lessico solo se serve. */
 export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>{
- const {tx}=deps,text=text0.trim(),now=Date.now()
+ const {tx}=deps,text=text0.trim(),now=Date.now(),log=turnLog()
  let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved|null,state:State,snap:Snapshot,res:StepResult,undoRec:UndoRecord|null,settings:any=deps.settings
  try{
   row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
@@ -163,10 +175,11 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
-  const intent=await readWithAck(readerFor(ctx,deps),text||'[messaggio vuoto]',snap,state,deps.working)
+  const intent=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
+  await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
  }catch(error){
-  fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)})
+  log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)});await flushLog(tx,log)
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
@@ -193,14 +206,14 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   // verifica sul documento che applyBotChange ha scritto e pubblicato in questa stessa transazione (niente seconda lettura)
   const {failed}=verifyApplied(res.actions,catalogOf(saved2.data).refs)
   revision=saved2.publishedRevision;lastWriteAt=now
-  if(failed.length){fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')})
+  if(failed.length){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
   const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
  if(res.learn.length){try{await withTx(tx,d=>saveSplitRules(d,ctx.tenant,res.learn,res.learnOrigin??'clarify'))}catch{/* la risposta vale comunque per questa conversazione */}}
  if(res.pdf?.menuIds.length){const chosen=res.pdf.menuIds.map(id=>w.menus.find(m=>m.id===id)).filter((m):m is Workspace['menus'][number]=>!!m)
   if(chosen.length){
    if(!await chatPdfAvailable(ctx.tenant,tx))reply=pdfFailedIn(reply)
-   else{let url='';try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),chosen.map(m=>m.name).join(' + '))}catch(error){fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+errText(error)})}
+   else{let url='';try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),chosen.map(m=>m.name).join(' + '))}catch(error){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+errText(error)})}
     if(!url)reply=pdfFailedIn(reply)
     else{const head=/PDF/.test(reply)?reply.trim():[fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')}),reply.trim()].filter(Boolean).join('\n\n')
      reply=head+nextMessage+withMedia('',url)}}}}
@@ -210,4 +223,5 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{})})
  // cronologia: con `botBrain` acceso la scrive già il webhook (rememberTurn); senza, v2 la scrive qui (le serve per «il Menu di cui si parla»)
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{/* la cronologia non deve mai rompere la risposta */}}
+ await flushLog(tx,log) // eventuali errori della scrittura/PDF, prima del commit
  return reply}
