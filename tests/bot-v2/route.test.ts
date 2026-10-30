@@ -197,14 +197,13 @@ describe('v2 route: seconda revisione (SPEC §7.28)',()=>{
   expect(b.snaps[1]!.expiredProposal).toBeUndefined()})})
 
 /** Pool del DB come nell'edge (packages/db client.ts `max:1`): finché la transazione del webhook è aperta, il `db` GLOBALE aspetta. */
-function poolOfOne(o:{failUsage?:boolean}={}){const d:any=dbMock.db,origTx=d.transaction,origEx=d.execute;let open=0;const waiters:(()=>void)[]=[]
+function poolOfOne(){const d:any=dbMock.db,origTx=d.transaction,origEx=d.execute;let open=0;const waiters:(()=>void)[]=[]
  const sqlOf=(q:any)=>{let t='';const p:any[]=[];for(const c of q?.queryChunks??[])if(Array.isArray(c?.value))t+=c.value.join('');else{t+='$';p.push(c)}return{t,p}}
  /** righe scritte sulla transazione del turno (`tx`) e sul `db` globale */const inTx:{t:string,p:any[]}[]=[],global:{t:string,p:any[]}[]=[]
- d.transaction=async(fn:any)=>{open++;try{return await origTx((tx:any)=>fn({execute:(q:any)=>{const x=sqlOf(q);if(o.failUsage&&x.t.startsWith('INSERT INTO tako_whatsapp_ai_usage'))return Promise.reject(new Error('permission denied for table tako_whatsapp_ai_usage'));inTx.push(x);return tx.execute(q)}}))}finally{open--;if(!open)waiters.splice(0).forEach(w=>w())}}
+ d.transaction=async(fn:any)=>{open++;try{return await origTx((tx:any)=>fn({execute:(q:any)=>{inTx.push(sqlOf(q));return tx.execute(q)}}))}finally{open--;if(!open)waiters.splice(0).forEach(w=>w())}}
  d.execute=async(q:any)=>{if(open)await new Promise<void>(r=>waiters.push(r));global.push(sqlOf(q));return origEx(q)}
  const rows=(list:typeof inTx,table:string)=>list.filter(x=>x.t.startsWith('INSERT INTO '+table))
- const diag=()=>rows(inTx,'tako_whatsapp_errors').filter(x=>x.p[0]==='v2_diag').map(x=>JSON.parse(String(x.p[3])))
- return{diag,usage:()=>rows(inTx,'tako_whatsapp_ai_usage'),errors:()=>rows(inTx,'tako_whatsapp_errors').filter(x=>x.p[0]!=='v2_diag'),globalWrites:()=>[...rows(global,'tako_whatsapp_ai_usage'),...rows(global,'tako_whatsapp_errors')],restore(){d.transaction=origTx;d.execute=origEx}}}
+ return{usage:()=>rows(inTx,'tako_whatsapp_ai_usage'),errors:()=>rows(inTx,'tako_whatsapp_errors'),globalWrites:()=>[...rows(global,'tako_whatsapp_ai_usage'),...rows(global,'tako_whatsapp_errors')],restore(){d.transaction=origTx;d.execute=origEx}}}
 const haikuOk=(intent:Record<string,unknown>)=>new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(intent)}],usage:{input_tokens:100,output_tokens:20},stop_reason:'end_turn'}),{status:200,headers:{'content-type':'application/json'}})
 const OTHER={kind:'other',menu:null,menus:[],sections:[],all_sections:false,keep:[],lists:[],replace:false,out:[],in:[],names:[],n:null,phrase:null,how:'none',name:null,price:null,available:null,confidence:0.9}
 const settle=()=>new Promise(r=>setTimeout(r,30))
@@ -218,7 +217,6 @@ describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500);expect(r.replies[0]!.length).toBeGreaterThan(0)
    // riga dei consumi già a fine turno, sulla transazione del turno (mai sul db globale): modello, 1 richiesta, token veri
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,5)).toEqual(['claude-haiku-5-5',1,100,20])
-   expect(pool.diag()).toEqual([expect.objectContaining({source:'haiku',kind:'other',hasKey:true,attempts:1,usage:1,errors:0,flushErrors:[],stage:'done'})])
    await settle();expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})
  it('(c) Haiku che non risponde: tagliato dal budget, «other» senza azioni, tentativo contato',async()=>{const pool=poolOfOne(),calls:string[]=[]
   v2Limits.budgetMs=400;v2Limits.firstMs=300
@@ -228,23 +226,9 @@ describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s
    // tentativo fallito contato (1 richiesta, 0 token) e guasto registrato, entrambi sulla transazione del turno
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,6)).toEqual(['claude-haiku-5-5',1,0,0,0])
    expect(pool.errors().map(e=>e.p[0])).toEqual(['job_failed']);expect(String(pool.errors()[0]!.p[3])).toMatch(/haiku v2: timeout/)
-   expect(pool.diag()).toEqual([expect.objectContaining({source:'haiku',kind:'other',hasKey:true,attempts:1,usage:1,errors:1,stage:'done'})])
    await settle();expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})
  it('(d) 429: conta come limitato (rate_limited), riga a fine turno',async()=>{const pool=poolOfOne()
   try{await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async()=>{await new Promise(z=>setTimeout(z,2100));return new Response('{}',{status:429})}})
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,6)).toEqual(['claude-haiku-5-5',0,0,0,1])
    expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})})
 
-describe('v2 route: diagnostica temporanea v2_diag (v215)',()=>{
- it('una riga per turno anche dalle regole; mai la chiave',async()=>{const pool=poolOfOne()
-  try{await runConversation(['Contorni'],'victoria',{anthropic:async()=>haikuOk(OTHER)})
-   const d=pool.diag();expect(d).toEqual([expect.objectContaining({source:'rules',kind:'other',hasKey:true,attempts:0,usage:0,stage:'done'})])
-   expect(JSON.stringify(pool.diag())).not.toContain('eval-anthropic-key')}finally{pool.restore()}})
- it('senza chiave: hasKey false, nessun tentativo, il fallimento si conta',async()=>{const pool=poolOfOne()
-  try{await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{reader:undefined,anthropic:undefined})
-   // (lettore di default dei test = FakeReader: niente Haiku; qui serve solo che la riga ci sia e dica hasKey:false)
-   expect(pool.diag()[0]).toEqual(expect.objectContaining({hasKey:false,attempts:0,stage:'done'}))}finally{pool.restore()}})
- it('insert dei consumi che fallisce: l’errore finisce nella diag, il turno risponde',async()=>{const pool=poolOfOne({failUsage:true})
-  try{const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async()=>haikuOk(OTHER)})
-   expect(r.replies[0]!.length).toBeGreaterThan(0)
-   expect(pool.diag()[0]!.flushErrors).toEqual([expect.stringMatching(/^usage: permission denied for table tako_whatsapp_ai_usage/)])}finally{pool.restore()}})})

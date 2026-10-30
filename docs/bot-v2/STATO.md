@@ -1,9 +1,9 @@
-# Bot v2 — stato (aggiornato 31/10/2026 notte)
+# Bot v2 — stato (aggiornato 30/10/2026, notte)
 
 Capitolato: `SPEC.md` (§1–6 disegno, §7 decisioni dell'orchestratore sui punti incerti). Decisione nel Brain:
 `decisioni/2026-10-30-takomenu-bot-motore-v2-da-rifare.md`.
 
-## Dove siamo (31/10 mattina)
+## Dove siamo (30/10 notte)
 - Codice in `apps/server/src/bot-v2/` (~2.000 righe). Acceso solo con `settings.botEngine='v2'` (agganci: messaggi scritti, vocali e coda in
   `routes/twilio-menu.ts`). v1 intatto altrimenti.
 - Corpus di accettazione `tests/bot-v2/corpus/*.json`: **647 casi** (prove v1 + 164 frasi vere + decisioni §7 + casi dal vivo) → **647/647**.
