@@ -59,3 +59,13 @@ Verifiche: `tests/bot-dubbio-1030b.test.ts` 41 verdi; suite 4360 test, 279 rossi
 dal vivo QA (modello vero) `scenari-r9.mjs` 19/19 passi, 6/6 finali.
 Restano: refuso di una lettera in un nome intero passa senza domanda (`sameName`); sessione NON applicata con frasi come «nei contorni senza le carote» → piatti strani
 (prima era uguale); liste senza virgole 6–8% proposte imperfette (sempre confermate); tempi di risposta.
+
+### v206 e v207 (stessa sera)
+- v206 (`542b9bcd`): «nei contorni (del menu cena) senza le patate al forno» / «le carote no» con la portata e senza verbo → domanda «Vuoi togliere *X*?»
+  (prima Contorni sostituiti da «Patate al forno» o piatti «Senza le carote»); «insieme» da solo riunisce la coppia divisa da una regola imparata.
+- v207 (`d7a3c72f`), dalla chat vera di Luisa 18:41–18:52 (era ancora v204): «penne salsiccia con melanzane» = un piatto (formato di pasta + condimento);
+  PDF con una proposta in attesa → avviso + la domanda ripetuta; Menu vuoto chiesto per nome → «è vuoto»; «Menù cena» da solo non perde la proposta;
+  l'attesa «scrivimi i piatti nuovi» non blocca più la sostituzione di un altro Menu.
+- Suite 4369 test, 279 rossi = base. Dal vivo QA su v207: chat di Luisa della sera (r11) 7/7, r3 11/11; su v206 r10 7/7. QA ripristinato (rev 7675, menu
+  identici al backup `qa-before-1030b.json`), numero finto scollegato. Sul QA restano altre coppie imparate dal banco (cicoria e broccoletti, finocchi e
+  carciofi, cardi e cime = separati; rape e cavoli = un piatto; verza e cavolo nero = separati).
