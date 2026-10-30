@@ -6,12 +6,12 @@ Capitolato: `SPEC.md` (§1–6 disegno, §7 decisioni dell'orchestratore sui pun
 ## Dove siamo (30/10 notte)
 - Codice in `apps/server/src/bot-v2/` (~2.000 righe). Acceso solo con `settings.botEngine='v2'` (agganci: messaggi scritti, vocali e coda in
   `routes/twilio-menu.ts`). v1 intatto altrimenti.
-- Corpus di accettazione `tests/bot-v2/corpus/*.json`: **647 casi** (prove v1 + 164 frasi vere + decisioni §7 + casi dal vivo) → **647/647**.
+- Corpus di accettazione `tests/bot-v2/corpus/*.json`: **654 casi** (prove v1 + 164 frasi vere + decisioni §7 + casi dal vivo + 7 conversazioni «alla titolare») → **654/654**.
   Prove dei moduli: reader 149, engine 24, route 16. Suite completa 5.217 test: nessun rosso nuovo rispetto alla base v1 (279).
 - Due revisioni indipendenti: 12 + 12 difetti (4 gravi) trovati e corretti. Dal vivo sul QA (modello vero, v212): le 81 frasi vere di Luisa
   81/81 senza errori, mattina di Luisa (r3) 11/11; trovati e corretti il rifiuto dei nomi non noti alla lista di parole («cardi e cime») e le letture
   Haiku da 12 s (ora budget 8 s, scheda corta, senza ragionamento esteso: v213).
-- Online: v217 (v2 SPENTO per tutti; il QA torna a v1 dopo ogni prova). Victoria resta su v1. Letture Haiku dal vivo 1,2–1,8 s, risposta 2–3 s, consumi registrati.
+- Online: v218 (v2 SPENTO per tutti; il QA torna a v1 dopo ogni prova). Victoria resta su v1. Letture Haiku dal vivo 1,2–1,8 s, risposta 2–3 s, consumi registrati. Giro «alla titolare» (7 conversazioni nuove nel suo stile): 37/37 dal vivo.
 - Causa delle letture Haiku da 9–12 s trovata e corretta (v214): nell'edge il pool DB ha UNA connessione; il turno v2 gira nella transazione del
   webhook e aspettava la scrittura del contatore dei consumi (`recordUsage`, connessione globale) → blocco fino al budget → «Non ho capito».
   Ora consumi ed errori si scrivono in background dopo il commit (`waitUntil`), mai attesi nel turno; saluti/«Tutti»/«Me»/«in che senso» li
