@@ -41,3 +41,34 @@ END $$;
 COMMIT;
 -- Verifica rollback: SELECT count(*) FROM restaurants WHERE settings ? 'botEngine';  → 0
 -- ===== fine [3] =====
+
+-- ===== [4] MOTORE v2 SUL QA (30/10/2026, docs/bot-v2/SPEC.md): settings.botEngine='v2' SOLO sul locale QA =====
+BEGIN;
+DO $$
+DECLARE n integer;
+BEGIN
+  UPDATE restaurants
+     SET settings = jsonb_set(coalesce(settings,'{}'::jsonb), '{botEngine}', '"v2"', true)
+   WHERE id = '26050ecd-2e55-4057-a4c5-bff2b449cd47' AND settings->>'botEngine' IN ('haiku','v2');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION 'bot-engine v2: attesa 1 riga (QA), aggiornate %', n; END IF;
+  IF (SELECT count(*) FROM restaurants WHERE settings->>'botEngine' = 'v2') <> 1 THEN
+    RAISE EXCEPTION 'bot-engine v2: v2 presente su locali diversi dal QA, stop';
+  END IF;
+END $$;
+COMMIT;
+-- ===== fine [4] =====
+
+-- ===== [5] RITORNO DEL QA A HAIKU (v1) =====
+BEGIN;
+DO $$
+DECLARE n integer;
+BEGIN
+  UPDATE restaurants
+     SET settings = jsonb_set(coalesce(settings,'{}'::jsonb), '{botEngine}', '"haiku"', true)
+   WHERE id = '26050ecd-2e55-4057-a4c5-bff2b449cd47' AND settings->>'botEngine' = 'v2';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION 'bot-engine v2 off: attesa 1 riga (QA), aggiornate %', n; END IF;
+END $$;
+COMMIT;
+-- ===== fine [5] =====

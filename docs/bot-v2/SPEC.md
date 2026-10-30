@@ -102,3 +102,49 @@ pulito; test con vitest solo sui propri file.
 2. Suite completa: nessun rosso nuovo rispetto alla base (279).
 3. Giro dal vivo sul QA (numero finto, modello vero): `scenari-real.mjs` 81/81 + r3/r7/r8/r9/r10/r11 ≥ v209.
 4. Due revisioni indipendenti del motore.
+
+## 7. Decisioni del 30/10 notte (orchestratore, sui punti incerti del corpus) — fanno parte del capitolato
+1. **Eliminare un Menu intero** («elimina il menu pranzo»): domanda «Vuoi *svuotare* il *Menu X* o *eliminarlo* definitivamente?…» (decisione 29/10);
+   «svuota» → svuota; «elimina» scritto → Menu eliminato con «annulla»; «sì»/«ok» da soli ripetono la domanda. Intent `delete_menu`.
+2. **«rimetti X» / «metti di nuovo X»** dopo un «togli X» recente: intent `restore` → il piatto torna visibile nel suo sottomenu (azione `hidden:false` o
+   ricreazione se eliminato); se non si trova → «Non trovo *X* fra i piatti tolti: scrivimi «nei <sottomenu> inserisci x»».
+3. **Disponibilità** («le scaloppine del menu sera sono finite»): `availability.menu` opzionale; senza Menu → tutti i piatti con quel nome esatto; nomi
+   diversi → «Quale…?».
+4. **Prezzi negli elenchi** (alla carta: «nelle classiche la boscaiola a 9»): il nome resta «boscaiola a 9» nella scheda; il motore stacca il prezzo in coda
+   (`X a 9`, `X 9`, `X 9,50 €`) e lo usa come prezzo del piatto nuovo; nei Menu fissi il prezzo si ignora con la riga fissa «I piatti del Menu a prezzo fisso
+   non hanno un prezzo: il prezzo è delle opzioni.».
+5. **Frasi composte**: «svuota i primi e inserisci A, B» = `list replace:true` con A, B; «togli tutto e metti solo A, B» = `list replace:true` su tutto il
+   Menu (sottomenu non detti → vuoti solo se detto «tutto»); «togli tutto tranne X» = `clear` con `keep:[X]`.
+6. **«annulla» ripetuto**: ogni «annulla» risale di una scrittura (pila di 3 come v1). Con una proposta aperta: annulla l'ULTIMA SCRITTURA e la proposta resta.
+7. **«cambiamo il menu cena di stasera» (sessione v1)**: in v2 non esiste la sessione. Risposta fissa «Ok, il *Menu Cena*: scrivimi i piatti per portata,
+   per esempio «i primi sono carbonara, lasagne». I sottomenu che non nomini restano come sono.»; poi ogni «contorni A, B» è una sostituzione di quel
+   sottomenu (proposta con «Tolgo…» se ha piatti). Con una proposta aperta, «il resto resta uguale» / «gli altri restano così» / «basta così» = **sì**.
+8. **Proposta che toglie piatti + dubbio**: dopo l'ultimo dubbio serve comunque il «sì» (`confirm`). Sicurezza prima della velocità.
+9. **Elenco per un ALTRO Menu con proposta aperta**: se si può scrivere subito (confini certi, sottomenu vuoto) si scrive e la proposta resta ripetuta;
+   se servirebbe una seconda proposta → «Prima finiamo i piatti che mi hai già mandato…» + proposta ripetuta.
+10. **Nomi**: come scritti dal titolare, salvo: iniziale maiuscola; tutto MAIUSCOLO → forma normale; abbreviazioni note espanse («cotol» → Cotoletta);
+    accenti dal vocabolario del locale. Title Case («Linguine Vongole E Pomodorini») resta com'è.
+11. **Nome parziale per togliere/sostituire** («il merluzzo», «strozzapreti»): se è l'inizio del nome di UN solo piatto del Menu → diretto; più piatti →
+    «Quale?»; solo per refuso → «Intendi *X*?».
+12. **Piatto nascosto con nome simile**: non si riconosce per somiglianza: il piatto nuovo si crea con il nome scritto. Sottomenu dedotto dalla portata
+    (`dishCourse`) se univoco → scrittura diretta (nessuna proposta).
+13. **«elimina X» = «togli X»** per un piatto (diretto, con «annulla»). Sottomenu intero di un Menu alla carta → conferma come v1.
+14. **Chat vere**: «Svuota i contorni» senza Menu → Menu della cronologia (10 min); «non eliminarlo, metti tutti i piatti che ti ho detto…» → `other`
+    (risposta fissa, nessuna azione); lo stesso piatto riscritto con nome diverso ma `sameName` → sostituisce nella proposta; «togli lasagna metti
+    rigatoni» con la lasagna solo nella proposta → sostituzione DENTRO la proposta; «MENU» / «stampa» / «vorrei il menu» da soli → `pdf` senza Menu (→ Menu
+    della cronologia o «quale?»); «aggiungi gnocchi al ragù in menu pranzo a 10» → inserito a 0 € + riga fissa del punto 4; dopo «In quale Menu?» un messaggio
+    che non è la risposta → la domanda decade, il messaggio è un comando nuovo.
+15. **«sono contorni» / «vanno nei contorni»** con proposta aperta → i piatti della proposta (dell'unico sottomenu) si spostano in quel sottomenu; si ripropone.
+16. **«i contorni sono quattro»**, «sono buoni», «costano 15»: non elenchi (nessun nome da cibo) → `other`, mai piatti. «nei contorni sostituisci A con B» → `swap`.
+17. **PDF e nomi di Menu annidati**: con «menu cena» e un Menu «Cena di Natale», vince il nome più lungo SOLO se detto per intero; «menu cena» → Menu Cena.
+18. **Menu di contesto**: il motore restituisce `ctxMenuId` quando agisce o chiede su un Menu; il route lo salva (`Saved.ctxMenuId`, 10 min) e lo passa
+    in `Snapshot.ctxMenuId`. La cronologia si usa solo come ripiego e SOLO dai turni del titolare (mai dai testi fissi del bot, che contengono esempi).
+19. **Solo il nome di un Menu** («Menù cena», «MENU GIORNO») senza niente in sospeso → PDF di quel Menu; con una proposta aperta su quel Menu → la
+    proposta ripetuta; con `ask_pdf`/`ask_menu` aperti → la risposta. «menu»/«MENU» da solo → `pdf` senza Menu.
+20. **Risposta numerica a un dubbio**: valgono solo `1` e il numero delle parti; altri numeri → la domanda si ripete.
+21. **«X è finito/è tornato» con omonimi in più Menu** → domanda «Quale?» (o `tutti`), mai tutti insieme in silenzio; la risposta nomina Menu e sottomenu.
+22. **`ask_price` / `ask_section` sopravvivono a un comando nuovo** come la proposta (si ripetono in coda); un «sì» che non risponde a una domanda con
+    opzioni ripete la domanda.
+23. **«è tornato» con nomi simili di cui uno solo è finito** → si rimette quello (come v1). **«metti X»** con X = piatto nascosto/tolto di recente con lo
+    stesso nome → torna visibile (equivale a `restore`). **Accenti**: solo dal vocabolario del locale («ragu» resta «Ragu» se nessun piatto ha «ragù»).
+    **«Menù mezzogiorno da 12 euro»** da solo = solo il nome del Menu → PDF (§7.19).

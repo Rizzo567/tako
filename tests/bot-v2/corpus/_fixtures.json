@@ -1,0 +1,1688 @@
+{
+ "_doc": "Fixture del corpus v2. \"file\"+\"format\":\"struct\" = come tests/fixtures/victoria-struttura-*.json; \"format\":\"workspace\" = documento menu già completo; altrimenti \"menus\" in formato struct inline. Id deterministici generati dal runner.",
+ "victoria-1023": {
+  "file": "tests/fixtures/victoria-struttura-1023.json",
+  "format": "struct"
+ },
+ "sost-now": {
+  "file": "docs/webapp/bot-sostituzioni-2026-10-24/fixture-now.json",
+  "format": "workspace"
+ },
+ "sost-base": {
+  "file": "docs/webapp/bot-sostituzioni-2026-10-24/fixture-base.json",
+  "format": "workspace"
+ },
+ "vicx": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ],
+       [
+        "Pasta e fagioli",
+        0,
+        true
+       ],
+       [
+        "Linguine vongole e pomodorini",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ],
+       [
+        "Polpette al sugo",
+        0
+       ],
+       [
+        "Arrosto di vitello",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Pappardelle al cinghiale",
+        0
+       ],
+       [
+        "Linguine vongole e pomodorini",
+        0,
+        true
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Tagliata di manzo con rucola e grana",
+        0
+       ],
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Insalata mista",
+        0
+       ],
+       [
+        "Zucchine fritte",
+        0,
+        true
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        4
+       ],
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Drinks",
+    "type": "drinks",
+    "sections": [
+     {
+      "name": "Bevande",
+      "items": [
+       [
+        "Acqua",
+        2
+       ],
+       [
+        "Caffè",
+        1.5
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vicd": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ],
+       [
+        "Polpette al sugo",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vicd-coppa": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Coscia di pollo",
+        0
+       ],
+       [
+        "Nodino con burro e salvia e coppa",
+        0
+       ],
+       [
+        "Polpette al sugo",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vicd-funghi": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ],
+       [
+        "Polpette al sugo",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata",
+        0
+       ],
+       [
+        "Funghi misti e peperoni",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vicd-nodino": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Nodino con burro e salvia e coppa",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "vicd-salsiccia": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Pasta al pomodoro",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Salsiccia",
+        0
+       ],
+       [
+        "Patate",
+        0
+       ],
+       [
+        "Polpette al sugo",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Menu Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 16.9,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi porcini",
+        0
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Orata al forno",
+        0
+       ],
+       [
+        "Nodino burro e salvia",
+        0,
+        true
+       ],
+       [
+        "Gamberetti sale e pepe",
+        0,
+        true
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Insalata mista",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Spaghetti alla carbonara",
+        10
+       ],
+       [
+        "Pasta al pesto",
+        8
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patatine fritte",
+        4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "split": {
+  "menus": [
+   {
+    "name": "Menu",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": []
+     },
+     {
+      "name": "Secondi",
+      "items": []
+     },
+     {
+      "name": "Contorni",
+      "items": []
+     },
+     {
+      "name": "Dolci",
+      "items": []
+     },
+     {
+      "name": "Antipasti",
+      "items": []
+     }
+    ]
+   }
+  ]
+ },
+ "split-vic": {
+  "menus": [
+   {
+    "name": "Menu",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": []
+     },
+     {
+      "name": "Secondi",
+      "items": []
+     },
+     {
+      "name": "Contorni",
+      "items": []
+     },
+     {
+      "name": "Dolci",
+      "items": []
+     },
+     {
+      "name": "Antipasti",
+      "items": []
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Carta",
+      "items": [
+       [
+        "Nodino burro e salvia",
+        10
+       ],
+       [
+        "Tagliatelle panna, speck e zucchine",
+        10
+       ],
+       [
+        "Gamberetti sale e pepe",
+        10
+       ],
+       [
+        "Funghi misti",
+        10
+       ],
+       [
+        "Peperoni",
+        10
+       ],
+       [
+        "Arrosto di vitello",
+        10
+       ],
+       [
+        "Spezzatino e polenta",
+        10
+       ],
+       [
+        "Coppa",
+        10
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "pizzeria": {
+  "menus": [
+   {
+    "name": "MENÙ",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Antipasti",
+      "items": [
+       [
+        "PATATE FRITTE",
+        3.5
+       ]
+      ]
+     },
+     {
+      "name": "La Special",
+      "items": [
+       [
+        "ZUCCA MATTA",
+        17
+       ]
+      ]
+     },
+     {
+      "name": "Le Classiche",
+      "items": [
+       [
+        "MARGHERITA",
+        7
+       ],
+       [
+        "DIAVOLA",
+        8.5
+       ]
+      ]
+     },
+     {
+      "name": "Dolci",
+      "items": [
+       [
+        "CREMA CATALANA",
+        6.5
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "street": {
+  "menus": [
+   {
+    "name": "Menu",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Panini",
+      "items": [
+       [
+        "Salamella artigianale",
+        8.5
+       ]
+      ]
+     },
+     {
+      "name": "Patatine fritte",
+      "items": [
+       [
+        "Patatine fritte standard",
+        3.5
+       ]
+      ]
+     },
+     {
+      "name": "Verdure",
+      "items": []
+     },
+     {
+      "name": "Fuori menù",
+      "items": []
+     }
+    ]
+   }
+  ]
+ },
+ "pdf-a": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Strozzapreti al ragù",
+        0
+       ],
+       [
+        "Orecchiette cime di rapa",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ],
+       [
+        "Arrosto di vitello",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 18,
+      "note": null,
+      "secs": [
+       0,
+       1
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Tagliata",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bevande",
+    "type": "drinks",
+    "sections": [
+     {
+      "name": "Bevande",
+      "items": [
+       [
+        "Acqua",
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Carbonara",
+        10
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "pdf-b": {
+  "menus": [
+   {
+    "name": "Menu del giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Carbonara",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pranzo",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Strozzapreti al ragù",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 18,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Orecchiette cime di rapa",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Arrosto di vitello",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "pdf-one": {
+  "menus": [
+   {
+    "name": "Menu",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        9
+       ],
+       [
+        "Carbonara",
+        10
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "pdf-giorno-vini": {
+  "menus": [
+   {
+    "name": "Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vini",
+    "type": "drinks",
+    "sections": [
+     {
+      "name": "Rossi",
+      "items": [
+       [
+        "Chianti",
+        18
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "pdf-natale": {
+  "menus": [
+   {
+    "name": "Menu Giorno",
+    "type": "lunch",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 12,
+      "note": null,
+      "secs": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Lasagna",
+        0
+       ],
+       [
+        "Strozzapreti al ragù",
+        0
+       ],
+       [
+        "Orecchiette cime di rapa",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Cotoletta alla milanese",
+        0
+       ],
+       [
+        "Arrosto di vitello",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Contorni",
+      "items": [
+       [
+        "Patate al forno",
+        0
+       ],
+       [
+        "Spinaci al burro",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cena",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 18,
+      "note": null,
+      "secs": [
+       0,
+       1
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Risotto ai funghi",
+        0
+       ]
+      ]
+     },
+     {
+      "name": "Secondi",
+      "items": [
+       [
+        "Tagliata",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bevande",
+    "type": "drinks",
+    "sections": [
+     {
+      "name": "Bevande",
+      "items": [
+       [
+        "Acqua",
+        2
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Alla carta",
+    "type": "main",
+    "sections": [
+     {
+      "name": "Primi piatti",
+      "items": [
+       [
+        "Carbonara",
+        10
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cena di Natale",
+    "type": "dinner",
+    "pricing": "fisso",
+    "formulas": [
+     {
+      "name": "Completo",
+      "price": 45,
+      "note": null,
+      "secs": [
+       0
+      ]
+     }
+    ],
+    "sections": [
+     {
+      "name": "Primi",
+      "items": [
+       [
+        "Tortellini in brodo",
+        0
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

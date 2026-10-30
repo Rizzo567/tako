@@ -1,0 +1,782 @@
+{
+ "cases": [
+  {
+   "id": "SO-esatto",
+   "source": "bot-sostituzioni-1024 il caso esatto (chat 24/10 18:09)",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "menu mezzogirno togli lasagna metti rigatoni",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "reply": [
+       "\\*Menu Giorno aggiornato\\*",
+       "Rigatoni \\(nuovo\\)",
+       "annulla"
+      ],
+      "notReply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "v1: «Tolto: *Lasagna*»; v2 formato v164 «Eliminati: …»"
+  },
+  {
+   "id": "SO-01",
+   "source": "bot-sostituzioni-1024 togli la lasagna e metti i rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli la lasagna e metti i rigatoni",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-02",
+   "source": "bot-sostituzioni-1024 al posto della lasagna metti rigatoni al ragù",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "al posto della lasagna metti rigatoni al ragù",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-03",
+   "source": "bot-sostituzioni-1024 a pranzo al posto di lasagna rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "a pranzo al posto di lasagna rigatoni",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-04",
+   "source": "bot-sostituzioni-1024 cambia la lasagna con le tagliatelle al ragù",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "cambia la lasagna con le tagliatelle al ragù",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Tagliatelle al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-05",
+   "source": "bot-sostituzioni-1024 sostituisci orecchiette con zucca con gnocchi al pomodoro",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "sostituisci orecchiette con zucca con gnocchi al pomodoro",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Gnocchi al pomodoro"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Orecchiette con zucca"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-06",
+   "source": "bot-sostituzioni-1024 invece della lasagna fai gnocchi al pomodoro",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "invece della lasagna fai gnocchi al pomodoro",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Gnocchi al pomodoro"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-07",
+   "source": "bot-sostituzioni-1024 lasagna no metti rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "lasagna no metti rigatoni",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-08",
+   "source": "bot-sostituzioni-1024 x pranzo via la cotoletta metti polpette",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "x pranzo via la cotoletta metti polpette",
+     "expect": {
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Polpette"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-09",
+   "source": "bot-sostituzioni-1024 Menù mezzogiorno da 12 euro togli lasagna e al suo posto metti rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "Menù mezzogiorno da 12 euro togli lasagna e al suo posto metti rigatoni",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-10",
+   "source": "bot-sostituzioni-1024 da 12 togli spinaci metti insalata",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "da 12 togli spinaci metti insalata",
+     "expect": {
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Insalata"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Contorni": [
+        "Spinaci"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-11",
+   "source": "bot-sostituzioni-1024 stasera togli pollo al forno metti salsiccia alla griglia",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "stasera togli pollo al forno metti salsiccia alla griglia",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Salsiccia alla griglia"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Secondi": [
+        "pollo al forno"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-12",
+   "source": "bot-sostituzioni-1024 menu giorno togli lasagna e orecchiette metti rigatoni e gnocchi",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "menu giorno togli lasagna e orecchiette metti rigatoni e gnocchi",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni",
+        "Gnocchi"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna",
+        "Orecchiette con zucca"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-13",
+   "source": "bot-sostituzioni-1024 x pranzo togli cotoletta metti polpette  contorni togli spinaci metti fagiolini",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "x pranzo togli cotoletta metti polpette  contorni togli spinaci metti fagiolini",
+     "expect": {
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Polpette"
+       ],
+       "Menu Giorno › Contorni": [
+        "Fagiolini"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta"
+       ],
+       "Menu Giorno › Contorni": [
+        "Spinaci"
+       ]
+      },
+      "notReply": [
+       "Intendi \\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-refuso1",
+   "source": "bot-sostituzioni-1024 togli la lasagnia metti i rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli la lasagnia metti i rigatoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Intendi \\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Rigatoni"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      }
+     }
+    }
+   ],
+   "changedFromV1": "v1 sostituiva subito anche col refuso; v2 (SPEC §4, decisione «nel dubbio chiede» 30/10): piatto trovato solo per refuso → «Intendi *X*?», poi «sì» (refuso «lasagnia»)"
+  },
+  {
+   "id": "SO-refuso2",
+   "source": "bot-sostituzioni-1024 togli la coteletta metti le polpette",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli la coteletta metti le polpette",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Intendi \\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Polpette"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta"
+       ]
+      }
+     }
+    }
+   ],
+   "changedFromV1": "v1 sostituiva subito anche col refuso; v2 (SPEC §4, decisione «nel dubbio chiede» 30/10): piatto trovato solo per refuso → «Intendi *X*?», poi «sì» (refuso «coteletta»)"
+  },
+  {
+   "id": "SO-parziale",
+   "source": "bot-sostituzioni-1024 pranzzo togli strozzapreti metti pasta e fagioli",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "pranzzo togli strozzapreti metti pasta e fagioli",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Pasta e fagioli"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Strozzapreti con zola e pistacchio"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.11."
+  },
+  {
+   "id": "SO-omon1",
+   "source": "bot-sostituzioni-1024 omonimi: il Menu detto decide",
+   "start": "sost-base",
+   "steps": [
+    {
+     "m": "nel menu giorno togli pasta al pesto metti pasta al ragù",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Pasta al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Pasta al pesto"
+       ]
+      },
+      "untouched": [
+       "Alla carta"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-omon2",
+   "source": "bot-sostituzioni-1024 omonimi senza Menu detto",
+   "start": "sost-base",
+   "steps": [
+    {
+     "m": "togli la pasta al pesto metti trofie al pesto",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "changedFromV1": "v1: senza Menu detto vince il Menu a prezzo fisso (Menu Giorno); v2 (SPEC §4 «più omonimi → ask_dish», decisione 30/10 «qualsiasi dubbio chiede»): domanda",
+   "note": "Deciso in SPEC §7.11."
+  },
+  {
+   "id": "SO-non1",
+   "source": "bot-sostituzioni-1024 non sono sostituzioni: non togliere la lasagna metti rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "non togliere la lasagna metti rigatoni",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-non2",
+   "source": "bot-sostituzioni-1024 non sono sostituzioni: togli la lasagna?",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli la lasagna?",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-non3",
+   "source": "bot-sostituzioni-1024 non sono sostituzioni: togli il tiramisù metti la panna cotta",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli il tiramisù metti la panna cotta",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-non4",
+   "source": "bot-sostituzioni-1024 non sono sostituzioni: togli la lasagna metti 5 euro",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "togli la lasagna metti 5 euro",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-non5",
+   "source": "bot-sostituzioni-1024 non sono sostituzioni: nel menu giorno togli il tiramisù e metti rigatoni",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "nel menu giorno togli il tiramisù e metti rigatoni",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SO-vocale",
+   "source": "bot-sostituzioni-1024 «allora nei primi oggi mettiamo…» dopo lo svuotamento",
+   "start": "sost-now",
+   "steps": [
+    {
+     "m": "nel menu pranzo togli i primi",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    },
+    {
+     "m": "allora nei primi oggi mettiamo la pasta alla norma",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Pasta alla norma"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL6-1",
+   "source": "bot-rl-1029 RL6 sostituisci scaloppine",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu sera sostituisci le scaloppine al vino bianco con scaloppine al limone",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al limone",
+        "Nodino alla griglia"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL6-2",
+   "source": "bot-rl-1029 RL6 merluzzo → baccalà",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu pranzo sostituisci il merluzzo con il baccalà",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Baccalà",
+        "Cotoletta di nodino",
+        "Lonza alla griglia con rucola e pomodori"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.11."
+  },
+  {
+   "id": "RL6-3",
+   "source": "bot-rl-1029 RL6 «toglimi le patatine fritte» → «rimetti patatine»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "toglimi le patatine fritte",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Contorni": [
+        "Patatine fritte"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimetti patatine",
+     "expect": {
+      "sections": {
+       "Alla carta › Contorni": [
+        "Insalata verde",
+        "Insalata mista",
+        "Patatine fritte"
+       ]
+      },
+      "ordered": true,
+      "prices": {
+       "Alla carta › Contorni › Patatine fritte": 4
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "R2-refuso",
+   "source": "bot-dubbio-1030b R2 piatto da togliere trovato solo come refuso",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menu cena togli fagiolini metti tagliatelle al ragù",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Intendi \\*Tagliolini cozze e pomodori\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliatelle al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-intero",
+   "source": "bot-dubbio-1030b R2 nome intero → sostituzione diretta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menu cena togli gnocchi sorrentina metti tagliatelle al ragù",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliatelle al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Gnocchi sorrentina"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R3-duerefusi",
+   "source": "bot-dubbio-1030b R3 due refusi: «sì», «sì»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menu cena togli le orechiette e i taglioni metti gricia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Intendi \\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Intendi \\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Gricia"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Orecchiette broccoli e pancetta",
+        "Tagliolini cozze e pomodori"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "la seconda domanda è diversa dalla prima (mai la stessa all’infinito)"
+  },
+  {
+   "id": "R5-senza",
+   "source": "bot-dubbio-1030b R5 «senza X» con la portata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei contorni del menu cena senza le patate al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Patate al forno",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

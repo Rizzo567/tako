@@ -1,0 +1,2202 @@
+{
+ "cases": [
+  {
+   "id": "PDF-001",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-002",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "Inviami il menu del giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-003",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mi mandi il menu di oggi?",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-004",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "puoi mandarmi il menu giorno da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-005",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il pdf del menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-006",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "girami il menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-007",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "Mandami il menu giorno come ha chiesto il collega",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-008",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "stampami il menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-009",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mi serve il menu giorno in pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-010",
+   "source": "whatsapp-menu-pdf pdfIntent «mandami il menu giorno»",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu giorno aggiornato",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-011",
+   "source": "whatsapp-menu-pdf pdfIntent",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu della cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-012",
+   "source": "whatsapp-menu-pdf pdfIntent",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu bevande",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Bevande\\*|Menu \\*Bevande\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-013",
+   "source": "whatsapp-menu-pdf pdfIntent",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu alla carta in pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Alla carta\\*|Menu \\*Alla carta\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-014",
+   "source": "whatsapp-menu-pdf pdfIntent",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu giorno e il menu cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*",
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-015",
+   "source": "whatsapp-menu-pdf pdfIntent senza Menu: chiede quale",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il pdf",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-016",
+   "source": "whatsapp-menu-pdf pdfIntent senza Menu: chiede quale",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mi serve il menu da stampare",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-017",
+   "source": "whatsapp-menu-pdf pdfIntent senza Menu: chiede quale",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-018",
+   "source": "whatsapp-menu-pdf pdfIntent un solo Menu",
+   "start": "pdf-one",
+   "steps": [
+    {
+     "m": "mandami il pdf del menu",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu\\*|Menu \\*Menu\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-019",
+   "source": "whatsapp-menu-pdf vince il nome più lungo",
+   "start": "pdf-natale",
+   "steps": [
+    {
+     "m": "mandami il menu cena di natale",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena di Natale\\*|Menu \\*Cena di Natale\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-020",
+   "source": "whatsapp-menu-pdf vince il nome più lungo",
+   "start": "pdf-natale",
+   "steps": [
+    {
+     "m": "mandami il menu cena",
+     "expect": {
+      "notReply": [
+       "Natale"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-021",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "togli la lasagna dal menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-022",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "metti la carbonara nel menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-023",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "cosa c è nel menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-024",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "quali piatti ci sono nel menu del giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-025",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "il menu giorno non si apre",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-026",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "il pdf non si stampa",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-027",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il link del menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-028",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il menu digitale",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-029",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il qr del menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-030",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "la cotoletta è finita",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-031",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "svuota il menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-032",
+   "source": "whatsapp-menu-pdf nome del Menu da solo su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "menu giorno",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "changedFromV1": "§7.19: il solo nome del Menu senza niente in sospeso = PDF (v1: niente)"
+  },
+  {
+   "id": "PDF-033",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami la lasagna del menu giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-034",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "il prezzo del menu giorno è 12",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-035",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "aggiorna il menu giorno e mandamelo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-036",
+   "source": "whatsapp-menu-pdf non scatta su modifiche, domande, link e piatti",
+   "start": "pdf-a",
+   "steps": [
+    {
+     "m": "mandami il link",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-037",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ti mando il menu del giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-038",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ora ti mando il menu del giorno in foto",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-039",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "adesso ti mando il menu stampato così lo copi",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-040",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ti mando la foto del menu cartaceo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-041",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ti invio il menu cena nuovo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-042",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "hai ricevuto il menu del giorno che ti ho mandato?",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-043",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "domani il menu del giorno lo mando io",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-044",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "per il menu del giorno vorrei pasta e fagioli trippa e panna cotta",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-045",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "menu del giorno vorrei pasta e fagioli e trippa",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-046",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei rifare il menu del giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-047",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio creare un nuovo menu pranzo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-048",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio rimuovere il menu cena",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-049",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio disattivare il menu pranzo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-050",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei sostituire il primo del menu giorno con la gricia",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-051",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio tradurre il menu cena in inglese",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-052",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio duplicare il menu cena",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-053",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei chiudere il menu pranzo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-054",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio sapere se il menu giorno è visibile",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-055",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mi serve il menu del giorno più corto",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-056",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio il menu del giorno solo con primi",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-057",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "nel pdf manca la carbonara",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-058",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "il pdf del menu ha la pagina bianca",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-059",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ho bisogno che il menu cena sia pronto per stasera",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-060",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei il menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     },
+     "note": "Deciso in SPEC §7.14."
+    }
+   ],
+   "changedFromV1": "§7.14: v1 non lo leggeva come richiesta; v2: PDF senza Menu → «Quale menu…?» (nessuna cronologia)"
+  },
+  {
+   "id": "PDF-061",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ti mando il menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-062",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "il volantino per sabato",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-063",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "voglio fare un volantino col menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-064",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "foglio",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-065",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "stampa",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     },
+     "note": "Deciso in SPEC §7.14."
+    }
+   ],
+   "changedFromV1": "§7.14: v1 non lo leggeva come richiesta; v2: PDF senza Menu → «Quale menu…?» (nessuna cronologia)"
+  },
+  {
+   "id": "PDF-066",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei stampare il menu ma non riesco",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-067",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "la stampante non va col menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-068",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "menu di oggi voglio solo la pasta al forno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-069",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "oggi menu giorno voglio pasta al forno, arrosto e patate",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-070",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei mettere nel menu del giorno la pasta al forno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-071",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mi serve un menu per la cena di natale",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-072",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ho bisogno di un menu nuovo per il pranzo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-073",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "quando mando il menu del giorno ai clienti",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-074",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "invia il menu del giorno ai clienti",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-075",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "vorrei inviare il menu cena ai clienti su whatsapp",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-076",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandalo ai clienti il menu del giorno",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-077",
+   "source": "whatsapp-menu-pdf revisione 28/10: non scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "sì mandamelo",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-078",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-079",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il menù del giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-080",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "il menu cena me lo mandi",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-081",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "puoi inviarmi il menu pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Pranzo\\*|Menu \\*Pranzo\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-082",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "ehi tako mi mandi il pdf del menu cena per favore",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-083",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "me lo mandi il menu del giorno in pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-084",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "inviami menu cena e pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Pranzo\\*|Menu \\*Pranzo\\*",
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-085",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il menu del giorno che ho appena cambiato",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-086",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "Mandami il menu giorno come ha chiesto il collega",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-087",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami la lista del menu cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-088",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "fammi vedere il menu pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Pranzo\\*|Menu \\*Pranzo\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-089",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "manda menu cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Cena\\*|Menu \\*Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-090",
+   "source": "whatsapp-menu-pdf revisione 28/10: scatta",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "stampa il menu del giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu del giorno\\*|Menu \\*Menu del giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-091",
+   "source": "whatsapp-menu-pdf revisione 28/10: senza Menu chiede quale",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il pdf",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-092",
+   "source": "whatsapp-menu-pdf revisione 28/10: senza Menu chiede quale",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "stampami il menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-093",
+   "source": "whatsapp-menu-pdf revisione 28/10: senza Menu chiede quale",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-094",
+   "source": "whatsapp-menu-pdf revisione 28/10: senza Menu chiede quale",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mi mandi il menu?",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu",
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-095",
+   "source": "whatsapp-menu-pdf un solo Menu: niente domanda",
+   "start": "pdf-one",
+   "steps": [
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu\\*|Menu \\*Menu\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-096",
+   "source": "whatsapp-menu-pdf link, non PDF",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il link",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-097",
+   "source": "whatsapp-menu-pdf link, non PDF",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il link del menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-098",
+   "source": "whatsapp-menu-pdf link, non PDF",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il menu digitale",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-099",
+   "source": "whatsapp-menu-pdf link, non PDF",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mi mandi il link del menu?",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-100",
+   "source": "whatsapp-menu-pdf link, non PDF",
+   "start": "pdf-b",
+   "steps": [
+    {
+     "m": "mandami il qr del menu",
+     "expect": {
+      "pdf": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-101",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami menu pranzo",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-102",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "manda menu giorno",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-103",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stampa menu cena",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-104",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "fammi vedere il menu pranzo",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-105",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami la carta",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Alla carta\\*|Menu \\*Alla carta\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-106",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami la lista del menu cena",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-107",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Mandami pdf menù cena",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-108",
+   "source": "decisione 2026-10-30-takomenu-richiesta-menu-sempre-pdf",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Mandami menù giorno",
+     "expect": {
+      "notReply": [
+       "• "
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-109",
+   "source": "bot-luisa-1028 4) «sera» = Cena",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-110",
+   "source": "bot-luisa-1028 4) «sera» = Cena",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-111",
+   "source": "bot-luisa-1028 4) «sera» = Cena",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "mandami il menu di stasera",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-112",
+   "source": "bot-luisa-1028 4) «sera» = Cena",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù cena da stampare",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-113",
+   "source": "bot-luisa-1028 4) «sera» = Cena",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "manda mi il menù serale",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "PDF-114",
+   "source": "bot-luisa-1028 4) senza Menu: chiede",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù da stampare",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-4b",
+   "source": "bot-luisa-1028 4) route: stesso PDF",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "notReply": [
+       "(?i)quale menu"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5-1",
+   "source": "bot-luisa-1028 5) scritto e vocale uguali",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "mandami menù cena da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "mandami menù cena da stampare",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho cambiato"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5-2",
+   "source": "bot-luisa-1028 5) scritto e vocale uguali",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho cambiato"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5-3",
+   "source": "bot-luisa-1028 5) scritto e vocale uguali",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Manda mi anche prima menù cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "Manda mi anche prima menù cena",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho cambiato"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5-4",
+   "source": "bot-luisa-1028 5) scritto e vocale uguali",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "mandami l’anteprima del menu cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "mandami l’anteprima del menu cena",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho cambiato"
+      ],
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5b",
+   "source": "bot-luisa-1028 5) «mandami anteprima»: il Menu della conversazione",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "mandami anteprima",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "mandami anteprima",
+     "voice": true,
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5c",
+   "source": "bot-luisa-1028 5) «mandami anteprima» senza conversazione",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "mandami anteprima",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    },
+    {
+     "m": "mandami anteprima",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-5d",
+   "source": "bot-luisa-1028 5) il PDF non tocca il contesto",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "mandami menù cena da stampare",
+     "voice": true,
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "inserisci tagliata, orata al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata",
+        "Orata al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-6a",
+   "source": "bot-luisa-1028 6) modifica poi «Mandami menù cena» (in sequenza)",
+   "start": "victoria-1023",
+   "script": {
+    "la margherita a 8": {
+     "kind": "price",
+     "name": "margherita",
+     "price": 8,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "la margherita a 8",
+     "expect": {
+      "prices": {
+       "Alla carta › Pizze e calzoni › Margherita": 8
+      }
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "note": "v1 provava anche la sovrapposizione (messaggio in lavorazione): il runner gira in sequenza"
+  },
+  {
+   "id": "LU-7i",
+   "source": "bot-luisa-1028 7) PDF di due Menu",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "mandami menù cena e menù pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*",
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "L-pdf",
+   "source": "bot-dubbio-1030b L PDF con la proposta in attesa",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, spinaci lessi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf menù giorno",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*Menu Giorno\\*",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf menù cena",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "Menù cena",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "notReply": [
+       "NON l’ho inserito"
+      ],
+      "pdf": false
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Spinaci lessi"
+     ]
+    }
+   }
+  }
+ ]
+}

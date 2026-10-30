@@ -19,17 +19,18 @@ export const HISTORY_TURNS=6
 
 const nullable=(type:string)=>({type:[type,'null']})
 const strs={type:'array',items:{type:'string'}}
-export const INTENT_KINDS=['clear','list','swap','remove','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','other'] as const
+export const INTENT_KINDS=['clear','list','swap','remove','restore','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','other'] as const
 /** Schema della scheda: un oggetto piatto (tutti i campi sempre presenti) che rispecchia `Intent`; i campi che il `kind` non usa restano
  * vuoti/null. Piatto = più robusto di un anyOf per un modello piccolo; la coerenza col `kind` la controlla `parseHaikuIntent`. */
 export const INTENT_SCHEMA={type:'object',additionalProperties:false,
- required:['kind','menu','menus','sections','all_sections','lists','replace','out','in','names','n','phrase','how','name','price','available','confidence'],
+ required:['kind','menu','menus','sections','all_sections','keep','lists','replace','out','in','names','n','phrase','how','name','price','available','confidence'],
  properties:{
   kind:{type:'string',enum:[...INTENT_KINDS]},
   menu:nullable('string'),
   menus:strs,
   sections:strs,
   all_sections:{type:'boolean'},
+  keep:strs,
   lists:{type:'array',items:{type:'object',additionalProperties:false,required:['section','names'],properties:{section:{type:'string'},names:strs}}},
   replace:{type:'boolean'},
   out:strs,
@@ -48,11 +49,13 @@ Non scrivi risposte, non modifichi il menu: dici soltanto che cosa chiede il mes
 
 kind:
 - "clear": svuotare (togliere tutti i piatti). Menu intero → all_sections=true; uno o più sottomenu ("elimina i primi") → sections=[nomi].
+  "tutto tranne X, Y" → keep=[X, Y] (piatti da tenere).
 - "list": elenco di piatti da mettere in uno o più sottomenu. lists=[{section,names}]; section = nome del sottomenu detto, "" se non detto.
   replace=true se l'elenco SOSTITUISCE il sottomenu ("i primi sono…", "stasera a cena primi: …", "oggi a pranzo …"); replace=false se
   AGGIUNGE ("nei primi inserisci/aggiungi/metti …").
 - "swap": sostituzione "togli X metti Y", "al posto di X Y", "cambia X con Y". out=[piatti da togliere], in=[piatti da mettere].
 - "remove": togliere piatti nominati ("togli la lasagna"). names=[piatti].
+- "restore": rimettere piatti tolti da poco ("rimetti la carbonara", "metti di nuovo X"). names=[piatti]; senza nome → "other".
 - "delete_menu": eliminare il Menu INTERO ("elimina il menu pranzo"). menu. NON è "svuota" (svuotare = "clear").
 - "pdf": il titolare chiede il menu (mandami/stampa/fammi vedere il menu, pdf, la carta). menu = il Menu chiesto, "tutti", o null se non detto;
   più Menu detti ("menu giorno e menu cena") → menus=[nomi] e menu=null.
@@ -64,7 +67,7 @@ kind:
 - "correction": "X e Y sono due piatti" (how="split") / "pasta e fagioli è un piatto solo" (how="join"); phrase = le parole del piatto;
   n = quanti piatti se detto ("sono tre piatti" → 3), altrimenti null.
 - "price": prezzo di un piatto alla carta. name, price (euro, numero). Se il bot ha appena chiesto il prezzo di un piatto, name = quel piatto.
-- "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name.
+- "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name; menu se detto.
 - "other": tutto il resto (saluti, domande, lamentele, richieste che non sono nell'elenco sopra, aumenti di prezzo in blocco, ecc.).
 
 Regole:
@@ -133,13 +136,15 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
  const menu=()=>menuPick(r.menu,snap.menus,false)
  switch(kind){
   case 'clear':{const m=menu();if(m===undefined||m==='all')return null
-   if(r.all_sections===true)return done({kind:'clear',menu:m,sections:'all'})
-   const s=strList(r.sections);return s&&s.length?done({kind:'clear',menu:m,sections:s}):null}
+   const keep=strList(r.keep)??[],k=keep.length?{keep}:{}
+   if(r.all_sections===true)return done({kind:'clear',menu:m,sections:'all',...k})
+   const s=strList(r.sections);return s&&s.length?done({kind:'clear',menu:m,sections:s,...k}):null}
   case 'list':{const m=menu();if(m===undefined||m==='all'||!Array.isArray(r.lists))return null
    const lists:ListPart[]=[]
    for(const l of r.lists as unknown[]){if(!l||typeof l!=='object')return null;const sec=(l as any).section,names=strList((l as any).names);if(typeof sec!=='string'||!names)return null;if(names.length)lists.push({section:sec.trim(),names})}
    return lists.length?done({kind:'list',menu:m,lists,replace:r.replace===true,guessed:true}):null}
   case 'swap':{const m=menu(),o=strList(r.out),i=strList(r.in);if(m===undefined||m==='all'||!o?.length||!i?.length)return null;return done({kind:'swap',menu:m,out:o,in:i})}
+  case 'restore':{const m=menu(),n=strList(r.names);if(m===undefined||m==='all'||!n?.length)return null;return done({kind:'restore',menu:m,names:n})}
   case 'remove':{const m=menu(),n=strList(r.names);if(m===undefined||m==='all'||!n?.length)return null;return done({kind:'remove',menu:m,names:n})}
   case 'delete_menu':{const m=menu();if(m===undefined||m==='all')return null;return done({kind:'delete_menu',menu:m})}
   case 'pdf':{const many=strList(r.menus)??[]
@@ -150,7 +155,7 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
   case 'number':{const n=r.n;return typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=20?done({kind:'number',n}):null}
   case 'correction':{const ph=typeof r.phrase==='string'?r.phrase.trim():'';const n=typeof r.n==='number'&&Number.isInteger(r.n)&&r.n>=2&&r.n<=9?r.n:null;return ph&&(r.how==='join'||r.how==='split')?done({kind:'correction',phrase:ph,how:r.how,...(n?{n}:{})}):null}
   case 'price':{const m=menu(),name=typeof r.name==='string'?r.name.trim():'',price=r.price;if(m===undefined||m==='all'||!name||typeof price!=='number'||!(price>0)||price>10000)return null;return done({kind:'price',name,price,menu:m})}
-  case 'availability':{const name=typeof r.name==='string'?r.name.trim():'';return name&&typeof r.available==='boolean'?done({kind:'availability',name,available:r.available}):null}
+  case 'availability':{const name=typeof r.name==='string'?r.name.trim():'',m=menu();if(m===undefined||m==='all')return null;return name&&typeof r.available==='boolean'?done({kind:'availability',name,available:r.available,...(m?{menu:m}:{})}):null}
   case 'other':return done({kind:'other',text})
   default:return null}}
 

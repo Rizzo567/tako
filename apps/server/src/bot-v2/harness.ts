@@ -30,7 +30,7 @@ export async function victoriaMenu():Promise<EvalMenu>{
 
 /** Gira la conversazione. `replies[i]` / `states[i]` = risposta e stato salvato dopo l'i-esimo messaggio (scritto o vocale; le attese non contano).
  * `opts.reader` = lettore (default `FakeReader` del modulo lettore: regole + mappa vuota); `opts.settings` si aggiunge a `{botEngine:'v2'}`. */
-export async function runConversation(messages:Message[],menu:'victoria'|EvalMenu,opts:{reader?:Reader,settings?:Record<string,unknown>}={}):Promise<Conversation>{
+export async function runConversation(messages:Message[],menu:'victoria'|EvalMenu,opts:{reader?:Reader,settings?:Record<string,unknown>,/** false = il locale non può servire il PDF (prova/spento) */pdf?:boolean}={}):Promise<Conversation>{
  if(!vi.isFakeTimers())vi.useFakeTimers({toFake:['Date']})
  const RH=await load('tests/eval/route-harness.ts'),{brainSql,resetBrainTables}=await load('tests/eval/adapters/new-bot.ts')
  const {_lexiconCache}=await import('../lib/dish-lexicon.js'),{workspaceSchema}=await import('../lib/menu-workspace-contract.js'),route=await import('./route.js')
@@ -40,7 +40,7 @@ export async function runConversation(messages:Message[],menu:'victoria'|EvalMen
  const start=structuredClone(menu==='victoria'?await victoriaMenu():menu)
  RH.installNet(null,realFetch);resetBrainTables();_lexiconCache.clear();route.setV2Reader(reader)
  // il locale serve il PDF (attivo, non in prova): nel DB finto del route manca la riga
- const extraSql=(t:string,p:unknown[])=>t.startsWith('SELECT active,settings FROM restaurants')?[{active:true,settings:{timezone:'Europe/Rome'}}]:brainSql(t,p)
+ const extraSql=(t:string,p:unknown[])=>t.startsWith('SELECT active,settings FROM restaurants')?[{active:opts.pdf!==false,settings:{timezone:'Europe/Rome'}}]:brainSql(t,p)
  const states:State[]=[]
  const live=()=>{const x=RH.S.proposals.get(RH.phone);return x&&x.exp>Date.now()?x.command:null}
  try{

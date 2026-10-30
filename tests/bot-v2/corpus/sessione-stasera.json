@@ -1,0 +1,1740 @@
+{
+ "cases": [
+  {
+   "id": "E1-ask",
+   "source": "bot-dubbio-1030b E1 domanda, niente scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "Tolgo Zucchine trifolate"
+      ],
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Zucchine trifolate",
+      "Insalata mista",
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "E1-2",
+   "source": "bot-dubbio-1030b E1 «2»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.8.",
+   "changedFromV1": "§7.8: v1 scriveva alla risposta del dubbio; la proposta toglie piatti («Tolgo …»): dopo l’ultimo dubbio serve il «sì»"
+  },
+  {
+   "id": "E1-separati",
+   "source": "bot-dubbio-1030b E1 «separati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.8.",
+   "changedFromV1": "§7.8: v1 scriveva alla risposta del dubbio; la proposta toglie piatti («Tolgo …»): dopo l’ultimo dubbio serve il «sì»"
+  },
+  {
+   "id": "E1-1",
+   "source": "bot-dubbio-1030b E1 «1»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.8.",
+   "changedFromV1": "§7.8: v1 scriveva alla risposta del dubbio; la proposta toglie piatti («Tolgo …»): dopo l’ultimo dubbio serve il «sì»"
+  },
+  {
+   "id": "E1-insieme",
+   "source": "bot-dubbio-1030b E1 «insieme»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "insieme",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.8.",
+   "changedFromV1": "§7.8: v1 scriveva alla risposta del dubbio; la proposta toglie piatti («Tolgo …»): dopo l’ultimo dubbio serve il «sì»"
+  },
+  {
+   "id": "E1-si",
+   "source": "bot-dubbio-1030b E1 «sì» col dubbio aperto non scrive",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Zucchine trifolate",
+      "Insalata mista",
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "E1-nodubbi",
+   "source": "bot-dubbio-1030b E1 senza dubbi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Piselli in umido",
+      "Carote al burro"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "E2-ask",
+   "source": "bot-dubbio-1030b E2 domanda, nessuna scrittura",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\(Fagiolini, Patate\\)"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "E2-sep",
+   "source": "bot-dubbio-1030b E2 «separati» poi «il resto resta uguale»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "separati"
+    },
+    {
+     "m": "il resto resta uguale"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "E2-1",
+   "source": "bot-dubbio-1030b E2 «1»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "1"
+    },
+    {
+     "m": "il resto resta uguale"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    }
+   },
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "E2-si",
+   "source": "bot-dubbio-1030b E2 «sì» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "E2-learn",
+   "source": "bot-dubbio-1030b E2 la risposta si impara",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "1"
+    },
+    {
+     "m": "il resto resta uguale"
+    },
+    {
+     "m": "cambiamo il menu cena di stasera"
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    }
+   },
+   "note": "la seconda volta i Contorni sono già quelli: nessun «Tolgo», al più nessuna modifica Deciso in SPEC §7.7."
+  },
+  {
+   "id": "RS-tre",
+   "source": "bot-dubbio-1030b R sessione: «tre» con un dubbio a due parti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "tre",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "RS-anzi2",
+   "source": "bot-dubbio-1030b R sessione già applicata: correzione con dubbio → «2»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "anzi contorni fagiolini e patate e piselli in umido",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    }
+   },
+   "changedFromV1": "§7.8: proposta di sostituzione con dubbio: dopo la risposta serve il «sì»",
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "RS-anzi1",
+   "source": "bot-dubbio-1030b R sessione già applicata: «1»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "anzi contorni fagiolini e patate e piselli in umido"
+    },
+    {
+     "m": "1",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    }
+   },
+   "changedFromV1": "§7.8: proposta di sostituzione con dubbio: dopo la risposta serve il «sì»",
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "RS-learned-sep",
+   "source": "bot-dubbio-1030b R sostituzione unita (coppia imparata) poi «separati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "1"
+    },
+    {
+     "m": "sì",
+     "added": true
+    },
+    {
+     "m": "stasera a cena contorni fagiolini e patate, carote al burro",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.8.",
+   "changedFromV1": "§7.8: la sostituzione dei Contorni con dubbio si scrive solo al «sì» (aggiunto); poi «separati» con la nuova proposta aperta: nessuna scrittura"
+  },
+  {
+   "id": "R2S-invece",
+   "source": "bot-dubbio-1030b R2 «i contorni invece …» a sessione applicata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i contorni invece fagiolini e patate, piselli in umido",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Fagiolini e patate\\*"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   },
+   "note": "Deciso in SPEC §7.7.",
+   "changedFromV1": "§7.8: proposta di sostituzione con dubbio: dopo la risposta serve il «sì»"
+  },
+  {
+   "id": "R2S-sost",
+   "source": "bot-dubbio-1030b R2 «contorni zucchine trifolate, piselli in umido» a sessione applicata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "contorni zucchine trifolate, piselli in umido"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Zucchine trifolate",
+      "Piselli in umido"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»",
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R3S-anche",
+   "source": "bot-dubbio-1030b R3 «i contorni anche zucchine trifolate» aggiunge",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i contorni anche zucchine trifolate"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Carote al burro",
+      "Piselli in umido",
+      "Zucchine trifolate"
+     ]
+    }
+   },
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R3S-tagliata",
+   "source": "bot-dubbio-1030b R3 «nei secondi oggi abbiamo anche la tagliata» non elimina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei secondi oggi abbiamo anche la tagliata",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R3S-sostituisci",
+   "source": "bot-dubbio-1030b R3 «nei contorni sostituisci le carote con le zucchine»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei contorni sostituisci le carote con le zucchine",
+     "expect": {
+      "has": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Zucchine"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Sostituisci le carote con le zucchine",
+        "Carote al burro"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.16 (swap) e §7.11 («le carote» = inizio di un solo piatto → diretto)"
+  },
+  {
+   "id": "R3S-posto",
+   "source": "bot-dubbio-1030b R3 «nei secondi al posto del nodino la tagliata»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei secondi al posto del nodino la tagliata",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Tagliata"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Secondi": [
+        "Nodino alla griglia",
+        "Al posto del nodino la tagliata"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.16/§7.11: sostituzione, «il nodino» = inizio di un solo piatto della Cena"
+  },
+  {
+   "id": "R4S-1",
+   "source": "bot-dubbio-1030b R4 «i contorni sono buoni?» non tocca il menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i contorni sono buoni?",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Gnocchi sorrentina",
+        "Orecchiette broccoli e pancetta"
+       ],
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Buoni",
+        "Carote sono finite"
+       ],
+       "Menu Cena › Secondi": [
+        "Costano"
+       ],
+       "Menu Cena › Primi": [
+        "Perfetti"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R4S-2",
+   "source": "bot-dubbio-1030b R4 «nei contorni le carote sono finite» non tocca il menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei contorni le carote sono finite",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Gnocchi sorrentina",
+        "Orecchiette broccoli e pancetta"
+       ],
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Buoni",
+        "Carote sono finite"
+       ],
+       "Menu Cena › Secondi": [
+        "Costano"
+       ],
+       "Menu Cena › Primi": [
+        "Perfetti"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R4S-3",
+   "source": "bot-dubbio-1030b R4 «i secondi costano 15» non tocca il menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i secondi costano 15",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Gnocchi sorrentina",
+        "Orecchiette broccoli e pancetta"
+       ],
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Buoni",
+        "Carote sono finite"
+       ],
+       "Menu Cena › Secondi": [
+        "Costano"
+       ],
+       "Menu Cena › Primi": [
+        "Perfetti"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R4S-4",
+   "source": "bot-dubbio-1030b R4 «i primi sono perfetti» non tocca il menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i primi sono perfetti",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Gnocchi sorrentina",
+        "Orecchiette broccoli e pancetta"
+       ],
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Buoni",
+        "Carote sono finite"
+       ],
+       "Menu Cena › Secondi": [
+        "Costano"
+       ],
+       "Menu Cena › Primi": [
+        "Perfetti"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R4S-5",
+   "source": "bot-dubbio-1030b R4 «nei primi nascondi gli gnocchi sorrentina» non tocca il menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei primi nascondi gli gnocchi sorrentina",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Orecchiette broccoli e pancetta"
+       ],
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Buoni",
+        "Carote sono finite"
+       ],
+       "Menu Cena › Secondi": [
+        "Costano"
+       ],
+       "Menu Cena › Primi": [
+        "Perfetti"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R5S-1",
+   "source": "bot-dubbio-1030b R5 «nei contorni senza le carote» a sessione applicata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei contorni senza le carote",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Carote",
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R5S-2",
+   "source": "bot-dubbio-1030b R5 «nei contorni le carote no» a sessione applicata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni piselli in umido, carote al burro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido",
+        "Carote al burro"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei contorni le carote no",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Carote",
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.7."
+  },
+  {
+   "id": "R7-ctx",
+   "source": "bot-dubbio-1030b R7 dopo «svuota i contorni» la sostituzione per un altro Menu si legge",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu pranzo"
+    },
+    {
+     "m": "grazie"
+    },
+    {
+     "m": "stasera a cena contorni piselli in umido, carote al burro",
+     "expect": {
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Piselli in umido",
+      "Carote al burro"
+     ],
+     "Menu Giorno › Contorni": []
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r01",
+   "source": "owner-brain-svuota-1022 BATTERIA r01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "stasera a cena primi: carbonara e pasta e fagioli, secondi orata al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Pasta e fagioli"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ],
+     "Menu Cena › Contorni": [
+      "Patate al forno",
+      "Insalata mista"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r02",
+   "source": "owner-brain-svuota-1022 BATTERIA r02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu del pranzo primi pasta e fagioli e lasagna",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Pasta e fagioli",
+      "Lasagna"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r03",
+   "source": "owner-brain-svuota-1022 BATTERIA r03 / route B1",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "stasera a cena metti primi: risotto ai funghi porcini e pappardelle al cinghiale, secondi metti tagliata di manzo con rucola e grana e orata al forno, contorni patate al forno e insalata mista",
+     "expect": {
+      "notReply": [
+       "\\?$"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risotto ai funghi porcini",
+      "Pappardelle al cinghiale"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana",
+      "Orata al forno"
+     ],
+     "Menu Cena › Contorni": [
+      "Patate al forno",
+      "Insalata mista"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno"
+    ]
+   },
+   "note": "i piatti nominati sono già nel sottomenu (alcuni nascosti): «Tolgo» solo i non nominati",
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-B1",
+   "source": "owner-brain-svuota-1022 route B1",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "stasera a cena metti primi: linguine vongole e pomodorini e pasta e fagioli, secondi metti nodino burro e salvia, contorni zucchine fritte"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Linguine vongole e pomodorini",
+      "Pasta e fagioli"
+     ],
+     "Menu Cena › Secondi": [
+      "Nodino burro e salvia"
+     ],
+     "Menu Cena › Contorni": [
+      "Zucchine fritte"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno"
+    ]
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r04",
+   "source": "owner-brain-svuota-1022 BATTERIA r04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "stasera a cena primi: carbonara",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "reply": [
+       "Eliminati: .*Risotto ai funghi porcini"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r05",
+   "source": "owner-brain-svuota-1022 BATTERIA r05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu del pranzo secondi cotoletta alla milanese"
+    },
+    {
+     "m": "sì",
+     "added": true
+    },
+    {
+     "m": "annulla"
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-r06",
+   "source": "owner-brain-svuota-1022 BATTERIA r06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu del pranzo primi lasagna e carbonara"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Lasagna",
+      "Carbonara"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»"
+  },
+  {
+   "id": "SB-K2",
+   "source": "owner-brain-svuota-1022 route K2",
+   "start": "vicx",
+   "script": {
+    "oggi primi carbonara e pasta e fagioli": {
+     "kind": "list",
+     "menu": {
+      "alias": "giorno"
+     },
+     "lists": [
+      {
+       "section": "Primi",
+       "names": [
+        "carbonara",
+        "pasta e fagioli"
+       ]
+      }
+     ],
+     "replace": true,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "oggi primi carbonara e pasta e fagioli"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Carbonara",
+      "Pasta e fagioli"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»; nel v1 il modello sostituiva con un piatto solo e il server aggiungeva quello mancante"
+  }
+ ]
+}

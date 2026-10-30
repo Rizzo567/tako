@@ -1,17 +1,22 @@
 // Motore v2 (docs/bot-v2/SPEC.md): integrazione nel webhook vero (aggancio botEngine='v2' → bot-v2/route.ts) con un lettore scriptato
 // (intent costruiti a mano: il test non dipende dal lettore deterministico né da Haiku). Scrittura/annulla/PDF come v1, stato salvato
 // per telefono in tako_whatsapp_proposals (30 minuti), niente «Ci sto lavorando…», errore del lettore → risposta fissa e menu intatto.
-import {afterAll,describe,expect,it,vi} from 'vitest'
+import {afterAll,afterEach,describe,expect,it,vi} from 'vitest'
 vi.hoisted(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-30T09:00:00Z'))})
 vi.mock('../../apps/server/src/lib/onboarding-chat.js',async()=>(await import('../eval/route-harness.js')).onboardingMock)
 vi.mock('../../packages/db/src/index.ts',async()=>(await import('../eval/route-harness.js')).dbMock)
 vi.mock('../../apps/server/src/lib/menu-workspace-store.ts',async()=>(await import('../eval/route-harness.js')).storeMock)
+// motore vero, con un ritocco per test (`hook.step`) dove il contratto esteso non è ancora nel motore
+const hook=vi.hoisted(()=>({step:null as null|((real:(...a:any[])=>any,...a:any[])=>any)}))
+vi.mock('../../apps/server/src/bot-v2/engine.ts',async(orig)=>{const m:any=await orig();return{...m,step:(...a:any[])=>hook.step?hook.step(m.step,...a):m.step(...a)}})
 import {closeHarness,S,phone} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v2/harness.js'
-import {V2_FAILED} from '../../apps/server/src/bot-v2/route.js'
+import {V2_FAILED,pdfFailedIn} from '../../apps/server/src/bot-v2/route.js'
+import {copy} from '../../apps/server/src/lib/twilio-menu-copy.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
 afterAll(()=>closeHarness())
+afterEach(()=>{hook.step=null})
 
 type Script=Record<string,(snap:Snapshot,state:State)=>Omit<Intent,'confidence'|'source'>|Promise<never>>
 /** Lettore finto: frase → scheda costruita a mano (con gli id veri dello snapshot). Registra lo stato ricevuto a ogni messaggio. */
@@ -90,3 +95,31 @@ describe('v2 route: finestra «annulla» al motore',()=>{
   const reader:Reader={async read(text,snap,state){at.push(snap.lastWriteAt);return script[text]?{...(await script[text]!(snap,state)),confidence:1,source:'rules'} as Intent:{kind:'other',text,confidence:1,source:'rules'}}}
   await runConversation(['ciao','svuota i primi della cena','ciao'],'victoria',{reader})
   expect(at[0]).toBeUndefined();expect(at[1]).toBeUndefined();expect(typeof at[2]).toBe('number')})})
+
+describe('v2 route: contratto esteso (revisione)',()=>{
+ it('Menu di contesto: res.ctxMenuId salvato, passato al motore per 10 minuti; cronologia coi ruoli giusti',async()=>{
+  const seen:{text:string,ctx?:string,history:{role:string,text:string}[]}[]=[];let cena=''
+  hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);cena=snap.menus.find((m:any)=>m.name==='Menu Cena').id;return intent.kind==='clear'?{...r,ctxMenuId:cena}:r}
+  const reader:Reader={async read(text,snap,state){seen.push({text,ctx:snap.ctxMenuId,history:snap.history.map(h=>({role:h.role,text:h.text}))});const f=script[text];return f?{...(await f(snap,state)),confidence:1,source:'rules'} as Intent:{kind:'other',text,confidence:1,source:'rules'}}}
+  await runConversation(['svuota i primi della cena','ciao',{wait:11},'ciao'],'victoria',{reader})
+  expect(seen[0]!.ctx).toBeUndefined()
+  expect(seen[1]!.ctx).toBe(cena)
+  expect(seen[1]!.history.map(h=>h.role)).toEqual(['owner','bot'])
+  expect(seen[1]!.history[0]!.text).toBe('svuota i primi della cena')
+  expect(seen[1]!.history[1]!.text).toMatch(/Primi/)
+  expect(seen[2]!.ctx).toBeUndefined()})
+ it('«annulla» con proposta aperta: prima le righe del ripristino, poi la proposta ripetuta',async()=>{const {reader}=scripted(script)
+  hook.step=(real,state,intent,snap)=>intent.kind==='undo'?{actions:[],reply:'PROPOSTA RIPETUTA',state:{kind:'idle'},learn:[],undo:true}:real(state,intent,snap)
+  const r=await runConversation(['svuota i primi della cena','annulla'],'victoria',{reader})
+  expect(r.replies[1]).toMatch(/^\*Annullato\.\*[\s\S]*com’era prima[\s\S]*\n\nPROPOSTA RIPETUTA$/)
+  expect(all(r.menus[2])).toBe(all(r.menus[0]))})
+ it('«annulla» senza proposta: solo le righe del ripristino',async()=>{const {reader}=scripted(script)
+  const r=await runConversation(['svuota i primi della cena','annulla'],'victoria',{reader})
+  expect(r.replies[1]).toMatch(/^\*Annullato\.\*/);expect(r.replies[1]).not.toMatch(/\n\n\s*$/)})
+ it('PDF non disponibile: si sostituisce solo la riga del PDF, la proposta in coda resta',async()=>{const {reader}=scripted(script)
+  hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);return intent.kind==='pdf'?{...r,reply:r.reply+'\n\nPROPOSTA RIPETUTA'}:r}
+  const r=await runConversation(['mandami il menu cena'],'victoria',{reader,pdf:false})
+  expect(r.replies[0]).toBe(copy.pdfFailed+'\n\nPROPOSTA RIPETUTA')
+  expect(r.replies[0]).not.toMatch(/whatsapp-pdf/)
+  expect(pdfFailedIn('Ecco il PDF da stampare: *Menu Cena*.')).toBe(copy.pdfFailed)
+  expect(pdfFailedIn('ALTRO')).toBe(copy.pdfFailed+'\n\nALTRO')})})

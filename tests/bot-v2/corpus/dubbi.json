@@ -1,0 +1,4558 @@
+{
+ "cases": [
+  {
+   "id": "D1-ask",
+   "source": "bot-dubbio-1030 D1 messaggio vero → domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "hasNot": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate"
+     ]
+    },
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "D1-1",
+   "source": "bot-dubbio-1030 D1 risposta «1»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-insieme",
+   "source": "bot-dubbio-1030 D1 risposta «insieme»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "insieme",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-2",
+   "source": "bot-dubbio-1030 D1 risposta «2»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-separati",
+   "source": "bot-dubbio-1030 D1 risposta «separati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-inserisci",
+   "source": "bot-dubbio-1030 D1 «Inserisci …» dopo «svuota i contorni»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "svuota i contorni del menu pranzo"
+    },
+    {
+     "m": "Inserisci piselli in umido, fagiolini e patate, melanzane fritte con aglio",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "hasNot": {
+       "Menu Giorno › Contorni": [
+        "Patate"
+       ]
+      },
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "D3-1",
+   "source": "bot-dubbio-1030 D3 i secondi si uniscono alla proposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, merluzzo gratinato",
+     "note": "principio 6: l’elenco nuovo dello stesso Menu si unisce alla proposta",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Cotoletta di nodino",
+      "Merluzzo gratinato"
+     ],
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3-2",
+   "source": "bot-dubbio-1030 D3 «3» a una domanda 1 o 2",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "3",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "D4-1",
+   "source": "bot-dubbio-1030 D4 mattina vera della titolare 30/10",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane"
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, merluzzo gratinato, scaloppine pomodoro olive e capperi"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "insieme",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Linguine al tonno",
+      "Gnocchi ai formaggi con rucola e zafferano",
+      "Penne pomodoro salsiccia e melanzane"
+     ],
+     "Menu Giorno › Secondi": [
+      "Cotoletta di nodino",
+      "Merluzzo gratinato",
+      "Scaloppine pomodoro olive e capperi"
+     ],
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "D4-2",
+   "source": "bot-dubbio-1030 D4 la risposta resta imparata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "insieme"
+    },
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini e patate",
+        "Piselli in umido"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R1-primi",
+   "source": "bot-dubbio-1030 R1 virgola dimenticata (primi)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, pici cacio e pepe tonnarelli alla gricia, gnocchi",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R1-secondi",
+   "source": "bot-dubbio-1030 R1 virgola dimenticata (secondi)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, pollo arrosto salsiccia alla griglia, merluzzo",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Secondi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R1-contorni",
+   "source": "bot-dubbio-1030 R1 virgola dimenticata (contorni)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono spinaci, piselli in umido melanzane fritte con aglio",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-riscritto",
+   "source": "bot-dubbio-1030 R2 elenco riscritto con la proposta aperta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2b",
+   "source": "bot-dubbio-1030 R2b riscritto con virgola dimenticata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "piselli in umido, spinaci melanzane fritte con aglio",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R3-1",
+   "source": "bot-dubbio-1030 R3 «sì scrivi» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì scrivi",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R3-2",
+   "source": "bot-dubbio-1030 R3 «ok va bene così» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "ok va bene così",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R3-3",
+   "source": "bot-dubbio-1030 R3 «va bene scrivili» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "va bene scrivili",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R3-4",
+   "source": "bot-dubbio-1030 R3 «si mettili» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "si mettili",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "source": "bot-dubbio-1030 R4 correzione su un altro piatto → resta il dubbio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido e carote, melanzane fritte con aglio",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "piselli in umido e carote sono due piatti",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "• Piselli in umido\\n• Carote"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ],
+   "note": "v1 sceglieva la correzione sull’altro dubbio in base alla domanda; qui si corregge sempre «piselli…» e resta il dubbio su «fagiolini e patate»"
+  },
+  {
+   "id": "R5",
+   "source": "bot-dubbio-1030 R5 «sono contorni» sposta anche il dubbio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "nei secondi inserisci tagliata, fagiolini e patate"
+    },
+    {
+     "m": "sono contorni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Contorni\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [],
+     "Menu Giorno › Secondi": []
+    }
+   },
+   "note": "Deciso in SPEC §7.15."
+  },
+  {
+   "id": "R6",
+   "source": "bot-dubbio-1030 R6 elenco a capo, ordine scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono\nfagiolini e patate\npiselli in umido\nmelanzane fritte"
+    },
+    {
+     "m": "1"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "R7",
+   "source": "bot-dubbio-1030 R7 «inserisci anche fagiolini e patate» con la proposta aperta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono carote e piselli, spinaci"
+    },
+    {
+     "m": "inserisci anche fagiolini e patate",
+     "expect": {
+      "notReply": [
+       "• Fagiolini\\n• Patate"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R-no2",
+   "source": "bot-dubbio-1030 minore «no sono 2» su 3 pezzi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate e carote, spinaci"
+    },
+    {
+     "m": "no sono 2",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R-risotto",
+   "source": "bot-dubbio-1030 minore «risotto e insalata»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, risotto e insalata",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R-stesso",
+   "source": "bot-dubbio-1030 stesso sottomenu con la proposta aperta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono spinaci, carote, fagiolini",
+     "expect": {
+      "reply": [
+       "Spinaci"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Spinaci",
+      "Carote",
+      "Fagiolini"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-1",
+   "source": "bot-dubbio-1030 R2 «i contorni sono giusti»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono giusti",
+     "expect": {
+      "reply": [
+       "Fagiolini e patate"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "R2-2",
+   "source": "bot-dubbio-1030 R2 «i contorni sono buonissimi oggi»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono buonissimi oggi",
+     "expect": {
+      "reply": [
+       "Fagiolini e patate"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "R2-3",
+   "source": "bot-dubbio-1030 R2 «i contorni sono quattro»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono quattro",
+     "expect": {
+      "reply": [
+       "Fagiolini e patate"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "R2-4",
+   "source": "bot-dubbio-1030 R2 «i contorni sono tre»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono tre",
+     "expect": {
+      "reply": [
+       "Fagiolini e patate"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "R2-ottimi",
+   "source": "bot-dubbio-1030 R2 «i secondi sono ottimi»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, pollo arrosto salsiccia alla griglia"
+    },
+    {
+     "m": "i secondi sono ottimi"
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": []
+    }
+   }
+  },
+  {
+   "id": "R2-ans1",
+   "source": "bot-dubbio-1030 R2 risposta «i contorni sono separati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono separati"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-ans2",
+   "source": "bot-dubbio-1030 R2 risposta «fagiolini e patate insieme»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "fagiolini e patate insieme"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-ans3",
+   "source": "bot-dubbio-1030 R2 risposta «è un contorno solo»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "è un contorno solo"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-ans4",
+   "source": "bot-dubbio-1030 R2 risposta «i contorni sono due piatti»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono due piatti"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-ans5",
+   "source": "bot-dubbio-1030 R2 risposta «fagiolini e patate sono separati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "fagiolini e patate sono separati"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido",
+      "Melanzane fritte con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-piselli",
+   "source": "bot-dubbio-1030 R2 «piselli in umido» col dubbio aperto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "piselli in umido",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "E4-1",
+   "source": "bot-dubbio-1030b E4 coppia imparata unita → «separati» la divide",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "1"
+    },
+    {
+     "m": "svuota i contorni del menu pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Piselli in umido"
+     ]
+    }
+   }
+  },
+  {
+   "id": "E4-2",
+   "source": "bot-dubbio-1030b E4 «separati» senza piatto con la «e»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "nei contorni inserisci piselli in umido, carote al burro"
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E4-3",
+   "source": "bot-dubbio-1030b E4 «insieme» da solo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "nei contorni inserisci piselli in umido, carote al burro"
+    },
+    {
+     "m": "insieme",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "E4-4",
+   "source": "bot-dubbio-1030b E4 «separati» senza scrittura prima",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "separati",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RB-1",
+   "source": "bot-dubbio-1030b R «2 contorni» risponde al dubbio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "2 contorni",
+     "expect": {
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini",
+        "Patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RB-2",
+   "source": "bot-dubbio-1030b R «sono 2 contorni separati» risponde al dubbio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "sono 2 contorni separati",
+     "expect": {
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini",
+        "Patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RB-3",
+   "source": "bot-dubbio-1030b R «2 grazie» risponde al dubbio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "2 grazie",
+     "expect": {
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini",
+        "Patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RB-4",
+   "source": "bot-dubbio-1030b R «1 contorno»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "(?i)fagiolini e patate"
+      ],
+      "noModel": true
+     }
+    },
+    {
+     "m": "1 contorno",
+     "expect": {
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini e patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R6b",
+   "source": "bot-dubbio-1030b R6 «insieme» riunisce la coppia divisa",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "2"
+    },
+    {
+     "m": "svuota i contorni del menu pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Patate"
+       ]
+      }
+     }
+    },
+    {
+     "m": "insieme",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini e patate",
+      "Piselli in umido"
+     ]
+    }
+   }
+  },
+  {
+   "id": "DS-1",
+   "source": "dish-split-1023 route Victoria 23/10",
+   "start": "vicd",
+   "steps": [
+    {
+     "m": "togli tutti i piatti dal menu pranzo"
+    },
+    {
+     "m": "ok adesso nei primi metti pasta al pesto, linguine allo scoglio, rigatoni al sugo mentre nei secondi metti coscia di pollo, nodino con burro e salvia e coppa",
+     "expect": {
+      "reply": [
+       "• Coppa \\(nuovo\\)"
+      ]
+     }
+    },
+    {
+     "m": "mentre nei contorni metti insalata, funghi misti e peperoni",
+     "expect": {
+      "reply": [
+       "Un dubbio: \\*Funghi misti e peperoni\\* è un piatto solo"
+      ],
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "reply": [
+       "• Peperoni \\(nuovo\\)"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Pasta al pesto",
+      "Linguine allo scoglio",
+      "Rigatoni al sugo"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coscia di pollo",
+      "Nodino con burro e salvia",
+      "Coppa"
+     ],
+     "Menu Giorno › Contorni": [
+      "Insalata",
+      "Funghi misti",
+      "Peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "DS-2",
+   "source": "dish-split-1023 route correzione «… sono due piatti» si ricorda",
+   "start": "vicd",
+   "steps": [
+    {
+     "m": "nel menu giorno nei secondi metti salsiccia alla griglia, funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Secondi\\*",
+       "\\*Menu Giorno\\*",
+       "• Salsiccia alla griglia",
+       "Un dubbio: \\*Funghi misti e peperoni\\* è un piatto solo o sono due piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "funghi misti e peperoni sono due piatti",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta alla milanese",
+        "Polpette al sugo",
+        "Salsiccia alla griglia",
+        "Funghi misti",
+        "Peperoni"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nel menu cena nei secondi metti funghi misti e peperoni",
+     "expect": {
+      "notReply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Orata al forno",
+        "Funghi misti",
+        "Peperoni"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-3",
+   "source": "dish-split-1023 route «… è un piatto solo» si ricorda",
+   "start": "vicd",
+   "steps": [
+    {
+     "m": "nel menu giorno nei secondi metti arrosto di vitello e patate",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "arrosto di vitello e patate è un piatto solo",
+     "expect": {
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Arrosto di vitello e patate"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nel menu cena nei secondi metti arrosto di vitello e patate",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "has": {
+       "Menu Cena › Secondi": [
+        "Arrosto di vitello e patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-4",
+   "source": "dish-split-1023 route «Si» col dubbio aperto non basta",
+   "start": "vicd",
+   "steps": [
+    {
+     "m": "nel menu giorno nei secondi metti salsiccia alla griglia, funghi misti e peperoni"
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "reply": [
+       "Un dubbio"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "reply": [
+       "annulla"
+      ],
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Salsiccia alla griglia"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-5",
+   "source": "dish-split-1023 route «coppa è un piatto a parte»",
+   "start": "vicd-coppa",
+   "steps": [
+    {
+     "m": "coppa è un piatto a parte",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Coscia di pollo",
+        "Nodino con burro e salvia",
+        "Coppa",
+        "Polpette al sugo"
+       ]
+      },
+      "ordered": true,
+      "reply": [
+       "• Coppa \\(nuovo\\)",
+       "annulla"
+      ]
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ]
+     }
+    }
+   ],
+   "note": "correzione: Intent «correction» how:split"
+  },
+  {
+   "id": "DS-6",
+   "source": "dish-split-1023 route «funghi misti e peperoni sono due contorni» + riuso",
+   "start": "vicd-funghi",
+   "steps": [
+    {
+     "m": "funghi misti e peperoni sono due contorni",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Insalata",
+        "Funghi misti",
+        "Peperoni"
+       ]
+      },
+      "ordered": true
+     }
+    },
+    {
+     "m": "nel menu cena nei secondi metti funghi misti e peperoni",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Orata al forno",
+        "Funghi misti",
+        "Peperoni"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-7",
+   "source": "dish-split-1023 route «nodino con burro e salvia e coppa sono due piatti»",
+   "start": "vicd-nodino",
+   "steps": [
+    {
+     "m": "nodino con burro e salvia e coppa sono due piatti",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Nodino con burro e salvia",
+        "Coppa"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-8",
+   "source": "dish-split-1023 route «salsiccia e patate è un piatto solo» unisce",
+   "start": "vicd-salsiccia",
+   "steps": [
+    {
+     "m": "salsiccia e patate è un piatto solo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Salsiccia e patate",
+        "Polpette al sugo"
+       ]
+      },
+      "ordered": true
+     }
+    },
+    {
+     "m": "nel menu cena nei secondi metti salsiccia e patate",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "has": {
+       "Menu Cena › Secondi": [
+        "Salsiccia e patate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "DS-9",
+   "source": "dish-split-1023 route correzione senza niente da dividere",
+   "start": "vicd",
+   "steps": [
+    {
+     "m": "coppa è un piatto a parte",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)ricord"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "EA-01",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti nodino con burro e salvia e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti nodino con burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Nodino con burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-02",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti nodino burro e salvia e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti nodino burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Nodino burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-03",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti coscia di pollo, nodino con burro e salvia e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti coscia di pollo, nodino con burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Coscia di pollo",
+      "Nodino con burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-04",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi tagliata con rucola e grana e orata al forno",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi tagliata con rucola e grana e orata al forno",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Tagliata con rucola e grana",
+      "Orata al forno"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-05",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi gamberetti sale e pepe e salsiccia alla griglia",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi gamberetti sale e pepe e salsiccia alla griglia",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Gamberetti sale e pepe",
+      "Salsiccia alla griglia"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-06",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi salsiccia alla griglia e gamberetti sale e pepe",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi salsiccia alla griglia e gamberetti sale e pepe",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Salsiccia alla griglia",
+      "Gamberetti sale e pepe"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-07",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi cotoletta e polpette",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi cotoletta e polpette",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Cotoletta",
+      "Polpette"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-08",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi arrosto di vitello e patate",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi arrosto di vitello e patate",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Arrosto di vitello e patate\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Arrosto di vitello e patate"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-09",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi funghi misti e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi misti e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Funghi misti e peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-10",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi tagliata e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi tagliata e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Tagliata",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-11",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi bresaola rucola e grana",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi bresaola rucola e grana",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Bresaola rucola e grana"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-12",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi polpette al sugo e cotoletta alla milanese",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi polpette al sugo e cotoletta alla milanese",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Polpette al sugo",
+      "Cotoletta alla milanese"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-13",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi scaloppine al limone e nodino",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi scaloppine al limone e nodino",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Scaloppine al limone",
+      "Nodino"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-14",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi filetto al pepe verde e orata al forno",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi filetto al pepe verde e orata al forno",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Filetto al pepe verde",
+      "Orata al forno"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-15",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi pollo con patate e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi pollo con patate e peperoni",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Pollo con patate e peperoni"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-16",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi tagliata con rucola e pomodorini",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi tagliata con rucola e pomodorini",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Tagliata con rucola e pomodorini"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-17",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi involtini e salsiccia alla griglia",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi involtini e salsiccia alla griglia",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Involtini",
+      "Salsiccia alla griglia"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-18",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi spezzatino e polenta",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi spezzatino e polenta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Spezzatino e polenta\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Spezzatino e polenta"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-19",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi baccalà e ceci",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi baccalà e ceci",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Baccalà e ceci"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-20",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi salsiccia e friarielli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi salsiccia e friarielli",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Salsiccia e friarielli"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-21",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi pasta e fagioli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi pasta e fagioli",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta e fagioli"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-22",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi pasta e ceci e lasagne",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi pasta e ceci e lasagne",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta e ceci",
+      "Lasagne"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-23",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi spaghetti aglio olio e peperoncino",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi spaghetti aglio olio e peperoncino",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Spaghetti aglio olio e peperoncino"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-24",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi spaghetti aglio olio e peperoncino e carbonara",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi spaghetti aglio olio e peperoncino e carbonara",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Spaghetti aglio olio e peperoncino",
+      "Carbonara"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-25",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi carbonara e amatriciana",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi carbonara e amatriciana",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Carbonara",
+      "Amatriciana"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-26",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi cacio e pepe e gricia",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi cacio e pepe e gricia",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Cacio e pepe",
+      "Gricia"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-27",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi tagliatelle panna speck e zucchine",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi tagliatelle panna speck e zucchine",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Tagliatelle panna speck e zucchine"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-28",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi risotto zucca e salsiccia",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi risotto zucca e salsiccia",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Risotto zucca e salsiccia"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-29",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi gnocchi alla sorrentina e lasagne",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi gnocchi alla sorrentina e lasagne",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Gnocchi alla sorrentina",
+      "Lasagne"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-30",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi linguine vongole e pomodorini",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi linguine vongole e pomodorini",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Linguine vongole e pomodorini"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-31",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi linguine allo scoglio e rigatoni al sugo",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi linguine allo scoglio e rigatoni al sugo",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Linguine allo scoglio",
+      "Rigatoni al sugo"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-32",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi pasta al pesto, linguine allo scoglio, rigatoni al sugo",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi pasta al pesto, linguine allo scoglio, rigatoni al sugo",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta al pesto",
+      "Linguine allo scoglio",
+      "Rigatoni al sugo"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-33",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi orecchiette cime di rapa e salsiccia",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi orecchiette cime di rapa e salsiccia",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Orecchiette cime di rapa e salsiccia"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-34",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi pasta e patate con provola",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi pasta e patate con provola",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta e patate con provola"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-35",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi risotto ai funghi porcini e pappardelle al cinghiale",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi risotto ai funghi porcini e pappardelle al cinghiale",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Risotto ai funghi porcini",
+      "Pappardelle al cinghiale"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-36",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi penne all'arrabbiata e tortellini panna e prosciutto",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi penne all'arrabbiata e tortellini panna e prosciutto",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Penne all'arrabbiata",
+      "Tortellini panna e prosciutto"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-37",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi fusilli cavolfiore, acciughe e pomodorini",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi fusilli cavolfiore, acciughe e pomodorini",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Fusilli cavolfiore",
+      "Acciughe e pomodorini"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-38",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi fusilli cavolfiore acciughe e pomodorini",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi fusilli cavolfiore acciughe e pomodorini",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Fusilli cavolfiore acciughe e pomodorini"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-39",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi ravioli burro e salvia e tagliatelle al ragù",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi ravioli burro e salvia e tagliatelle al ragù",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Ravioli burro e salvia",
+      "Tagliatelle al ragù"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-40",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi minestrone e pasta e fagioli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi minestrone e pasta e fagioli",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Minestrone",
+      "Pasta e fagioli"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-41",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi lasagne e tiramisù",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi lasagne e tiramisù",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Lasagne",
+      "Tiramisù"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-42",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni insalata, funghi misti e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni insalata, funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi misti e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Insalata",
+      "Funghi misti e peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-43",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni patate al forno e insalata mista",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni patate al forno e insalata mista",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Patate al forno",
+      "Insalata mista"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-44",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni zucchine fritte e melanzane al sugo",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni zucchine fritte e melanzane al sugo",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Zucchine fritte",
+      "Melanzane al sugo"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-45",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni spinaci al burro e patate fritte",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni spinaci al burro e patate fritte",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Spinaci al burro",
+      "Patate fritte"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-46",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni funghi trifolati e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni funghi trifolati e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi trifolati e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Funghi trifolati e peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-47",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni patate e cipolle",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni patate e cipolle",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Patate e cipolle\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Patate e cipolle"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-48",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni insalata mista e pomodori",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni insalata mista e pomodori",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Insalata mista e pomodori\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Insalata mista e pomodori"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-49",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni verdure grigliate e patate al forno",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni verdure grigliate e patate al forno",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Verdure grigliate",
+      "Patate al forno"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-50",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni fagiolini e carote",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni fagiolini e carote",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Fagiolini e carote\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Fagiolini e carote"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-51",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni patate al forno e rosmarino",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni patate al forno e rosmarino",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Patate al forno e rosmarino"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-52",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni insalata pomodoro e mozzarella",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni insalata pomodoro e mozzarella",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Insalata pomodoro e mozzarella"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-53",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni cicoria ripassata e peperonata",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni cicoria ripassata e peperonata",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Cicoria ripassata",
+      "Peperonata"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-54",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni caponata e friarielli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni caponata e friarielli",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Caponata e friarielli\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Caponata e friarielli"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-55",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni piselli e prosciutto",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni piselli e prosciutto",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Piselli e prosciutto"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-56",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci tiramisù e panna cotta",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci tiramisù e panna cotta",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Tiramisù",
+      "Panna cotta"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-57",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci crostata e cannoli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci crostata e cannoli",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Crostata",
+      "Cannoli"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-58",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci torta della nonna e gelato",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci torta della nonna e gelato",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Torta della nonna",
+      "Gelato"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-59",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci panna cotta ai frutti di bosco e tiramisù",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci panna cotta ai frutti di bosco e tiramisù",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Panna cotta ai frutti di bosco",
+      "Tiramisù"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-60",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci macedonia e gelato",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci macedonia e gelato",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Macedonia",
+      "Gelato"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-61",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci crostata crema e amarene",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci crostata crema e amarene",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Crostata crema e amarene"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-62",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci babà e sfogliatella",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci babà e sfogliatella",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Babà",
+      "Sfogliatella"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-63",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti prosciutto e melone",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti prosciutto e melone",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Prosciutto e melone"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-64",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti bruschette e caprese",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti bruschette e caprese",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Bruschette",
+      "Caprese"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-65",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti tagliere di salumi e formaggi",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti tagliere di salumi e formaggi",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Tagliere di salumi e formaggi"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-66",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti mozzarella e pomodoro e bruschetta",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti mozzarella e pomodoro e bruschetta",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Mozzarella e pomodoro",
+      "Bruschetta"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-67",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti crocchette e arancini",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti crocchette e arancini",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Crocchette",
+      "Arancini"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-68",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: negli antipasti fiori di zucca e supplì",
+   "start": "split",
+   "steps": [
+    {
+     "m": "negli antipasti fiori di zucca e supplì",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Antipasti": [
+      "Fiori di zucca",
+      "Supplì"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-69",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: allora nei secondi mettiamo coscia di pollo nodino con burro e salvia e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "allora nei secondi mettiamo coscia di pollo nodino con burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Coscia di pollo",
+      "Nodino con burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-70",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: ehm nei contorni insalata funghi misti e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "ehm nei contorni insalata funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi misti e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Insalata",
+      "Funghi misti e peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-71",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi mettiamo pasta al pesto linguine allo scoglio e rigatoni al sugo",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi mettiamo pasta al pesto linguine allo scoglio e rigatoni al sugo",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta al pesto",
+      "Linguine allo scoglio",
+      "Rigatoni al sugo"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-72",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: poi nei secondi tagliata e coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "poi nei secondi tagliata e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Tagliata",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-73",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni patate al forno e poi insalata",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni patate al forno e poi insalata",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Patate al forno",
+      "Insalata"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-74",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi pasta e fagioli e poi anche lasagne",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi pasta e fagioli e poi anche lasagne",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Pasta e fagioli",
+      "Lasagne"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-75",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi nodino con burro e salvia e anche la coppa",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi nodino con burro e salvia e anche la coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Nodino con burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-76",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei dolci tiramisù e anche panna cotta",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei dolci tiramisù e anche panna cotta",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Dolci": [
+      "Tiramisù",
+      "Panna cotta"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-77",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi ehm funghi misti e peperoni",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi ehm funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi misti e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Funghi misti e peperoni"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-78",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti salsiccia e patate",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti salsiccia e patate",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Salsiccia e patate\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Salsiccia e patate"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-79",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei contorni metti salsiccia e patate",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei contorni metti salsiccia e patate",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Salsiccia e patate\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Contorni": [
+      "Salsiccia e patate"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "EA-80",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi metti zuppa di ceci e minestrone",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi metti zuppa di ceci e minestrone",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Zuppa di ceci",
+      "Minestrone"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-81",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti tagliata con rucola e grana e coppa e polpette",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti tagliata con rucola e grana e coppa e polpette",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Tagliata con rucola e grana",
+      "Coppa",
+      "Polpette"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-82",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei primi inserisci gnocchi al ragù e pasta e fagioli e carbonara",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei primi inserisci gnocchi al ragù e pasta e fagioli e carbonara",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Gnocchi al ragù",
+      "Pasta e fagioli",
+      "Carbonara"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EA-83",
+   "source": "dish-split-1023 BATTERIA «e ambigue»: nei secondi metti orata al forno e salsiccia e friarielli",
+   "start": "split",
+   "steps": [
+    {
+     "m": "nei secondi metti orata al forno e salsiccia e friarielli",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Orata al forno",
+      "Salsiccia e friarielli"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-01",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei secondi funghi misti e peperoni",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei secondi funghi misti e peperoni",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Funghi misti",
+      "Peperoni"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-02",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei secondi nodino burro e salvia e coppa",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei secondi nodino burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Nodino burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-03",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei primi tagliatelle panna speck e zucchine",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei primi tagliatelle panna speck e zucchine",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Primi": [
+      "Tagliatelle panna speck e zucchine"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-04",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei secondi arrosto di vitello e patate",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei secondi arrosto di vitello e patate",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Arrosto di vitello",
+      "Patate"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-05",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei secondi spezzatino e polenta",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei secondi spezzatino e polenta",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Spezzatino e polenta"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "EV-06",
+   "source": "dish-split-1023 BATTERIA «e ambigue» lessico vic (nomi già in carta): nei secondi nodino con burro e salvia e coppa",
+   "start": "split-vic",
+   "steps": [
+    {
+     "m": "nei secondi nodino con burro e salvia e coppa",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu › Secondi": [
+      "Nodino con burro e salvia",
+      "Coppa"
+     ]
+    },
+    "ordered": true
+   },
+   "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  }
+ ]
+}

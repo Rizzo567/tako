@@ -1,0 +1,1974 @@
+{
+ "cases": [
+  {
+   "id": "CV-2110-0924",
+   "source": "replay-real-1030 21/10 09:24",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "mi capisci ora?",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "vai si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-21 09:24 Europe/Rome",
+   "note": "saluti e «si»/«1» senza niente in sospeso: nessuna scrittura"
+  },
+  {
+   "id": "CV-2110-1104",
+   "source": "replay-real-1030 21/10 11:04",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "primi: linguine vongole e pomodoroini\nfusilli cagolfiore acciughe e pomodorini, gnocchi sorrentina, tagliatelle panna spek e zucchine.\nsecondi invece nodino burro e salvia, salsiccia alla griglia, gamberetti sale e pepe\ncontorni invece zucchine fritte, patate al forno e melanzane al sugo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "metti 0 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "esatto",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-21 11:04 Europe/Rome",
+   "note": "elenco per tre portate senza Menu detto (Giorno e Cena hanno gli stessi sottomenu) → «In quale Menu?»; il resto non è una risposta Deciso in SPEC §7.14."
+  },
+  {
+   "id": "CV-2110-1329",
+   "source": "replay-real-1030 21/10 13:29",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "primi crealo",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-21 13:29 Europe/Rome"
+  },
+  {
+   "id": "CV-2110-2026",
+   "source": "replay-real-1030 21/10 20:26",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "solamente pasta al  pesto e carbonara",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "si voglio chiamarlo primi",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "aumenta tutti i primi di 1 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "aggiungi gnocchi al ragu in menu pranzo a 10",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Gnocchi al ragu"
+       ]
+      },
+      "prices": {
+       "Menu Giorno › Primi › Gnocchi al ragu": 0
+      },
+      "reply": [
+       "(?i)prezzo fisso"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ],
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Gnocchi al ragu"
+     ]
+    }
+   },
+   "at": "2026-10-21 20:26 Europe/Rome",
+   "note": "Deciso in SPEC §7.14.",
+   "changedFromV1": "§7.14: v208 non scriveva (modello); v2 inserisce nei Primi del Menu Giorno a 0 € con la riga fissa sul prezzo fisso"
+  },
+  {
+   "id": "CV-2210-1634",
+   "source": "replay-real-1030 22/10 16:34",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "stasera a cena metti primi: risotto ai funghi porcini e pappardelle al cinghiale, secondi metti tagliata di manzo con rucola e grana e orata al forno, contorni patate al forno e insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "in che senso",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "eliminane uno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "non eliminarlo, metti tutti i piatti che ti ho detto nel menu cena",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risotto ai funghi porcini",
+      "Pappardelle al cinghiale"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana",
+      "Orata al forno"
+     ],
+     "Menu Cena › Contorni": [
+      "Patate al forno",
+      "Insalata mista"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "at": "2026-10-22 16:34 Europe/Rome",
+   "note": "sostituzione di tre sottomenu con piatti → proposta «Tolgo …» che resta e si ripete; nella chat vera il «sì» non c’è: aggiunto Deciso in SPEC §7.14."
+  },
+  {
+   "id": "CV-2210-1808",
+   "source": "replay-real-1030 22/10 18:08",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "pasta",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "nel menu cena aggiungi nodino burro e salvia",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Nodino burro e salvia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "voglio aggiungere nodino di burro e salvia",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "completo e solo secondo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "nono devi guardare menu cena",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "completo",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia",
+      "Nodino burro e salvia"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Contorni",
+     "Menu Giorno › Primi",
+     "Menu Giorno › Secondi",
+     "Menu Giorno › Contorni"
+    ]
+   },
+   "at": "2026-10-22 18:08 Europe/Rome",
+   "note": "Deciso in SPEC §7.12 e §7.14: portata dal nome → scritto subito; «nodino di burro e salvia» = stesso piatto (sameName), nessun doppione",
+   "changedFromV1": "§7.12: v208 proponeva e riscriveva il nome nella proposta; v2 scrive subito «Nodino burro e salvia» e non duplica"
+  },
+  {
+   "id": "CV-2210-1815",
+   "source": "replay-real-1030 22/10 18:15",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-22 18:15 Europe/Rome"
+  },
+  {
+   "id": "CV-2210-1818",
+   "source": "replay-real-1030 22/10 18:18",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Nel menu giorno togli linguine vongole e pomodorini",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-22 18:18 Europe/Rome",
+   "note": "«Linguine vongole e pomodorini» non è nel Menu Giorno di Victoria: niente tolto"
+  },
+  {
+   "id": "CV-2210-1831",
+   "source": "replay-real-1030 22/10 18:31",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Nel menu cena dobbiamo cambiare tutto il menù, nascondi tutto",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    },
+    {
+     "m": "Il menù cena si deve vedere ma devi nascondere tutti i piatti",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Tutti",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Nei primi inserisci pasta alla carbonara, linguine e tagliatelle",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Pasta alla carbonara",
+        "Linguine",
+        "Tagliatelle"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Esatto",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta alla carbonara",
+      "Linguine",
+      "Tagliatelle"
+     ],
+     "Menu Cena › Secondi": [],
+     "Menu Cena › Contorni": []
+    }
+   },
+   "at": "2026-10-22 18:31 Europe/Rome"
+  },
+  {
+   "id": "CV-2310-0948",
+   "source": "replay-real-1030 23/10 09:48",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli tutti i piatti dal menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "togli tutti i piatti dal menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "ok adesso nei primi metti pasta al pesto, linguine allo scoglio, rigatoni al sugo mentre nei secondi metti coscia di pollo, nodino con burro e salvia e coppa",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Pasta al pesto",
+        "Linguine allo scoglio",
+        "Rigatoni al sugo"
+       ],
+       "Menu Giorno › Secondi": [
+        "Coscia di pollo",
+        "Nodino con burro e salvia",
+        "Coppa"
+       ]
+      }
+     }
+    },
+    {
+     "m": "mentre nei contorni metti insalata, funghi misti e peperoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Funghi misti e peperoni\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Insalata",
+      "Funghi misti",
+      "Peperoni"
+     ]
+    }
+   },
+   "at": "2026-10-23 09:48 Europe/Rome",
+   "note": "la chat vera finisce sulla domanda: «2» aggiunto"
+  },
+  {
+   "id": "CV-2310-1120",
+   "source": "replay-real-1030 23/10 11:20",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Nel menù pranzo da 12 elimina i primi",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Eliminare tutti i primi",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Menù mezzogiorno da 12 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "E inserisci",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Lasagna strozzapreti con Zola e pistacchio  orecchiette con zucca",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Lasagna",
+      "Strozzapreti con Zola e pistacchio",
+      "Orecchiette con zucca"
+     ]
+    }
+   },
+   "at": "2026-10-23 11:20 Europe/Rome",
+   "note": "Deciso in SPEC §7.10.",
+   "changedFromV1": "§7.10: v208 scriveva «zola»; v2 tiene il nome come scritto («con Zola»)"
+  },
+  {
+   "id": "CV-2310-1619",
+   "source": "replay-real-1030 23/10 16:19",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia il prezzo dell'insalata",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "nei contorni del menu giorno, mettila a 5 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "la carbonara a 5 euro",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-23 16:19 Europe/Rome",
+   "note": "prezzi su piatti a prezzo fisso o ambigui: nessuna scrittura senza modello"
+  },
+  {
+   "id": "CV-2310-1840",
+   "source": "replay-real-1030 23/10 18:40",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Porta il tiramisu a 6 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Porta il tiramisu a 6 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "porta il tiramisu a 6 euro",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "la carbonara non è piu disponibile",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-23 18:40 Europe/Rome"
+  },
+  {
+   "id": "CV-2410-1757",
+   "source": "replay-real-1030 24/10 17:57",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu pranzo togli i primi",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "togli anche i secondi e i contorni",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "ok primi metti lasagna , strozzapreti con zola e pistacchio orecchiette con zucca",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "come secondi metti cotoletta arrosto e contorni patate al forno e spinaci",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "menu mezzogirno togli lasagna metti rigatoni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "Rigatoni"
+      ],
+      "notReply": [
+       "NON l’ho inserito"
+      ]
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "la cotoletta è finita",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "rimettila",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [],
+     "Menu Giorno › Secondi": [],
+     "Menu Giorno › Contorni": []
+    }
+   },
+   "at": "2026-10-24 17:57 Europe/Rome",
+   "changedFromV1": "v208: «menu mezzogirno togli lasagna metti rigatoni» faceva cadere la proposta («NON l’ho inserito»); v2 la tiene e la ripete",
+   "note": "Deciso in SPEC §7.14."
+  },
+  {
+   "id": "CV-2710-1744",
+   "source": "replay-real-1030 27/10 17:44",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-27 17:44 Europe/Rome"
+  },
+  {
+   "id": "CV-2810-1109",
+   "source": "replay-real-1030 28/10 11:09",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i primi dal menù pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Linguine aglio olio peperoncino acciughe e pomodori Gnocchi sorrentina Strozzapreti broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Gnocchi sorrentina"
+      ]
+     }
+    },
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Eliminare tutti I contorni dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Carote prezzemolate fagiolini lessi Insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inviami il menù",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Linguine aglio olio peperoncino acciughe e pomodori",
+      "Gnocchi sorrentina",
+      "Strozzapreti broccoli e pancetta"
+     ],
+     "Menu Giorno › Secondi": [
+      "Merluzzo in umido",
+      "Cotoletta di nodino",
+      "Lonza alla griglia con rucola e pomodori"
+     ],
+     "Menu Giorno › Contorni": [
+      "Carote prezzemolate",
+      "Fagiolini lessi",
+      "Insalata mista"
+     ]
+    }
+   },
+   "at": "2026-10-28 11:09 Europe/Rome",
+   "note": "v208 metteva i Secondi nei Primi e «Carote prezzemolate fagiolini lessi» come un piatto; v2: ogni elenco nel sottomenu appena svuotato (ctxSec), proposta unita, «sì» aggiunto"
+  },
+  {
+   "id": "CV-2810-1317",
+   "source": "replay-real-1030 28/10 13:17",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    },
+    {
+     "m": "mandami menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-28 13:17 Europe/Rome"
+  },
+  {
+   "id": "CV-2810-1327",
+   "source": "replay-real-1030 28/10 13:27",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Mandami menù giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    },
+    {
+     "m": "Mandami anteprima menù giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-28 13:27 Europe/Rome"
+  },
+  {
+   "id": "CV-2810-1414",
+   "source": "replay-real-1030 28/10 14:14",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Mandami menù giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ],
+      "notReply": [
+       "• "
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-28 14:14 Europe/Rome",
+   "note": "decisione 30/10: mai i piatti in chat, sempre il PDF"
+  },
+  {
+   "id": "CV-2810-1542",
+   "source": "replay-real-1030 28/10 15:42",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "MENU",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    },
+    {
+     "m": "MENU",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    },
+    {
+     "m": "MENU",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-28 15:42 Europe/Rome",
+   "note": "Deciso in SPEC §7.14.",
+   "changedFromV1": "§7.14: «MENU» da solo = richiesta di PDF senza Menu: senza cronologia «Quale menu ti mando in PDF?» (v208: niente)"
+  },
+  {
+   "id": "CV-2810-1756",
+   "source": "replay-real-1030 28/10 17:56",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "MENU",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "at": "2026-10-28 17:56 Europe/Rome",
+   "changedFromV1": "§7.14: «MENU» da solo = richiesta di PDF senza Menu: senza cronologia «Quale menu ti mando in PDF?» (v208: niente)"
+  },
+  {
+   "id": "CV-2810-1859",
+   "source": "replay-real-1030 28/10 18:59",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina  primi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci tagliolini cozze e pomodori  Gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci impepata di cozze Fritto di anelli di totani con verdure  Scaloppine al vino bianco Nodino alla griglia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci insalata mista zucchine trifolate patate al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i primi menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci tagliolini cozze e pomodori Gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti I secondi menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci scaloppine al vino bianco Nodino alla griglia Impepata di cozze Fritto di anelli con verdure",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci insalata mista patate al forno Zucchine trifolate",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù da stampare",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i primi menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci tagliolini cozze e pomodori Gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti I secondi menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci impepata di   cozze Fritto di anelli con verdure Scaloppine al vino bianco Nodino alla griglia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti I contorni menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci zucchine trifolate insalata mista patate al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina primi menù pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Tagliolini cozze e pomodori",
+      "Gnocchi sorrentina",
+      "Orecchiette broccoli e pancetta"
+     ],
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia"
+     ],
+     "Menu Cena › Contorni": [
+      "Zucchine trifolate",
+      "Insalata mista",
+      "Patate al forno"
+     ]
+    },
+    "hasNot": {
+     "Menu Cena › Secondi": [
+      "Fritto di anelli di totani con verdure"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "at": "2026-10-28 18:59 Europe/Rome",
+   "changedFromV1": "v208: l’ultimo «Elimina primi menù pranzo» faceva cadere la proposta della Cena («NON l’ho inserito»); v2 la tiene (principio 6)",
+   "note": "elimina/inserisci per tre portate senza «sì», ripetuti tre volte: proposte unite, l’elenco nuovo dello stesso sottomenu sostituisce il vecchio, mai perse; «Mandami menù …» → «è vuoto» + proposta; «sì» aggiunto alla fine scrive tutto"
+  },
+  {
+   "id": "CV-2910-1046",
+   "source": "replay-real-1030 29/10 10:46",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina primi menù pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Inserisci penne all'arrabbiata tagliolini panna spek e zucchine strozzapreti ai 4 formaggi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "notReply": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti I secondi menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci coppa alla griglia  parmigiana di melanzane fritto di anelli con verdure",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci cavolfiore gratinato broccoli lessi peperoni fritti con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Penne all'arrabbiata",
+        "Tagliolini panna spek e zucchine",
+        "Strozzapreti ai 4 formaggi"
+       ],
+       "Menu Giorno › Secondi": [
+        "Coppa alla griglia",
+        "Parmigiana di melanzane",
+        "Fritto di anelli con verdure"
+       ],
+       "Menu Giorno › Contorni": [
+        "Cavolfiore gratinato",
+        "Broccoli lessi",
+        "Peperoni fritti con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami menù da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    },
+    {
+     "m": "Menù giorno",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-29 10:46 Europe/Rome",
+   "changedFromV1": "§7.19: v208 rispondeva «Ok, il Menu Giorno. Cosa cambio?»; v2 manda il PDF"
+  },
+  {
+   "id": "CV-2910-1052",
+   "source": "replay-real-1030 29/10 10:52",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti i primi menu giorno",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Inserisci penne all’arrabbiata tagliolini panna speck e zucchine strozzapreti ai 4 formaggi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i secondi menù giorno",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menu giorno",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci  broccoli lessi cavolfiore gratinato peperoni fritti con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù giorno da stampare",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Penne all'arrabbiata",
+        "Tagliolini panna speck e zucchine",
+        "Strozzapreti ai 4 formaggi"
+       ],
+       "Menu Giorno › Secondi": [
+        "Coppa alla griglia",
+        "Parmigiana di melanzane",
+        "Fritto di anelli con verdure"
+       ],
+       "Menu Giorno › Contorni": [
+        "Broccoli lessi",
+        "Cavolfiore gratinato",
+        "Peperoni fritti con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami menù giorno da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-29 10:52 Europe/Rome",
+   "note": "apostrofo tipografico «all’arrabbiata»: il confronto normalizza ’ in '"
+  },
+  {
+   "id": "CV-2910-1838",
+   "source": "replay-real-1030 29/10 18:38",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono tagliatelle vongole e pomodori, strozzapreti ai 4 formaggi, penne all'arrabbiata",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Tagliatelle vongole e pomodori",
+        "Strozzapreti ai 4 formaggi",
+        "Penne all'arrabbiata"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono nodino alla griglia, fritto anelli con verdure, parmigiana di melanzane, impepata di cozze",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Nodino alla griglia",
+        "Fritto anelli con verdure",
+        "Parmigiana di melanzane",
+        "Impepata di cozze"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono insalata mista, patate al forno, cavolfiore gratinato",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Insalata mista",
+        "Patate al forno",
+        "Cavolfiore gratinato"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami menù da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Menù sera",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Tutti",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Menù cena",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Manda menù cena da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-29 18:38 Europe/Rome",
+   "changedFromV1": "§7.19: «Menù sera» / «Menù cena» da soli = PDF del Menu (v208: «Cosa cambio?»)"
+  },
+  {
+   "id": "CV-2910-2250",
+   "source": "replay-real-1030 29/10 22:50",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "manda menu giorno",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ],
+      "notReply": [
+       "• "
+      ]
+     }
+    }
+   ],
+   "at": "2026-10-29 22:50 Europe/Rome"
+  },
+  {
+   "id": "CV-3010-1030",
+   "source": "replay-real-1030 30/10 10:30",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine al tonno",
+        "Gnocchi ai formaggi con rucola e zafferano",
+        "Penne pomodoro salsiccia e melanzane"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, merluzzo gratinato, scaloppine pomodoro olive e capperi",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta di nodino",
+        "Merluzzo gratinato",
+        "Scaloppine pomodoro olive e capperi"
+       ]
+      }
+     }
+    },
+    {
+     "m": "No",
+     "expect": {
+      "same": true,
+      "noModel": true
+     }
+    },
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono linguine al tonno, penne pomodoro con salsiccia e melanzane, gnocchi ai formaggi con rucola e zafferano",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine al tonno",
+        "Penne pomodoro con salsiccia e melanzane",
+        "Gnocchi ai formaggi con rucola e zafferano"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono merluzzo gratinato, cotoletta di nodino ,scaloppine con pomodoro olive e capperi",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo gratinato",
+        "Cotoletta di nodino",
+        "Scaloppine con pomodoro olive e capperi"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù in pdf",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*Menu Giorno\\*",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Fagiolini e patate",
+        "Piselli in umido",
+        "Melanzane fritte con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Me",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Contorni",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Svuota i contorni",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci piselli in umido, fagiolini con patate, melanzane fritte con aglio",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Piselli in umido",
+        "Fagiolini con patate",
+        "Melanzane fritte con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami pdf menù giorno",
+     "expect": {
+      "pdf": true,
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Linguine al tonno",
+      "Penne pomodoro con salsiccia e melanzane",
+      "Gnocchi ai formaggi con rucola e zafferano"
+     ],
+     "Menu Giorno › Secondi": [
+      "Merluzzo gratinato",
+      "Cotoletta di nodino",
+      "Scaloppine con pomodoro olive e capperi"
+     ],
+     "Menu Giorno › Contorni": [
+      "Piselli in umido",
+      "Fagiolini con patate",
+      "Melanzane fritte con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "at": "2026-10-30 10:30 Europe/Rome",
+   "note": "«No» con niente in sospeso non annulla; «Fagiolini e patate» chiesto (v208 lo scriveva diviso); PDF con la domanda ripetuta Deciso in SPEC §7.14.",
+   "changedFromV1": "§7.14: v208 chiedeva «In quale Menu?» per «Svuota i contorni»; v2 usa il Menu della cronologia (Giorno) e l’elenco va nei Contorni appena svuotati"
+  },
+  {
+   "id": "CV-3010-1841",
+   "source": "replay-real-1030 30/10 18:41",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono  penne salsiccia con melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola e zafferano",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne salsiccia con melanzane",
+        "Tagliatelle al tonno",
+        "Gnocchi ai formaggi con rucola e zafferano"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono impepata di cozze, fritto di anelli con verdure, cotoletta di coppa, salsiccia alla griglia",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Cotoletta di coppa",
+        "Salsiccia alla griglia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono patate al forno, spinaci lessi, melanzane fritte con aglio",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Patate al forno",
+        "Spinaci lessi",
+        "Melanzane fritte con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Mandami pdf menù cena",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù cena da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Menù cena",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono penne salsiccia e melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne salsiccia e melanzane",
+        "Tagliatelle al tonno",
+        "Gnocchi ai formaggi con rucola"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono fritto anelli con verdure, salsiccia alla griglia, cotoletta di coppa, impepata di cozze",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Fritto anelli con verdure",
+        "Salsiccia alla griglia",
+        "Cotoletta di coppa",
+        "Impepata di cozze"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono spinaci lessi, patate al forno, melanzane fritte con aglio",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Spinaci lessi",
+        "Patate al forno",
+        "Melanzane fritte con aglio"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami pdf da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "at": "2026-10-30 18:41 Europe/Rome",
+   "note": "«Mandami pdf menù cena» riceveva l’elenco dei Menu (v207): sempre il PDF; «1»/«2» senza niente in sospeso: nessuna azione",
+   "changedFromV1": "§7.19: «Menù cena» da solo = PDF (v208: «Cosa cambio?»)"
+  }
+ ]
+}

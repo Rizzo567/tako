@@ -116,7 +116,7 @@ describe('bot v2 motore',()=>{
   // omonimi nei due Menu fissi → «Quale … tolgo?»
   const r3=step({kind:'idle'},I({kind:'remove',menu:null,names:['insalata mista']}),victoria())
   expect(r3.state.kind).toBe('ask_dish');expect(r3.reply).toMatch(/^Quale \*Insalata mista\* tolgo\?\n1\. /)
-  const r4=step(r3.state,I({kind:'number',n:2}),victoria());expect(r4.actions.length).toBe(1);expect(r4.reply).toContain('Tolto: *Insalata mista*.')})
+  const r4=step(r3.state,I({kind:'number',n:2}),victoria());expect(r4.actions.length).toBe(1);expect(r4.reply).toContain('Eliminato: *Insalata mista*.')})
 
  it('PDF di un Menu vuoto con proposta aperta: «è vuoto» + proposta ripetuta; PDF senza nome e senza contesto → domanda',()=>{
   const c=conv()
@@ -203,5 +203,52 @@ describe('bot v2 motore',()=>{
   const q=step({kind:'idle'},I({kind:'clear',menu:null,sections:['secondi']}),s);expect(q.state.kind).toBe('ask_menu')
   const all=step(q.state,I({kind:'all'}),s);expect(all.actions.length).toBe(7);expect(all.reply.split('Per tornare come prima').length).toBe(2)
   const w=step({kind:'idle'},I({kind:'remove',menu:null,names:['insalata mista']}),s);const wa=step(w.state,I({kind:'all'}),s)
-  expect(wa.actions.length).toBe(2);expect(wa.reply).toContain('*Menu Giorno aggiornato*');expect(wa.reply).toContain('*Menu Cena aggiornato*')})
+  expect(wa.actions.length).toBe(3);expect(wa.reply).toContain('*Menu Giorno aggiornato*');expect(wa.reply).toContain('*Menu Cena aggiornato*')})
+
+ it('revisione: il Menu di contesto non si legge dai testi fissi del bot; ctxMenuId vince e torna nel risultato',()=>{
+  const s0=victoria(),cena=menuId(s0,'Menu Cena'),giorno=menuId(s0,'Menu Giorno')
+  const s={...s0,history:[{role:'owner' as const,text:'ciao',at:NOW-60_000},{role:'bot' as const,text:'Ciao! … per esempio «mandami il menu cena».',at:NOW-50_000}]}
+  const r=step({kind:'idle'},I({kind:'clear',menu:null,sections:['contorni']}),s);expect(r.state.kind).toBe('ask_menu');expect(r.actions).toEqual([])
+  const r2=step({kind:'idle'},I({kind:'clear',menu:null,sections:['contorni']}),{...s,ctxMenuId:giorno});expect(r2.actions.length).toBe(3);expect(r2.ctxMenuId).toBe(giorno)
+  expect(step({kind:'idle'},I({kind:'pdf',menu:{alias:'cena'}}),s0).ctxMenuId).toBe(cena)
+  for(const t of ['ciao','xyz'])expect(step({kind:'idle'},I({kind:'other',text:t}),s0).reply).not.toMatch(/menu (?:cena|pranzo)»/)})
+
+ it('revisione: dubbio a 3 parti, «2» ripete la domanda; «sì» davanti a una domanda con opzioni la ripete',()=>{
+  const c=conv()
+  c.say('contorni cena',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:[],doubts:[{one:'fagiolini e patate e carote',parts:['fagiolini','patate','carote']}]}]})
+  const r=c.say('2',{kind:'number',n:2});expect(r.actions).toEqual([]);expect(r.reply).toContain('Rispondi *1* se è un piatto solo, *3* se sono separati.')
+  const r3=c.say('3',{kind:'number',n:3});expect(vis(c.snap,'Menu Cena','Contorni').slice(-3)).toEqual(['Fagiolini','Patate','Carote']);expect(r3.state.kind).toBe('idle')
+  const a=step({kind:'idle'},I({kind:'list',menu:null,replace:false,lists:[{section:'primi',names:['lasagne']}]}),victoria())
+  const y=step(a.state,I({kind:'yes'}),victoria());expect(y.state).toEqual(a.state);expect(y.reply).toBe('Nel *Menu Giorno* o nel *Menu Cena*?');expect(y.actions).toEqual([])})
+
+ it('revisione: «X è finito» con omonimi in più Menu → «Quale…?» con Menu › sottomenu, poi «tutti»',()=>{
+  const s=victoria()
+  const q=step({kind:'idle'},I({kind:'availability',name:'insalata mista',available:false}),s)
+  expect(q.state.kind).toBe('ask_dish');expect(q.reply).toContain('(Menu Giorno › Contorni)');expect(q.reply).toContain('*tutti*');expect(q.actions).toEqual([])
+  const one=step(q.state,I({kind:'number',n:2}),s);expect(one.actions.length).toBe(1);expect(one.reply).toMatch(/\(Menu Cena › Contorni\) segnato finito/)
+  const all=step(q.state,I({kind:'all'}),s);expect(all.actions.length).toBe(3)
+  const t=step({kind:'idle'},I({kind:'availability',name:'nodino alla griglia',available:true}),s);expect(t.actions).toEqual([]);expect(t.reply).toMatch(/\?/)})
+
+ it('revisione: ask_price sopravvive a un comando nuovo e si ripete in coda; annulla con proposta = undo + proposta ripetuta; Haiku <0.8 tiene il testo',()=>{
+  const c=conv()
+  c.say('nei dolci della carta metti cheesecake',{kind:'list',menu:{alias:'alla carta'},replace:false,lists:[{section:'dolci',names:['cheesecake']}]})
+  const r=c.say('mandami il menu cena',{kind:'pdf',menu:{alias:'cena'}});expect(r.pdf).toBeDefined();expect(r.state.kind).toBe('ask_price');expect(r.reply).toContain('A che prezzo metto *Cheesecake*')
+  const p=c.say('7',{kind:'number',n:7});expect(p.actions[0]).toMatchObject({kind:'create',name:'Cheesecake',price:7})
+  const d=conv();d.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'primi',names:['pasta e fagioli carbonara']}]})
+  const u=d.say('annulla',{kind:'undo'});expect(u.undo).toBe(true);expect(u.state.kind).toBe('propose');expect(u.reply).toContain('NON li ho ancora scritti')
+  const low=step({kind:'idle'},{kind:'other',text:'cambiamo il menu cena',confidence:0.3,source:'haiku'},victoria());expect(low.actions).toEqual([]);expect(low.reply).toMatch(/^Ok, il \*Menu Cena\*/)})
+
+ it('§7: rimetti, svuota tranne, «sono contorni», guida «cambiamo il menu», prezzo ignorato nei fissi, «il resto resta uguale», sostituzione nella proposta',()=>{
+  const c=conv()
+  c.say('togli il nodino',{kind:'remove',menu:{alias:'cena'},names:['nodino alla griglia']})
+  const back=c.say('rimetti il nodino',{kind:'restore',menu:null,names:['nodino']});expect(back.undo).toBe(true)
+  const nf=step({kind:'idle'},I({kind:'restore',menu:null,names:['tiramisù']}),victoria());expect(nf.reply).toMatch(/^Non trovo \*Tiramisù\* fra i piatti tolti/)
+  const k=step({kind:'idle'},I({kind:'clear',menu:{alias:'cena'},sections:'all',keep:['patate al forno']}),victoria());expect(k.actions.length).toBe(9);expect(k.reply).toContain('Restano: *Patate al forno*.')
+  const g=step({kind:'idle'},I({kind:'other',text:'cambiamo il menu cena di stasera'}),victoria());expect(g.reply).toBe('Ok, il *Menu Cena*: scrivimi i piatti per portata, per esempio «i primi sono carbonara, lasagne». I sottomenu che non nomini restano come sono.')
+  const e=conv();e.say('a cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'secondi',names:['patate al forno 5','spinaci']}]})
+  expect((e.state as any).lists[0].names).toEqual(['Patate al forno','Spinaci']);expect(e.log[0]!.reply).toContain('I piatti del Menu a prezzo fisso non hanno un prezzo')
+  const mv=e.say('sono contorni',{kind:'list',menu:null,replace:false,lists:[{section:'contorni',names:[]}]})
+  expect((mv.state as any).lists[0].secId).toBe(e.snap.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Contorni')!.id)
+  const sw=e.say('togli spinaci metti fagiolini',{kind:'swap',menu:null,out:['spinaci'],in:['fagiolini']});expect(sw.actions).toEqual([]);expect((sw.state as any).lists[0].names).toEqual(['Patate al forno','Fagiolini'])
+  const ok=e.say('il resto resta uguale',{kind:'other',text:'il resto resta uguale'});expect(ok.actions.length).toBe(1);expect(vis(e.snap,'Menu Cena','Contorni')).toContain('Fagiolini')})
 })

@@ -5,6 +5,8 @@
 //     engine-on       bot-engine.sql [1]  settings.botEngine='haiku' solo sul QA (RAISE se ≠ 1 riga)
 //     engine-status   bot-engine.sql [2]  sola lettura
 //     engine-off      bot-engine.sql [3]  rollback (toglie botEngine)
+//     engine-v2-on    bot-engine.sql [4]  settings.botEngine='v2' solo sul QA (30/10)
+//     engine-v2-off   bot-engine.sql [5]  QA torna a 'haiku'
 //     link-status     qa-manuel-link.sql [1]+[3]  sola lettura (numero mascherato)
 //     link            salva i collegamenti QA attuali in ~/.config/tako-webapp/rollback-edge-20261021/qa-links-before.json
 //                     (mai sovrascritto se esiste) → qa-manuel-link.sql [2] → [3]
@@ -46,6 +48,9 @@ async function main(){
  const linkSql=()=>fs.readFileSync(path.join(here,'qa-manuel-link.sql'),'utf8').replaceAll('__MANUEL_PHONE__',manuelPhone())
  if(cmd==='engine-on'){await q(section(engine,1));show('engine-status',await q(section(engine,2)));return}
  if(cmd==='engine-status'){show('engine-status',await q(section(engine,2)));return}
+ // 30/10: motore v2 (docs/bot-v2/SPEC.md) solo sul QA; 'engine-v2-off' riporta il QA a haiku (v1)
+ if(cmd==='engine-v2-on'){await q(section(engine,4));show('engine-status',await q(section(engine,2)));return}
+ if(cmd==='engine-v2-off'){await q(section(engine,5));show('engine-status',await q(section(engine,2)));return}
  if(cmd==='engine-off'){await q(section(engine,3));show('engine-left',await q(`SELECT count(*) AS with_bot_engine FROM restaurants WHERE settings ? 'botEngine'`));return}
  if(cmd==='link-status'){const s=linkSql();show('link-rows',await q(section(s,1)));show('link-check',await q(section(s,3)));return}
  if(cmd==='link'){

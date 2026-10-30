@@ -1,0 +1,598 @@
+{
+ "cases": [
+  {
+   "id": "RL13-1",
+   "source": "bot-rl-1029 RL13 proposta Secondi + «Elimina tutti i contorni menu giorno»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "same": true
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menu giorno",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": [],
+       "Menu Giorno › Secondi": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "Coppa alla griglia"
+      ],
+      "notReply": [
+       "NON l’ho inserito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL13-2",
+   "source": "bot-rl-1029 RL13 …e il «sì» dopo la scrive",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure"
+    },
+    {
+     "m": "Elimina tutti i contorni menu giorno"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "RL13-3",
+   "source": "bot-rl-1029 RL13 «sì» alla proposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "notReply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Coppa alla griglia",
+        "Parmigiana di melanzane",
+        "Fritto di anelli con verdure"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL13-4",
+   "source": "bot-rl-1029 RL13 «no» alla proposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure"
+    },
+    {
+     "m": "no",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": []
+    }
+   }
+  },
+  {
+   "id": "R9-catena",
+   "source": "bot-dubbio-1030b R9 catena della titolare 28/10",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina  primi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci tagliolini cozze e pomodori  Gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci impepata di cozze Fritto di anelli con verdure  Scaloppine al vino bianco Nodino alla griglia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Elimina tutti i contorni menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Inserisci insalata mista zucchine trifolate patate al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)è vuoto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "pdf": false
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Tagliolini cozze e pomodori",
+      "Gnocchi sorrentina",
+      "Orecchiette broccoli e pancetta"
+     ],
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia"
+     ],
+     "Menu Cena › Contorni": [
+      "Insalata mista",
+      "Zucchine trifolate",
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R10-no",
+   "source": "bot-dubbio-1030b R10 «No» senza niente in sospeso",
+   "start": "victoria",
+   "script": {
+    "No": {
+     "kind": "undo",
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I secondi sono cotoletta di nodino, merluzzo gratinato"
+    },
+    {
+     "m": "No",
+     "expect": {
+      "same": true,
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Cotoletta di nodino",
+      "Merluzzo gratinato"
+     ]
+    }
+   },
+   "note": "anche se il modello leggesse «No» come annulla, «no» da solo NON annulla (SPEC §1.8): il lettore deterministico lo legge come no"
+  },
+  {
+   "id": "R10-altro",
+   "source": "bot-dubbio-1030b R10 proposta Cena + «elimina primi menù pranzo»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "Inserisci impepata di cozze Fritto di anelli con verdure"
+    },
+    {
+     "m": "Elimina primi menù pranzo",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure"
+     ]
+    }
+   }
+  },
+  {
+   "id": "E3-1",
+   "source": "bot-dubbio-1030b E3 «nel menu cena i secondi sono …» con la proposta aperta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio"
+    },
+    {
+     "m": "nel menu cena i secondi sono tagliata, orata al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     },
+     "note": "Deciso in SPEC §7.9."
+    }
+   ],
+   "changedFromV1": "§7.9: v1 sostituiva subito i Secondi della Cena e perdeva la proposta; v2: «Prima finiamo i piatti che mi hai già mandato…» + proposta ripetuta, niente scritto",
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia"
+     ],
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "E3-2",
+   "source": "bot-dubbio-1030b E3 messaggio con un prezzo con la proposta aperta",
+   "start": "victoria",
+   "script": {
+    "Spaghetti alla carbonara 13": {
+     "kind": "price",
+     "name": "Spaghetti alla carbonara",
+     "price": 13,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio"
+    },
+    {
+     "m": "Spaghetti alla carbonara 13",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "prices": {
+       "Alla carta › Primi piatti › Spaghetti alla carbonara": 13
+      },
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ],
+   "changedFromV1": "v1: la proposta cadeva con «NON l’ho inserito»; v2 (SPEC §1.6): la proposta RESTA, si ripete in coda e un «sì» la scrive"
+  },
+  {
+   "id": "E3-3",
+   "source": "bot-dubbio-1030b E3 la risposta al dubbio resta una risposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio"
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Contorni": [
+      "Patate"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RB-nolost",
+   "source": "bot-dubbio-1030b R «2 contorni» non perde",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio"
+    },
+    {
+     "m": "2 contorni",
+     "expect": {
+      "notReply": [
+       "NON l’ho inserito"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate"
+     ]
+    }
+   }
+  },
+  {
+   "id": "LU-7e",
+   "source": "bot-luisa-1028 7) proposta + «no» / «annulla»: niente scritto",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "LU-7e2",
+   "source": "bot-luisa-1028 7) proposta + «annulla»",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "tagliatelle vongole totano zucchine e pomodorini",
+        "tortiglioni alla norma con ricotta salata",
+        "linguine alla carbonara"
+       ]
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "tagliatelle vongole totano zucchine e pomodorini",
+      "tortiglioni alla norma con ricotta salata",
+      "linguine alla carbonara"
+     ]
+    }
+   },
+   "note": "Deciso in SPEC §7.6.",
+   "changedFromV1": "§7.6: v1 annullava la proposta e lasciava i Primi vuoti; v2 annulla l’ultima scrittura (lo svuota) e la proposta resta"
+  },
+  {
+   "id": "LU-7f",
+   "source": "bot-luisa-1028 7) proposta + PDF in mezzo",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo"
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Pasta al pesto",
+        "Rigatoni al sugo"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Menu Cena non vuoto (Secondi e Contorni): parte il PDF e la proposta si ripete"
+  },
+  {
+   "id": "LU-7f-pdf",
+   "source": "bot-luisa-1028 7) proposta + PDF in mezzo: il PDF arriva",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo"
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "pdf": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7g",
+   "source": "bot-luisa-1028 7) proposta + nuovo comando: la proposta resta",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo"
+    },
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Primi": []
+      },
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "inserisci tagliata, orata",
+     "expect": {
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta al pesto",
+      "Rigatoni al sugo"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata",
+      "Orata"
+     ]
+    }
+   },
+   "changedFromV1": "v1: la proposta dei Primi decadeva e «inserisci tagliata, orata» si scriveva subito; v2 (SPEC §1.6): la proposta resta, l’elenco dei Secondi si unisce, un «sì» scrive tutto"
+  }
+ ]
+}

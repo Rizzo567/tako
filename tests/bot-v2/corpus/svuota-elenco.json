@@ -1,0 +1,3813 @@
+{
+ "cases": [
+  {
+   "id": "SV-s01",
+   "source": "owner-brain-svuota-1022 BATTERIA s01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s02",
+   "source": "owner-brain-svuota-1022 BATTERIA s02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s03",
+   "source": "owner-brain-svuota-1022 BATTERIA s03",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti della cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s04",
+   "source": "owner-brain-svuota-1022 BATTERIA s04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nascondi tutto il menu di stasera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s05",
+   "source": "owner-brain-svuota-1022 BATTERIA s05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "leva tutti i piatti dal menù cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s06",
+   "source": "owner-brain-svuota-1022 BATTERIA s06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "allora nel menu della cena togli tutto che dobbiamo rifarlo",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s09",
+   "source": "owner-brain-svuota-1022 BATTERIA s09",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "Nel menu cena dobbiamo cambiare tutto il menù, nascondi tutto",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s10",
+   "source": "owner-brain-svuota-1022 BATTERIA s10",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "Il menù cena si deve vedere ma devi nascondere tutti i piatti",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s18",
+   "source": "owner-brain-svuota-1022 BATTERIA s18",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menù della cena",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-o05",
+   "source": "owner-brain-svuota-1022 BATTERIA o05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota la cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-d10",
+   "source": "owner-brain-svuota-1022 BATTERIA d10",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "leva tutti i piatti dal menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s07",
+   "source": "owner-brain-svuota-1022 BATTERIA s07",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti dal pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s08",
+   "source": "owner-brain-svuota-1022 BATTERIA s08",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s19",
+   "source": "owner-brain-svuota-1022 BATTERIA s19",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti del pranzo per favore",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-o02",
+   "source": "owner-brain-svuota-1022 BATTERIA o02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "leva tutti i piatti del menu di oggi a pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-d09",
+   "source": "owner-brain-svuota-1022 BATTERIA d09",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti del menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-d01",
+   "source": "owner-brain-svuota-1022 BATTERIA d01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutto il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-d12",
+   "source": "owner-brain-svuota-1022 BATTERIA d12",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "allora togli tutto il menu del pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s11",
+   "source": "owner-brain-svuota-1022 BATTERIA s11",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "la cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s12",
+   "source": "owner-brain-svuota-1022 BATTERIA s12",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutto",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s13",
+   "source": "owner-brain-svuota-1022 BATTERIA s13",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei contorni inserisci zucchine fritte",
+     "expect": {
+      "has": {
+       "Menu Cena › Contorni": [
+        "Zucchine fritte"
+       ]
+      }
+     }
+    },
+    {
+     "m": "ora togli tutto",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s14",
+   "source": "owner-brain-svuota-1022 BATTERIA s14",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina tutti i piatti del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s15",
+   "source": "owner-brain-svuota-1022 BATTERIA s15 / d11",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutto il menu cena tranne le patate al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": [
+        "Patate al forno"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.5."
+  },
+  {
+   "id": "SV-s16",
+   "source": "owner-brain-svuota-1022 BATTERIA s16",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s17",
+   "source": "owner-brain-svuota-1022 BATTERIA s17",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)vuot"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s20",
+   "source": "owner-brain-svuota-1022 BATTERIA s20",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "no aspetta",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "«no» da solo non è annulla (SPEC §1.8)"
+  },
+  {
+   "id": "SV-s21",
+   "source": "owner-brain-svuota-1022 BATTERIA s21",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "reply": [
+       "(?i)svuotat"
+      ],
+      "notReply": [
+       "(?i)nascost"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s22",
+   "source": "owner-brain-svuota-1022 BATTERIA s22",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-s23",
+   "source": "owner-brain-svuota-1022 BATTERIA s23",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena e nei primi inserisci risotto ai funghi porcini"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "note": "Deciso in SPEC §7.5.",
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risotto ai funghi porcini"
+     ],
+     "Menu Cena › Secondi": [],
+     "Menu Cena › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "SV-i01",
+   "source": "owner-brain-svuota-1022 BATTERIA i01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "Nei primi inserisci pasta alla carbonara, linguine e tagliatelle"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta alla carbonara",
+      "Linguine",
+      "Tagliatelle"
+     ],
+     "Menu Cena › Secondi": [],
+     "Menu Cena › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "SV-i02",
+   "source": "owner-brain-svuota-1022 BATTERIA i02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci risotto ai funghi porcini e linguine vongole e pomodorini"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risotto ai funghi porcini",
+      "Linguine vongole e pomodorini"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i03",
+   "source": "owner-brain-svuota-1022 BATTERIA i03",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei secondi metti tagliata di manzo con rucola e grana e orata al forno"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana",
+      "Orata al forno"
+     ],
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "SV-i04",
+   "source": "owner-brain-svuota-1022 BATTERIA i04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei contorni aggiungi patate al forno e insalata mista"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Patate al forno",
+      "Insalata mista"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i05",
+   "source": "owner-brain-svuota-1022 BATTERIA i05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci carbonara e amatriciana, nei secondi cotoletta e polpette, nei contorni patatine fritte"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Amatriciana"
+     ],
+     "Menu Cena › Secondi": [
+      "Cotoletta",
+      "Polpette"
+     ],
+     "Menu Cena › Contorni": [
+      "Patatine fritte"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i07",
+   "source": "owner-brain-svuota-1022 BATTERIA i07",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci pasta e fagioli"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta e fagioli"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i08",
+   "source": "owner-brain-svuota-1022 BATTERIA i08",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci spaghetti aglio olio e peperoncino e pasta e ceci"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Spaghetti aglio olio e peperoncino",
+      "Pasta e ceci"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i09",
+   "source": "owner-brain-svuota-1022 BATTERIA i09",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "inserisci carbonara e amatriciana nei primi"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Amatriciana"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i10",
+   "source": "owner-brain-svuota-1022 BATTERIA i10",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "inserisci la carbonara nei primi e la tagliata di manzo con rucola e grana nei secondi"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i12",
+   "source": "owner-brain-svuota-1022 BATTERIA i12",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci risoto ai funghi porcini"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risoto ai funghi porcini"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i24",
+   "source": "owner-brain-svuota-1022 BATTERIA i24",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci:\ncarbonara\nlasagne\npasta e fagioli"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne",
+      "Pasta e fagioli"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i25",
+   "source": "owner-brain-svuota-1022 BATTERIA i25",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei secondi inserisci la cotoletta per favore"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Cotoletta"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i26",
+   "source": "owner-brain-svuota-1022 BATTERIA i26",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "inserisci nel menu cena primi: carbonara, lasagne; secondi: orata al forno"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i36",
+   "source": "owner-brain-svuota-1022 BATTERIA i36",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei Primi inserisci Linguine Vongole E Pomodorini"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Linguine Vongole E Pomodorini"
+     ]
+    }
+   },
+   "note": "Deciso in SPEC §7.10.",
+   "changedFromV1": "§7.10: v1 normalizzava il Title Case; v2 lo lascia com’è scritto"
+  },
+  {
+   "id": "SV-i37",
+   "source": "owner-brain-svuota-1022 BATTERIA i37",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci carbonara"
+    },
+    {
+     "m": "nei primi inserisci anche le lasagne"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i38",
+   "source": "owner-brain-svuota-1022 BATTERIA i38",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "ok adesso nei primi inserisci carbonara, nei secondi orata al forno e nei contorni insalata mista grazie"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ],
+     "Menu Cena › Contorni": [
+      "Insalata mista"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-o03",
+   "source": "owner-brain-svuota-1022 BATTERIA o03",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserici carbonara e lasagne"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-o04",
+   "source": "owner-brain-svuota-1022 BATTERIA o04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi agiungi la carbonara"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-o06",
+   "source": "owner-brain-svuota-1022 BATTERIA o06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "ehm allora nei secondi ci metti la tagliata di manzo con rucola e grana e poi anche l'orata al forno"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana",
+      "Orata al forno"
+     ],
+     "Menu Cena › Primi": [],
+     "Menu Cena › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "SV-o07",
+   "source": "owner-brain-svuota-1022 BATTERIA o07",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il pranzo"
+    },
+    {
+     "m": "nei primi inserisci pasta e fagioli, nei secondi arrosto di vitello"
+    },
+    {
+     "m": "e nei contorni patate al forno"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Pasta e fagioli"
+     ],
+     "Menu Giorno › Secondi": [
+      "Arrosto di vitello"
+     ],
+     "Menu Giorno › Contorni": [
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-o09",
+   "source": "owner-brain-svuota-1022 BATTERIA o09",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci carbonara"
+    },
+    {
+     "m": "e nei secondi orata al forno"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i11",
+   "source": "owner-brain-svuota-1022 BATTERIA i11",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nel primo inserisci carbonara"
+    },
+    {
+     "m": "come secondo metti orata al forno"
+    },
+    {
+     "m": "nei contorno metti insalata mista"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ],
+     "Menu Cena › Contorni": [
+      "Insalata mista"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i35",
+   "source": "owner-brain-svuota-1022 BATTERIA i35",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il pranzo"
+    },
+    {
+     "m": "nei secondi inserisci cotoletta alla milanese e arrosto di vitello"
+    },
+    {
+     "m": "nei contorni inserisci spinaci al burro"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [],
+     "Menu Giorno › Secondi": [
+      "Cotoletta alla milanese",
+      "Arrosto di vitello"
+     ],
+     "Menu Giorno › Contorni": [
+      "Spinaci al burro"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i06",
+   "source": "owner-brain-svuota-1022 BATTERIA i06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci pasta alla carbonara linguine e tagliatelle nei secondi orata al forno",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta alla carbonara",
+      "Linguine",
+      "Tagliatelle"
+     ],
+     "Menu Cena › Secondi": [
+      "Orata al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i13",
+   "source": "owner-brain-svuota-1022 BATTERIA i13",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "carbonara e lasagne"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-i14",
+   "source": "owner-brain-svuota-1022 BATTERIA i14",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nei primi inserisci carbonara",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Carbonara",
+        "Risotto ai funghi porcini"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i15",
+   "source": "owner-brain-svuota-1022 BATTERIA i15",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci carbonara",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Risotto ai funghi porcini",
+        "Pappardelle al cinghiale",
+        "Carbonara"
+       ]
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i16",
+   "source": "owner-brain-svuota-1022 BATTERIA i16",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu del pranzo nei secondi inserisci arrosto di vitello",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta alla milanese",
+        "Polpette al sugo",
+        "Arrosto di vitello"
+       ]
+      },
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ],
+   "note": "Arrosto di vitello c’era nascosto: torna visibile, non si duplica"
+  },
+  {
+   "id": "SV-i17",
+   "source": "owner-brain-svuota-1022 BATTERIA i17",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei dolci inserisci tiramisù",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Dolci",
+       "(?i)tiramis"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i18",
+   "source": "owner-brain-svuota-1022 BATTERIA i18",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci risotto ai funghi porcini",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)già"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i19",
+   "source": "owner-brain-svuota-1022 BATTERIA i19 / svuota B3",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena aggiungi nodino burro e salvia",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Nodino burro e salvia"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.12."
+  },
+  {
+   "id": "SV-i20",
+   "source": "owner-brain-svuota-1022 BATTERIA i20 / svuota B3",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci carbonara"
+    },
+    {
+     "m": "voglio aggiungere nodino di burro e salvia",
+     "expect": {
+      "notReply": [
+       "(?i)prezzo"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Secondi": [
+      "Nodino di burro e salvia"
+     ],
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ]
+    },
+    "hasNot": {
+     "Menu Cena › Secondi": [
+      "Nodino burro e salvia"
+     ]
+    }
+   },
+   "note": "Deciso in SPEC §7.12.",
+   "changedFromV1": "§7.12: v1 riconosceva il piatto nascosto «Nodino burro e salvia» per somiglianza; v2 crea «Nodino di burro e salvia» come scritto"
+  },
+  {
+   "id": "SV-i21",
+   "source": "owner-brain-svuota-1022 BATTERIA i21",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci carbonara",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Carbonara"
+       ]
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i21b",
+   "source": "owner-brain-svuota-1022 BATTERIA i21b",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena e nei primi inserisci carbonara"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.5."
+  },
+  {
+   "id": "SV-i22",
+   "source": "owner-brain-svuota-1022 BATTERIA i22",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena e nei primi inserisci carbonara e lasagne"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "note": "Deciso in SPEC §7.5.",
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Lasagne"
+     ],
+     "Menu Cena › Secondi": [],
+     "Menu Cena › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "SV-i23",
+   "source": "owner-brain-svuota-1022 BATTERIA i23",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i piatti del pranzo, poi nei primi metti pasta al pomodoro e nei secondi polpette al sugo"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "note": "Deciso in SPEC §7.5.",
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Pasta al pomodoro"
+     ],
+     "Menu Giorno › Secondi": [
+      "Polpette al sugo"
+     ],
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "SV-i27",
+   "source": "owner-brain-svuota-1022 BATTERIA i27",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci gnocchi alla sorrentina"
+    },
+    {
+     "m": "nei secondi aggiungi salsiccia alla griglia"
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Primi": [
+      "Gnocchi alla sorrentina",
+      "Risotto ai funghi porcini"
+     ],
+     "Menu Cena › Secondi": [
+      "Salsiccia alla griglia",
+      "Orata al forno"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "SV-i28",
+   "source": "owner-brain-svuota-1022 BATTERIA i28",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "aggiungi nei contorni della cena le zucchine fritte",
+     "expect": {
+      "has": {
+       "Menu Cena › Contorni": [
+        "Zucchine fritte",
+        "Patate al forno",
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i29",
+   "source": "owner-brain-svuota-1022 BATTERIA i29",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena inserisci carbonara",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Carbonara"
+       ]
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "note": "nessuna proposta da confermare: il «sì» non deve fare danni"
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Primi": [
+      "Carbonara",
+      "Risotto ai funghi porcini"
+     ]
+    }
+   },
+   "changedFromV1": "§7.12: v1 (28/10) faceva confermare il sottomenu dedotto dalla portata; v2 scrive subito se la portata è univoca"
+  },
+  {
+   "id": "SV-i30",
+   "source": "owner-brain-svuota-1022 BATTERIA i30",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena inserisci il tiramisù",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)tiramis"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i31",
+   "source": "owner-brain-svuota-1022 BATTERIA i31",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei secodi inserisci orata al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)già"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-i32",
+   "source": "owner-brain-svuota-1022 BATTERIA i32",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "svuota il menù della cena e poi nei primi metti risotto ai funghi porcini e pappardelle al cinghiale nei secondi tagliata di manzo con rucola e grana",
+     "voice": true
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Risotto ai funghi porcini",
+      "Pappardelle al cinghiale"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana"
+     ],
+     "Menu Cena › Contorni": []
+    }
+   },
+   "note": "Deciso in SPEC §7.5."
+  },
+  {
+   "id": "SV-i33",
+   "source": "owner-brain-svuota-1022 BATTERIA i33",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci carbonara"
+    },
+    {
+     "m": "togli tutto e metti solo carbonara e tagliata di manzo con rucola e grana"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": [
+      "Tagliata di manzo con rucola e grana"
+     ],
+     "Menu Cena › Contorni": []
+    }
+   },
+   "note": "Deciso in SPEC §7.5."
+  },
+  {
+   "id": "SV-i34",
+   "source": "owner-brain-svuota-1022 BATTERIA i34",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi mettici la pasta e fagioli e gli spaghetti aglio olio e peperoncino poi nei contorni le patate al forno",
+     "voice": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta e fagioli",
+      "Spaghetti aglio olio e peperoncino"
+     ],
+     "Menu Cena › Contorni": [
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-o01",
+   "source": "owner-brain-svuota-1022 BATTERIA o01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "oggi nel menu cena nei primi inserisci carbonara",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Carbonara",
+        "Risotto ai funghi porcini",
+        "Pappardelle al cinghiale"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-o08",
+   "source": "owner-brain-svuota-1022 BATTERIA o08",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena"
+    },
+    {
+     "m": "nei primi inserisci carbonara"
+    },
+    {
+     "m": "i secondi restano uguali",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ],
+     "Menu Cena › Secondi": []
+    }
+   }
+  },
+  {
+   "id": "SV-n11",
+   "source": "owner-brain-svuota-1022 BATTERIA n11",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei contorni inserisci zucchine fritte"
+    },
+    {
+     "m": "svuota primi",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      },
+      "has": {
+       "Menu Cena › Contorni": [
+        "Zucchine fritte"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n12",
+   "source": "owner-brain-svuota-1022 BATTERIA n12",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota i secondi della cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Primi": [
+        "Risotto ai funghi porcini",
+        "Pappardelle al cinghiale"
+       ]
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n13",
+   "source": "owner-brain-svuota-1022 BATTERIA n13",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci carbonara"
+    },
+    {
+     "m": "aggiungi il tiramisù nei dolci",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Primi": [
+      "Carbonara"
+     ]
+    }
+   }
+  },
+  {
+   "id": "SV-n01",
+   "source": "owner-brain-svuota-1022 BATTERIA n01",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutti i primi del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [
+        "Tagliata di manzo con rucola e grana",
+        "Orata al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n02",
+   "source": "owner-brain-svuota-1022 BATTERIA n02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli le linguine",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n03",
+   "source": "owner-brain-svuota-1022 BATTERIA n03",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nascondi il menu cena",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n04",
+   "source": "owner-brain-svuota-1022 BATTERIA n04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "nei primi inserisci carbonara a 12",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n05",
+   "source": "owner-brain-svuota-1022 BATTERIA n05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "aggiungi patatine fritte a 4",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n06",
+   "source": "owner-brain-svuota-1022 BATTERIA n06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "quanto costa il completo della cena?",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n07",
+   "source": "owner-brain-svuota-1022 BATTERIA n07",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutto quello che hai fatto",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n08",
+   "source": "owner-brain-svuota-1022 BATTERIA n08",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "rimetti tutto com era",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n09",
+   "source": "owner-brain-svuota-1022 BATTERIA n09",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "togli tutte le foto",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-n10",
+   "source": "owner-brain-svuota-1022 BATTERIA n10",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "non togliere niente dal menu cena",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-flusso",
+   "source": "owner-brain-svuota-1022 route «nuovo flusso»",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "svuota il menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Nei primi inserisci pasta alla carbonara, linguine e tagliatelle",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Pasta alla carbonara",
+        "Linguine",
+        "Tagliatelle"
+       ]
+      },
+      "reply": [
+       "• Pasta alla carbonara \\(nuovo\\)"
+      ]
+     }
+    },
+    {
+     "m": "nei secondi metti nodino burro e salvia e gamberetti sale e pepe",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Nodino burro e salvia",
+        "Gamberetti sale e pepe"
+       ]
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Pasta alla carbonara",
+        "Linguine",
+        "Tagliatelle"
+       ],
+       "Menu Cena › Secondi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-1a",
+   "source": "bot-luisa-1028 1) con le virgole",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "inserisci impepata di cozze, fritto di anelli con verdure, scaloppine al vino bianco, nodino alla griglia",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ]
+      },
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Contorni"
+      ],
+      "reply": [
+       "\\*Secondi\\*"
+      ],
+      "notReply": [
+       "\\*Primi\\*|\\*Contorni\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-1b",
+   "source": "bot-luisa-1028 1) chat vera senza virgole",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "Inserisci impepata di cozze Fritto di anelli di totani con verdure  Scaloppine al vino bianco Nodino alla griglia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "\\*Secondi\\*",
+       "\\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli di totani con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ]
+      },
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Contorni"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-1c",
+   "source": "bot-luisa-1028 1) il sottomenu detto prevale",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "nei contorni inserisci zucchine trifolate",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Patate al forno",
+        "Insalata mista",
+        "melanzana al forno",
+        "insalata verde",
+        "patate al forno",
+        "Zucchine trifolate"
+       ],
+       "Menu Cena › Secondi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-1d",
+   "source": "bot-luisa-1028 1) mai il contesto di un altro Menu",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "nel menu del giorno nei secondi inserisci tagliata",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": []
+      },
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Tagliata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-1e",
+   "source": "bot-luisa-1028 1) contesto scaduto",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "inserisci nodino alla griglia, scaloppine al vino bianco",
+     "wait": 15,
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": []
+    }
+   },
+   "note": "15 minuti di attesa: names_ctx scaduto (10 min), niente scritto per portata"
+  },
+  {
+   "id": "LU-1f",
+   "source": "bot-luisa-1028 1) comando diverso dopo lo svuotamento",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "Elimina tutti i contorni menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "inserisci insalata mista, patate al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Insalata mista",
+        "Patate al forno"
+       ],
+       "Menu Cena › Secondi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-2a",
+   "source": "bot-luisa-1028 2) tagliolini cozze e pomodori",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci tagliolini cozze e pomodori",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori"
+       ]
+      },
+      "notReply": [
+       "(?i)fagiolini|pomodorini"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-2b",
+   "source": "bot-luisa-1028 2) nomi nuovi mai corretti",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "nel menu cena nei primi inserisci tagliolini al ragù, orecchiette broccoli e pancetta",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "tagliatelle vongole totano zucchine e pomodorini",
+        "tortiglioni alla norma con ricotta salata",
+        "linguine alla carbonara",
+        "Tagliolini al ragù",
+        "Orecchiette broccoli e pancetta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-3a",
+   "source": "bot-luisa-1028 3) confini indovinati",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "Inserisci tagliolini cozze e pomodori  Gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Tagliolini cozze e pomodori\\n• Gnocchi sorrentina\\n• Orecchiette broccoli e pancetta"
+      ],
+      "notReply": [
+       "aggiornato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-3b",
+   "source": "bot-luisa-1028 3) sottomenu indovinati per portata",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "nel menu cena inserisci nodino alla griglia, insalata mista",
+     "expect": {
+      "has": {
+       "Menu Cena › Secondi": [
+        "Nodino alla griglia"
+       ],
+       "Menu Cena › Contorni": [
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ],
+   "changedFromV1": "§7.12: v1 faceva confermare i sottomenu dedotti dalla portata; v2 scrive subito"
+  },
+  {
+   "id": "LU-3c",
+   "source": "bot-luisa-1028 3) «no» alla proposta",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "Inserisci gnocchi sorrentina orecchiette broccoli e pancetta",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "same": true,
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "LU-6c",
+   "source": "bot-luisa-1028 6) quattro giri di fila",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci tagliolini cozze e pomodori, gnocchi sorrentina, orecchiette broccoli e pancetta"
+    },
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "inserisci impepata di cozze, fritto di anelli con verdure, scaloppine al vino bianco, nodino alla griglia"
+    },
+    {
+     "m": "Elimina tutti i contorni menù sera"
+    },
+    {
+     "m": "inserisci insalata mista, zucchine trifolate, patate al forno"
+    },
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "pdf": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Tagliolini cozze e pomodori",
+      "Gnocchi sorrentina",
+      "Orecchiette broccoli e pancetta"
+     ],
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia"
+     ],
+     "Menu Cena › Contorni": [
+      "Insalata mista",
+      "Zucchine trifolate",
+      "Patate al forno"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "LU-7a",
+   "source": "bot-luisa-1028 7) sottomenu già vuoto tiene il contesto",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)vuot"
+      ]
+     }
+    },
+    {
+     "m": "inserisci tagliata",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7b",
+   "source": "bot-luisa-1028 7) «grazie» non fa perdere il sottomenu",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "grazie",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "inserisci tagliata",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata"
+       ]
+      },
+      "notReply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7c",
+   "source": "bot-luisa-1028 7) refuso «elimna»",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "elimna secondi menu sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "inserici tagliata, orata",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata",
+        "Orata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7d",
+   "source": "bot-luisa-1028 7) «no sono 3: a, b, c»",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "inserisci pasta al pesto rigatoni al sugo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "no sono 3: pasta al pesto, rigatoni, sugo",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Pasta al pesto",
+        "Rigatoni",
+        "Sugo"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7j",
+   "source": "bot-luisa-1028 7) Menu Giorno «da 12»",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Nel menù pranzo da 12 elimina i primi",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci lasagna, pasta al forno",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna",
+        "Pasta al forno"
+       ]
+      },
+      "keep": [
+       "Menu Cena › Primi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU-7k",
+   "source": "bot-luisa-1028 7) Title Case",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina primi menù sera"
+    },
+    {
+     "m": "Inserisci Spaghetti Alla Carbonara, Penne Al Pomodoro",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Spaghetti Alla Carbonara",
+        "Penne Al Pomodoro"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.10.",
+   "changedFromV1": "§7.10: v1 normalizzava il Title Case; v2 lo lascia com’è scritto"
+  },
+  {
+   "id": "LU-7h",
+   "source": "bot-luisa-1028 7) vocale con «e» dubbia",
+   "start": "victoria-1023",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera"
+    },
+    {
+     "m": "allora nei secondi stasera mettiamo tagliata orata al forno e salsiccia",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "• Tagliata\\n• Orata al forno e salsiccia",
+       "Un dubbio: \\*Orata al forno e salsiccia\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata",
+        "Orata al forno",
+        "Salsiccia"
+       ]
+      }
+     }
+    }
+   ],
+   "changedFromV1": "§7.8: confini indovinati (vocale senza virgole) + dubbio: dopo la risposta serve il «sì»"
+  },
+  {
+   "id": "RL5-1a",
+   "source": "bot-rl-1029 RL5 Merluzzo in umido Cotoletta di",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Merluzzo in umido\\n",
+       "• Cotoletta di nodino\\n",
+       "• Lonza alla griglia con rucola e pomodori\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido",
+        "Cotoletta di nodino",
+        "Lonza alla griglia con rucola e pomodori"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-1b",
+   "source": "bot-rl-1029 RL5 Merluzzo in umido Cotoletta di",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Merluzzo in umido\\n",
+       "• Cotoletta di nodino\\n",
+       "• Lonza alla griglia con rucola e pomodori\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido",
+        "Cotoletta di nodino",
+        "Lonza alla griglia con rucola e pomodori"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-2a",
+   "source": "bot-rl-1029 RL5 Linguine aglio olio peperoncin",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i primi dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    },
+    {
+     "m": "Linguine aglio olio peperoncino acciughe e pomodori Gnocchi sorrentina Strozzapreti broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Linguine aglio olio peperoncino acciughe e pomodori\\n",
+       "• Gnocchi sorrentina\\n",
+       "• Strozzapreti broccoli e pancetta\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine aglio olio peperoncino acciughe e pomodori",
+        "Gnocchi sorrentina",
+        "Strozzapreti broccoli e pancetta"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-2b",
+   "source": "bot-rl-1029 RL5 Linguine aglio olio peperoncin",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i primi dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci Linguine aglio olio peperoncino acciughe e pomodori Gnocchi sorrentina Strozzapreti broccoli e pancetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Linguine aglio olio peperoncino acciughe e pomodori\\n",
+       "• Gnocchi sorrentina\\n",
+       "• Strozzapreti broccoli e pancetta\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine aglio olio peperoncino acciughe e pomodori",
+        "Gnocchi sorrentina",
+        "Strozzapreti broccoli e pancetta"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-3a",
+   "source": "bot-rl-1029 RL5 Carote prezzemolate fagiolini ",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I contorni dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Carote prezzemolate fagiolini lessi Insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Carote prezzemolate\\n",
+       "• Fagiolini lessi\\n",
+       "• Insalata mista\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Carote prezzemolate",
+        "Fagiolini lessi",
+        "Insalata mista"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-3b",
+   "source": "bot-rl-1029 RL5 Carote prezzemolate fagiolini ",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I contorni dal menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci Carote prezzemolate fagiolini lessi Insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "• Carote prezzemolate\\n",
+       "• Fagiolini lessi\\n",
+       "• Insalata mista\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Carote prezzemolate",
+        "Fagiolini lessi",
+        "Insalata mista"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-4",
+   "source": "bot-rl-1029 RL5 prezzemolate/costata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo"
+    },
+    {
+     "m": "inserisci costata di manzo, costine di maiale, patate prezzemolate",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Costata di manzo",
+        "Costine di maiale",
+        "Patate prezzemolate"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL5-5",
+   "source": "bot-rl-1029 RL5 «cotol» si espande",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo"
+    },
+    {
+     "m": "inserisci cotol alla milanese, Cotoletta di pollo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoletta alla milanese",
+        "Cotoletta di pollo"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.10."
+  },
+  {
+   "id": "RL5-6",
+   "source": "bot-rl-1029 RL5 «rucola,»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti I secondi dal menù pranzo"
+    },
+    {
+     "m": "inserisci tagliata con rucola e grana"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Tagliata con rucola e grana"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL7-1",
+   "source": "bot-rl-1029 RL7 spazi multipli",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù sera"
+    },
+    {
+     "m": "Inserisci impepata di   cozze Fritto di anelli con verdure Scaloppine al vino bianco Nodino alla griglia",
+     "expect": {
+      "reply": [
+       "• Impepata di cozze\\n"
+      ]
+     }
+    },
+    {
+     "m": "Si"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Secondi": [
+      "Impepata di cozze",
+      "Fritto di anelli con verdure",
+      "Scaloppine al vino bianco",
+      "Nodino alla griglia"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL7-2",
+   "source": "bot-rl-1029 RL7 doppio spazio divide",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I primi menù sera"
+    },
+    {
+     "m": "inserisci lasagna  gnocchi al ragù",
+     "expect": {
+      "notReply": [
+       "(?i)Lasagna gnocchi"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Lasagna",
+      "Gnocchi al ragù"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL12-1",
+   "source": "bot-rl-1029 RL12 Primi già vuoti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina primi menù pranzo"
+    },
+    {
+     "m": "Inserisci penne all'arrabbiata tagliolini panna spek e zucchine strozzapreti ai 4 formaggi",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "Si"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna spek e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ]
+    },
+    "ordered": true
+   }
+  },
+  {
+   "id": "RL12-2",
+   "source": "bot-rl-1029 RL12 parmigiana",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia  parmigiana di melanzane fritto di anelli con verdure",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Si"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL12-3",
+   "source": "bot-rl-1029 RL12 tre contorni",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti i contorni menù pranzo"
+    },
+    {
+     "m": "Inserisci cavolfiore gratinato broccoli lessi peperoni fritti con aglio"
+    },
+    {
+     "m": "Si"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL12-4",
+   "source": "bot-rl-1029 RL12 pollo fritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina tutti I secondi menù pranzo"
+    },
+    {
+     "m": "inserisci pollo fritto, tagliata",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Pollo fritto",
+        "Tagliata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL14-1",
+   "source": "bot-rl-1029 RL14 gamberoni alla griglia  Stinco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i secondi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci gamberoni alla griglia  Stinco di maiale al forno con contorno  Cotoletta di pollo con contorno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Gamberoni alla griglia",
+      "Stinco di maiale al forno con contorno",
+      "Cotoletta di pollo con contorno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL14-2",
+   "source": "bot-rl-1029 RL14 Rigatoni cacio e pepe la parmi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i primi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci Rigatoni cacio e pepe la parmigiana",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Rigatoni cacio e pepe",
+      "Parmigiana"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL14-3",
+   "source": "bot-rl-1029 RL14 scaloppine al vino bianco frit",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i secondi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci scaloppine al vino bianco fritto solo totani grigliata di pesce",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Scaloppine al vino bianco",
+      "Fritto solo totani",
+      "Grigliata di pesce"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL14-4",
+   "source": "bot-rl-1029 RL14 patatine fritte trevisana alla",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i contorni dal menù pranzo"
+    },
+    {
+     "m": "Inserisci patatine fritte trevisana alla griglia patate al forno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Patatine fritte",
+      "Trevisana alla griglia",
+      "Patate al forno"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL14-5",
+   "source": "bot-rl-1029 RL14 orzo con gamberi e zucchine se",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i primi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci orzo con gamberi e zucchine sedanini con crema di zucca e speck croccante",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Orzo con gamberi e zucchine",
+      "Sedanini con crema di zucca e speck croccante"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RL14-6",
+   "source": "bot-rl-1029 RL14 4+ parole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i secondi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci patata chips insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": []
+    }
+   }
+  },
+  {
+   "id": "RL14-7",
+   "source": "bot-rl-1029 RL14 con le virgole subito",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Eliminare tutti i secondi dal menù pranzo"
+    },
+    {
+     "m": "Inserisci coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Coppa alla griglia",
+        "Parmigiana di melanzane",
+        "Fritto di anelli con verdure"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL15-1",
+   "source": "bot-rl-1029 RL15 una riga, virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "i primi sono penne all'arrabbiata, tagliolini panna speck e zucchine, strozzapreti ai 4 formaggi; i secondi sono coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure; i contorni sono cavolfiore gratinato, broccoli lessi, peperoni fritti con aglio"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna speck e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "note": "con le virgole/a capo la scrittura può essere diretta; il «sì» finale non deve fare danni"
+  },
+  {
+   "id": "RL15-2",
+   "source": "bot-rl-1029 RL15 a capo, senza virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono penne all'arrabbiata tagliolini panna speck e zucchine strozzapreti ai 4 formaggi\nI secondi sono coppa alla griglia parmigiana di melanzane fritto di anelli con verdure\nI contorni sono cavolfiore gratinato broccoli lessi peperoni fritti con aglio"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna speck e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "note": "con le virgole/a capo la scrittura può essere diretta; il «sì» finale non deve fare danni"
+  },
+  {
+   "id": "RL15-3",
+   "source": "bot-rl-1029 RL15 una riga senza virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "i primi sono penne all'arrabbiata tagliolini panna speck e zucchine strozzapreti ai 4 formaggi i secondi sono coppa alla griglia parmigiana di melanzane fritto di anelli con verdure i contorni sono cavolfiore gratinato broccoli lessi peperoni fritti con aglio"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna speck e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "note": "con le virgole/a capo la scrittura può essere diretta; il «sì» finale non deve fare danni"
+  },
+  {
+   "id": "RL15-4",
+   "source": "bot-rl-1029 RL15 un piatto per riga",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Primi:\nPenne all'arrabbiata\nTagliolini panna speck e zucchine\nStrozzapreti ai 4 formaggi\nSecondi:\nCoppa alla griglia\nParmigiana di melanzane\nFritto di anelli con verdure\nContorni:\nCavolfiore gratinato\nBroccoli lessi\nPeperoni fritti con aglio"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna speck e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "note": "con le virgole/a capo la scrittura può essere diretta; il «sì» finale non deve fare danni"
+  },
+  {
+   "id": "RL15-5",
+   "source": "bot-rl-1029 RL15 tre messaggi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu pranzo"
+    },
+    {
+     "m": "i primi sono penne all'arrabbiata, tagliolini panna speck e zucchine, strozzapreti ai 4 formaggi",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "i secondi sono coppa alla griglia, parmigiana di melanzane, fritto di anelli con verdure",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "i contorni sono cavolfiore gratinato, broccoli lessi, peperoni fritti con aglio",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Penne all'arrabbiata",
+      "Tagliolini panna speck e zucchine",
+      "Strozzapreti ai 4 formaggi"
+     ],
+     "Menu Giorno › Secondi": [
+      "Coppa alla griglia",
+      "Parmigiana di melanzane",
+      "Fritto di anelli con verdure"
+     ],
+     "Menu Giorno › Contorni": [
+      "Cavolfiore gratinato",
+      "Broccoli lessi",
+      "Peperoni fritti con aglio"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "D2-1",
+   "source": "bot-dubbio-1030 D2 penne pomodoro salsiccia e melanzane",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine al tonno",
+        "Gnocchi ai formaggi con rucola e zafferano",
+        "Penne pomodoro salsiccia e melanzane"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "D2-2",
+   "source": "bot-dubbio-1030 D2 con «con»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, penne pomodoro con salsiccia e melanzane, gnocchi ai formaggi con rucola e zafferano",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine al tonno",
+        "Penne pomodoro con salsiccia e melanzane",
+        "Gnocchi ai formaggi con rucola e zafferano"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "D2-3",
+   "source": "bot-dubbio-1030 D2 virgola dimenticata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi lasagne alla bolognese",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R8-1",
+   "source": "bot-dubbio-1030b R8 dopo «svuota» già vuoto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "I primi sono linguine al tonno, penne pomodoro con salsiccia e melanzane, gnocchi ai formaggi con rucola e zafferano",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Linguine al tonno",
+        "Penne pomodoro con salsiccia e melanzane",
+        "Gnocchi ai formaggi con rucola e zafferano"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R8-2",
+   "source": "bot-dubbio-1030b R8 senza Menu nella conversazione",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "due Menu hanno i Primi: ask_menu"
+  },
+  {
+   "id": "R8-3",
+   "source": "bot-dubbio-1030b R8 sottomenu con piatti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menu cena",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi ai formaggi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "L-penne",
+   "source": "bot-dubbio-1030b L penne salsiccia con melanzane",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono  penne salsiccia con melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola e zafferano",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne salsiccia con melanzane",
+        "Tagliatelle al tonno",
+        "Gnocchi ai formaggi con rucola e zafferano"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "L-penne2",
+   "source": "bot-dubbio-1030b L penne salsiccia e melanzane",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono penne salsiccia e melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola",
+     "expect": {
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne salsiccia e melanzane",
+        "Tagliatelle al tonno",
+        "Gnocchi ai formaggi con rucola"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "L-pici",
+   "source": "bot-dubbio-1030b L pici cacio e pepe tonnarelli",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono linguine al tonno, pici cacio e pepe tonnarelli alla gricia",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R5-glutine",
+   "source": "bot-dubbio-1030b R5 pasta senza glutine",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu cena i primi sono pasta senza glutine, gnocchi sorrentina"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Pasta senza glutine",
+      "Gnocchi sorrentina"
+     ]
+    }
+   },
+   "changedFromV1": "v1 sostituiva subito; v2 (SPEC §4 replace=true su sottomenu con piatti) propone «Tolgo …» e scrive al «sì»"
+  }
+ ]
+}

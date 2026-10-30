@@ -22,6 +22,7 @@ import {menusIn,politeStrip,fixMealWords,shorthand,clearIntent,deleteMenuIntent,
 import {doubtAnswer,parseCorrection} from '../lib/dish-split.js'
 import {pdfIntent,wordNumber} from '../lib/twilio-menu-nlu.js'
 import {foodish} from '../lib/food-words.js'
+import {dishCourse} from '../lib/owner-brain-sera.js'
 import type {Intent,MenuPick,ListPart,Snapshot,State} from './types.js'
 
 type Dist<T>=T extends unknown?Omit<T,'confidence'|'source'>:never
@@ -56,16 +57,25 @@ const ALIAS:[RegExp,string][]=[[/\b(?:stasera|stassera|sera|serale)\b/,'sera'],[
 /** Menu detto nel testo: uno solo (nome, pasto o prezzo del Completo, `menusIn`) → `{id}`; altrimenti la parola del pasto → `{alias}`;
  * altrimenti null (decide il motore col contesto). */
 export function pickMenu(text:string,menus:RuleMenu[]):MenuPick{
+ const f=fullMenu(text,menus);if(f)return{id:f.id}
  const ms=menusIn(text,menus);if(ms.length===1)return{id:ms[0]!.id}
  const p=plain(fixMealWords(text));for(const [re,a] of ALIAS)if(re.test(p))return{alias:a}
  return null}
+const mkey=(n:string)=>plain(n).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'').trim()
+/** SPEC §7.17: Menu detti PER INTERO nel testo; fra nomi annidati («Cena» / «Cena di Natale») vince il più lungo solo se detto tutto.
+ * Uno solo → quello; nessuno o più → null (vale `menusIn`). */
+export function fullMenu<T extends {name:string}>(text:string,menus:T[]):T|null{
+ const p=' '+plain(fixMealWords(text))+' '
+ const c=menus.filter(m=>{const k=mkey(m.name);return k.length>=3&&k!=='menu'&&p.includes(' '+k+' ')})
+ const best=c.filter(m=>!c.some(o=>o!==m&&mkey(o.name)!==mkey(m.name)&&(' '+mkey(o.name)+' ').includes(' '+mkey(m.name)+' ')))
+ return best.length===1?best[0]!:null}
 const menuOf=(pick:MenuPick,menus:RuleMenu[])=>pick&&'id' in pick?menus.find(m=>m.id===pick.id)??null:null
 /** Sottomenu fra cui cercare: quelli del Menu detto; senza Menu detto quelli dei Menu a prezzo fisso (un nome per sottomenu), dove vanno gli
  * elenchi del giorno — i sottomenu della carta («Formaggi») altrimenti spezzano i nomi («gnocchi ai formaggi»). Le portate comuni (primi,
  * dolci…) restano riconosciute anche fuori da questi sottomenu (`section` = la parola detta). */
-function sectionsFor(pick:MenuPick,snap:Snapshot):SectionRef[]{
+function sectionsFor(pick:MenuPick,snap:Snapshot,all=false):SectionRef[]{
  const m=menuOf(pick,snap.menus);if(m)return snap.sections.filter(s=>s.menu===m.name)
- const fixed=snap.sections.filter(s=>snap.menus.find(x=>x.name===s.menu)?.pricing==='fisso'),pool=fixed.length?fixed:snap.sections
+ const fixed=snap.sections.filter(s=>snap.menus.find(x=>x.name===s.menu)?.pricing==='fisso'),pool=fixed.length&&!all?fixed:[...fixed,...snap.sections.filter(s=>!fixed.includes(s))]
  const seen=new Set<string>(),out:SectionRef[]=[]
  for(const s of pool){const k=plain(s.name);if(seen.has(k))continue;seen.add(k);out.push(s)}
  return out}
@@ -110,7 +120,20 @@ export function onlyPrice(p:string,raw:string):number|null{
  const a=wordNumber(w[1]!);if(!a)return null
  if(!w[2])return a
  const c=wordNumber(w[2]!);return c&&c<100?a+c/100:null}
+const KEEP_REST=/^(?:(?:e|ok|si|no)\s+)?(?:(?:il resto|gli altri|le altre|tutto il resto|tutti gli altri|tutte le altre|gli altri piatti|il resto dei piatti|quelli di prima|gli altri sottomenu)\s+(?:resta|restano|rimane|rimangono|lasciali|lascia|lo lasci|li lasci|va bene|vanno bene|sono giusti|e giusto)(?:\s+(?:uguale|uguali|cosi|come (?:prima|sono|e|era|erano)|com e|com erano|invariat\w*))?|basta cosi|va bene cosi|ok cosi|cosi va bene|cosi e giusto|cosi e perfetto|e tutto|nient altro|niente altro)(?:\s+grazie)?$/
+const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mettilo|mettila|spostali|spostale|spostalo|spostala|mettili tutti|mettile tutte)\s+)?(?:(?:nei|negli|nelle|nel|nella|tra i|tra le|fra i|in|i|gli|le|dei|degli|delle)\s+)?([a-z]+)(?:\s+grazie)?$/
+/** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
+function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return j&&typeof j==='object'&&typeof j.mode==='string'?j.mode:null}catch{return null}}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
+ // «Vuoi svuotare il Menu X o eliminarlo?»: «svuota» → clear, «elimina/eliminalo/sì elimina» → delete_menu, mai Haiku
+ if(state.kind==='ask_menu'&&parkedMode(state.text)==='delete_menu'&&state.options[0]){const id=state.options[0]
+  const q=p.replace(/^(?:(?:si|ok|allora|no)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'')
+  if(/^(?:svuota\w*|svuotal\w*|svuotarl\w*)(?:\s+(?:pure|solo|tutto|il menu))*$/.test(q))return rule({kind:'clear',menu:{id},sections:'all'})
+  if(/^(?:elimina\w*|eliminal\w*|cancella\w*|cancellal\w*)(?:\s+(?:pure|tutto|il menu|definitivamente|del tutto))*$/.test(q))return rule({kind:'delete_menu',menu:{id}})}
+ if(state.kind==='propose'){
+  if(KEEP_REST.test(p))return rule({kind:'yes'})
+  const m=p.match(MOVE);if(m){const w=m[1]!,menu=snap.menus.find(x=>x.id===state.menuId),secs=snap.sections.filter(x=>!menu||x.menu===menu.name)
+   const sec=secs.find(x=>secMatch(x.name,w));if(sec||COURSES.includes(w))return rule({kind:'list',menu:null,lists:[{section:sec?.name??w,names:[]}],replace:false})}}
  if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})}
  if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section')&&ALL.test(p))return rule({kind:'all'})
  if(state.kind==='ask_section'){
@@ -119,15 +142,16 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   if(said&&said.split(' ').length<=3){const hits=opts.map((s,i)=>s&&secMatch(s.name,said)?i:-1).filter(i=>i>=0);if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}
  if(state.kind==='ask_pdf'||state.kind==='ask_menu'){
   const opts=state.options.map(id=>snap.menus.find(m=>m.id===id)).filter((m):m is RuleMenu=>!!m)
-  if(state.kind==='ask_pdf'&&ALL.test(p))return rule({kind:'pdf',menu:'all'})
+  // «tutti» = tutte le opzioni della domanda (non tutti i Menu del locale)
+  if(state.kind==='ask_pdf'&&ALL.test(p))return rule({kind:'pdf',menu:state.options.length===1?{id:state.options[0]!}:{ids:[...state.options]}})
   const num=p.match(/^(?:il |la |numero |nel |quello )?(\d)$/)
-  if(num&&state.kind==='ask_pdf'){const m=opts[Number(num[1])-1];if(m)return rule({kind:'pdf',menu:{id:m.id}})}
+  if(num&&state.kind==='ask_pdf'){const id=state.options[Number(num[1])-1];if(id)return rule({kind:'pdf',menu:{id}})}
   // breve: il nome del Menu (o la parola del pasto) e poco altro
   const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w))
   if(!rest.length||(rest.length<=2&&/^(?:pdf|mandamelo|mandami|manda|stampa|stampare|da)$/.test(rest[0]!))){
    const hit=menusIn(t,opts);let m=hit.length===1?hit[0]:undefined
    if(!m){const part=opts.filter(o=>plain(o.name).split(' ').some(x=>x.length>=4&&x!=='menu'&&p.split(' ').includes(x)));if(part.length===1)m=part[0]}
-   if(m)return state.kind==='ask_pdf'?rule({kind:'pdf',menu:{id:m.id}}):rule({kind:'number',n:opts.indexOf(m)+1})}}
+   if(m)return state.kind==='ask_pdf'?rule({kind:'pdf',menu:{id:m.id}}):rule({kind:'number',n:state.options.indexOf(m.id)+1})}}
  if(state.kind==='ask_dish'){
   const opts=state.options.map(id=>snap.items.find(r=>r.id===id))
   if(p.split(' ').length<=8&&!CLEAR_V.test(p)&&!INSERT_V.test(p)){
@@ -192,19 +216,33 @@ function readAvailability(s:string):{name:string,available:boolean}|null{
 
 /** «la carbonara a 12», «carbonara 12», «porta il tiramisù a 6 euro», «la carbonara costa 12». */
 function readPrice(s:string):{name:string,price:number}|null{
+ if(/^(?:nei|negli|nelle|nel|nella|tra|fra|in)\s/i.test(s)||INSERT_V.test(plain(s).replace(/^(?:metti|mettimi)\b/,'')))return null
  const m=s.match(/^(?:(?:porta|metti|mettimi|fai|cambia|imposta|aggiorna)\s+)?(?:(?:il\s+)?prezzo\s+(?:di|del|della|dello|dei|delle|degli|dell')\s*)?(.+?)\s+(?:(?:a|al prezzo di|costa|costano|viene|vengono|e|è|=|:)\s+)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?$/i)
  if(!m)return null
  const name=cleanName(m[1]!),p=plain(name),price=Number(m[2]!.replace(',','.'))
+ if(/[,;:]/.test(name)||/\b(?:nei|negli|nelle|nel|nella|dei|degli|delle|mettil\w*|mettel\w*|portal\w*|portel\w*|fall\w*|fail\w*|cambial\w*|lo|li|gli|questo|questa|quello|quella)\b/.test(p))return null
  if(!(price>0)||badName(name)||/\b(?:menu|da|completo|solo|formula|aument\w*|alz\w*|abbass\w*|diminu\w*|scont\w*|tutt\w*|prezz\w*|euro)\b/.test(p)||p.split(' ').length>6)return null
  return{name,price}}
 
 // ---------------- elenchi ----------------
 const FAKE_SEC='Zzsciolti'
 /** Liste per sottomenu (virgole + dish-split, dubbi e confini indovinati riportati). null = non è un elenco sicuro. */
-function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean}):{lists:ListPart[],guessed:boolean}|null{
- const tc=stripMenuPrice(text,snap.menus)||text,p=plain(tc)
+const PRICE_TAIL=/\s+((?:a\s+)?\d{1,3}(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?)(?=\s*(?:[,;\n]|$|\s+(?:e|ed|nei|negli|nelle|nel|nella|in|mentre|poi)\s))/gi
+const ENC='abcdefghij'
+/** SPEC §7.4: il prezzo in coda a un piatto dell'elenco («la boscaiola a 9») resta nel nome; qui lo si maschera perché la lettura dell'elenco
+ * non lo scambi per un comando di prezzo, poi lo si rimette identico. */
+function maskPrices(text:string):{text:string,unmask:(n:string)=>string}{
+ const orig=new Map<string,string>()
+ const out=text.replace(PRICE_TAIL,(_all,tail:string)=>{const k='zzprz'+tail.replace(/\d/g,d=>ENC[Number(d)]!).replace(/[^a-j]/g,'x');orig.set(k,tail.trim());return ' '+k})
+ return{text:out,unmask:n=>n.replace(/zzprz[a-jx]+/gi,k=>orig.get(k.toLowerCase())??k).replace(/\s+/g,' ').trim()}}
+const NUM_ONLY=/^(?:uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tanti|tante|pochi|poche|molti|molte)$/
+/** Prima coi sottomenu dei Menu a prezzo fisso; se non è un elenco e il Menu non è detto, di nuovo con tutti (la carta: «nelle classiche …»). */
+function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string}):{lists:ListPart[],guessed:boolean}|null{
+ return readList0(text,snap,pick,o,false)??(menuOf(pick,snap.menus)?null:readList0(text,snap,pick,o,true))}
+function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string},allSecs:boolean):{lists:ListPart[],guessed:boolean}|null{
+ const mk=maskPrices(stripMenuPrice(text,snap.menus)||text),tc=mk.text,p=plain(tc)
  if(/\?/.test(tc)||NEG.test(p)||OTHER.test(p)||hasDigits(p)||QUESTION.test(p)||CLEAR_V.test(p))return null
- const secs=sectionsFor(pick,snap),known=snap.items.map(r=>r.name),lex={lexicon:snap.lexicon,ask:true}
+ const secs=sectionsFor(pick,snap,allSecs),known=snap.items.map(r=>r.name),lex={lexicon:snap.lexicon,ask:true}
  const ip=parseInsert(tc,secs,snap.menus,known,lex)
  let guessed=!!ip.guessed
  const toPart=(l:InsertParse['lists'][number],section:string):ListPart=>({section,names:l.names,...(l.doubts?.length?{doubts:l.doubts.map(d=>({one:d.one,parts:d.parts,...(typeof d.at==='number'?{at:d.at}:{})}))}:{})})
@@ -216,11 +254,13 @@ function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean}):{li
  else{
   if(!ip.loose.length||!o.loose)return null
   // nessun sottomenu detto: si rilegge con un sottomenu finto per avere anche i dubbi «1 piatto o 2?» (v1 li chiede solo dentro un sottomenu)
-  const fake:SectionRef={id:'__sciolti__',name:FAKE_SEC,menu:''},ip2=parseInsert(FAKE_SEC+' '+tc,[...secs,fake],snap.menus,known,lex)
+  // il sottomenu noto dallo stato (names_ctx / ctxSec) entra nel nome del sottomenu finto: così valgono i suoi indizi (Contorni: ogni ortaggio apre un piatto)
+  const fname=FAKE_SEC+(o.ctxSection?' '+plain(o.ctxSection):''),fake:SectionRef={id:'__sciolti__',name:fname,menu:''},ip2=parseInsert(fname+' '+tc,[...secs,fake],snap.menus,known,lex)
   const l=ip2.lists.find(x=>x.secId===fake.id);if(!l||ip2.lists.length!==1||ip2.loose.length)return null
   guessed=!!ip2.guessed;lists=[toPart(l,'')]}
+ lists=lists.map(l=>({...l,names:l.names.map(mk.unmask),...(l.doubts?{doubts:l.doubts.map(d=>({...d,one:mk.unmask(d.one),parts:d.parts.map(mk.unmask)}))}:{})}))
  const said=lists.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])
- if(!said.length||said.some(n=>{const q=plain(n);return q.length<3||NOT_DISH.test(q)||(!foodish(n,known)&&!isItem(n,snap.items))}))return null
+ if(!said.length||said.some(n=>{const q=plain(n).replace(/\s+(?:a\s+)?\d.*$/,'');return q.length<3||NUM_ONLY.test(q)||NOT_DISH.test(q)||(!foodish(q,known)&&!isItem(q,snap.items))}))return null
  return{lists,guessed}}
 /** «i primi sono…», «oggi/stasera … primi …», «menu cena primi: …», elenco senza verbo = sostituzione; «nei primi inserisci/metti …» = aggiunta. */
 function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
@@ -251,15 +291,44 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  {const menus=snap.menus,alias=(x:string)=>menusIn(x,menus).map(m=>m.id)
   const pi=pdfIntent(raw,menus,snap.items.map(r=>r.name),{alias})??(t!==raw?pdfIntent(t,menus,snap.items.map(r=>r.name),{alias}):null)
   if(pi){if('ask' in pi)return rule({kind:'pdf',menu:null})
-   const ids=[...new Set(pi.menuIds)]
+   let ids=[...new Set(pi.menuIds)]
+   {const f=fullMenu(raw,menus);if(f&&ids.length&&ids.every(id=>{const k=mkey(menus.find(m=>m.id===id)?.name??'');return id===f.id||(' '+k+' ').includes(' '+mkey(f.name)+' ')}))ids=[f.id]}
    if(ids.length===1)return rule({kind:'pdf',menu:{id:ids[0]!}})
    if(ids.length>1&&ids.length===menus.length)return rule({kind:'pdf',menu:'all'})
    return rule({kind:'pdf',menu:ids.length?{ids}:null})}}
  const pick=pickMenu(t,snap.menus)
- // 6) solo il nome del Menu («Menù cena»): non è un comando né una richiesta di PDF
- if(menusIn(t,snap.menus).length&&!plain(stripMenus(t,snap.menus)).split(' ').some(w=>w&&!FILLER.has(w)))return rule({kind:'other',text:raw})
+ // 5b) «MENU», «stampa», «vorrei il menu», «mi serve il menu (cena)»: PDF (Menu detto o null)
+ {const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!/^(?:vorrei|voglio|mi|serve|servirebbe|posso|potrei|avere|un|stampa\w*|per|favore)$/.test(w))
+  if(/^(?:il\s+)?menu$/.test(p)||/^(?:stampa|stampalo|stampami|stampamelo|stampare)$/.test(p)||(/^(?:vorrei|voglio|mi serve|mi servirebbe|posso avere|potrei avere)\s+(?:il\s+|un\s+)?menu\b/.test(p)&&!rest.length))
+   return rule({kind:'pdf',menu:pick&&'id' in pick?pick:null})}
+ // 5c) «cambiamo il menu cena di stasera», «modifichiamo il menu pranzo» senza piatti: guida fissa del motore
+ if(/^(?:cambiamo|modifichiamo|aggiorniamo|sistemiamo|rifacciamo|facciamo|cambia|modifica|aggiorna|sistema|rifai)\s+(?:il\s+|un\s+)?men[uù]\b/i.test(t)&&!plain(stripMenus(t.replace(/^\S+\s+/,''),snap.menus)).split(' ').some(w=>w&&!FILLER.has(w)&&!/^(?:di|stasera|oggi|domani|adesso|ora|un|po)$/.test(w)))return rule({kind:'other',text:raw})
+ // 6) SPEC §7.19: solo il nome del Menu («Menù cena», «MENU GIORNO», «menu da 12») → PDF di quel Menu; con una proposta aperta su
+ //    quel Menu → other (il motore ripete la proposta)
+ if(menusIn(t,snap.menus).length&&!plain(stripMenus(t,snap.menus)).split(' ').some(w=>w&&!FILLER.has(w))){
+  if(state.kind==='propose'&&pick&&'id' in pick&&pick.id===state.menuId)return rule({kind:'other',text:raw})
+  return rule({kind:'pdf',menu:pick})}
  // 7) svuota: sottomenu («elimina i primi», «svuota i contorni del menu pranzo»), anche con l'elenco nuovo dopo; Menu intero
  const tc=stripMenuPrice(t,snap.menus)||t
+ // 7a) «togli tutto tranne X, Y», «svuota il menu tranne la carbonara», «togli tutti i primi tranne la carbonara» → clear con keep
+ {const m=tc.match(/^(.*?)\s*,?\s+(?:tranne|eccetto|salvo|a parte|meno che)\s+(.+)$/i)
+  if(m&&!/\?/.test(t)&&!NEG.test(plain(tc))){const before=m[1]!,keep=splitKnown(m[2]!,itemsFor(pick,snap).length?itemsFor(pick,snap):snap.items)
+   if(!keep.length||keep.some(badName)||INSERT_V.test(plain(m[2]!)))return null
+   const sc=sectionClearParse(before,{menus:snap.menus,sections:snap.sections})
+   if(sc&&!sc.insert.trim()){const secs=sectionsFor(pick,snap),names:string[]=[];for(const w of sc.words){const x=secs.find(y=>secMatch(y.name,w))?.name??cap(w);if(!names.includes(x))names.push(x)};return rule({kind:'clear',menu:pick,sections:names,keep})}
+   const pb=plain(stripMenus(before,snap.menus))
+   if(clearIntent(before,[...new Set(snap.sections.map(x=>x.name))])||/^(?:togli|leva|svuota|elimina|cancella|rimuovi)(?:\s+(?:tutto|tutti i piatti|il menu|tutto il menu))?$/.test(pb))return rule({kind:'clear',menu:pick,sections:'all',keep})
+   return null}}
+ // 7b) «togli tutto e metti solo A, B» (SPEC §7.5): sostituzione di tutto il Menu; sottomenu dalla portata se non detti, gli altri vuoti
+ {const s0=stripMenus(tc,snap.menus),m=s0.match(/^(?:togli|leva|svuota|elimina|cancella)\s+tutto(?:\s+(?:il\s+)?menu)?\s*(?:,\s*|\s+e\s+(?:poi\s+)?|\s+)(?:metti|mettici|inserisci|aggiungi)\s+(?:solo\s+|soltanto\s+)?(.+)$/i)
+  if(m){const l=readList('inserisci '+m[1]!,snap,pick,{loose:true});if(!l)return null
+   const secs=sectionsFor(pick,snap),lists:ListPart[]=[]
+   const add=(section:string,x:ListPart,names:string[])=>{const ex=lists.find(y=>y.section===section);if(ex)ex.names.push(...names);else lists.push({...x,section,names:[...names]})}
+   for(const x of l.lists){if(x.section){add(x.section,x,x.names);continue}
+    if(x.doubts?.length)return null
+    for(const n of x.names){const c=dishCourse(n),sec=c?secs.find(y=>secMatch(y.name,plain(c))):undefined;add(sec?.name??c??'',{section:'',names:[]},[n])}}
+   for(const y of secs)if(!lists.some(x=>plain(x.section)===plain(y.name)))lists.push({section:y.name,names:[]})
+   return rule({kind:'list',menu:pick,lists,replace:true,...(l.guessed?{guessed:true}:{})})}}
  {const sc=sectionClearParse(tc,{menus:snap.menus,sections:snap.sections})
   if(sc){const secs=sectionsFor(pick,snap),names:string[]=[]
    for(const w of sc.words){const s=secs.find(x=>secMatch(x.name,w));const n=s?.name??cap(w);if(!names.includes(n))names.push(n)}
@@ -277,9 +346,14 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  const s=stripMenus(t,snap.menus),ps=plain(s),items=itemsFor(pick,snap)
  const guard=!/\?/.test(t)&&!NEG.test(ps)&&!QUESTION.test(ps)
  // 8) sostituzione
- if(guard&&!/\btutt[ieoa]\b/.test(ps)&&!hasDigits(ps)){const sw=readSwap(s,items.length?items:snap.items);if(sw)return rule({kind:'swap',menu:pick,out:sw.out,in:sw.in})}
+ const sCourse=s.replace(/^(?:nei|negli|nelle|nel|nella|tra i|tra le|fra i|in)\s+(\S+)\s+(?=\S)/i,(all,w:string)=>COURSES.includes(plain(w))||snap.sections.some(x=>secMatch(x.name,plain(w)))?'':all)
+ if(guard&&!/\btutt[ieoa]\b/.test(ps)&&!hasDigits(ps)){const sw=readSwap(sCourse,items.length?items:snap.items);if(sw)return rule({kind:'swap',menu:pick,out:sw.out,in:sw.in})}
  // 9) esaurito / tornato
- if(guard){const a=readAvailability(s);if(a)return rule({kind:'availability',name:a.name,available:a.available})}
+ if(guard){const a=readAvailability(s);if(a)return rule({kind:'availability',name:a.name,available:a.available,...(pick?{menu:pick}:{})})}
+ // 9b) «rimetti X», «metti di nuovo X» (SPEC §7.2): solo col nome; «rimettila» da sola → Haiku
+ if(guard&&!hasDigits(ps)){const m=s.match(/^(?:rimetti|rimettimi|rimettici|rimettete|metti di nuovo|mettimi di nuovo|rimetti di nuovo|riaggiungi|riattiva|torna a mettere)\s+(.+)$/i)
+  if(m){const names=splitKnown(m[1]!.replace(/\s+(?:di nuovo|nel menu|in carta)$/i,''),items.length?items:snap.items);if(names.length&&!names.some(badName))return rule({kind:'restore',menu:pick,names})}
+  if(/^(?:rimett|rimettil|metti di nuovo)/.test(ps))return null}
  // 10) prezzo (alla carta)
  if(guard&&!INSERT_V.test(ps.replace(/^(?:metti|mettimi)\b/,''))){const pr=readPrice(s);if(pr)return rule({kind:'price',name:pr.name,price:pr.price,menu:pick})}
  // 11) togli X
@@ -287,6 +361,10 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
   const m=s.match(new RegExp('^'+OUT_V+'\\s+(.+)$','i'))
   if(m){const names=splitKnown(m[1]!,items.length?items:snap.items);if(names.length&&!names.some(badName))return rule({kind:'remove',menu:pick,names})}}
  // 12) elenchi
- {const loose=STRONG_INSERT.test(p)||/^(?:metti|mettici|mettimi)\b/.test(p)||state.kind==='names_ctx'||(state.kind==='propose'&&!!state.ctxSec&&INSERT_V.test(p))
-  const l=readList(t,snap,pick,{loose});if(l)return rule({kind:'list',menu:pick,lists:l.lists,replace:l.lists.some(x=>!x.section)?false:isReplace(t,snap,pick),...(l.guessed?{guessed:true}:{})})}
+ {const loose=STRONG_INSERT.test(p)||/^(?:metti|mettici|mettimi)\b/.test(p)||state.kind==='names_ctx'||(state.kind==='propose'&&!!state.ctxSec)
+  const ctxId=state.kind==='names_ctx'?state.secId:state.kind==='propose'?state.ctxSec:undefined,ctxSection=ctxId?snap.sections.find(x=>x.id===ctxId)?.name:undefined
+  const l=readList(t,snap,pick,{loose,...(ctxSection?{ctxSection}:{})});if(l)return rule({kind:'list',menu:pick,lists:l.lists,replace:l.lists.some(x=>!x.section)?false:isReplace(t,snap,pick),...(l.guessed?{guessed:true}:{})})}
+ // 13) SPEC §7.16: «i contorni sono quattro / buoni», «i secondi costano 15», «sono perfetti»: un giudizio, mai un elenco → other
+ {const secW=[...new Set([...COURSES,...snap.sections.map(x=>plain(x.name))])].map(esc).join('|')
+  if(new RegExp('^(?:(?:i|gli|le)\\s+)?(?:'+secW+')(?:\\s+\\w+){0,3}?\\s+(?:sono|costano|costa|vanno|stanno|erano)\\s+\\S').test(ps)||/^(?:sono|e|sembrano)\s+(?:perfett\w*|buon\w*|ok|giust\w*|bell\w*|tutti|quattro|tre|due|cinque|pochi|troppi)$/.test(ps))return rule({kind:'other',text:raw})}
  return null}

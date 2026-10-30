@@ -1,0 +1,2795 @@
+{
+ "cases": [
+  {
+   "id": "RL1-1",
+   "source": "bot-rl-1029 RL1 «tornato» tra omonimi: vale l’unico finito",
+   "start": "victoria",
+   "script": {
+    "nel menu cena il nodino alla griglia è finito": {
+     "kind": "availability",
+     "name": "nodino alla griglia",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    },
+    "il nodino è tornato": {
+     "kind": "availability",
+     "name": "nodino",
+     "available": true,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "nel menu cena il nodino alla griglia è finito",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Nodino alla griglia": false
+      }
+     }
+    },
+    {
+     "m": "il nodino è tornato",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Nodino alla griglia": true
+      }
+     }
+    }
+   ],
+   "uncertain": "SPEC §7.3 («nomi diversi → Quale…?») e §7.21 contro l’atteso v1 («torna l’unico finito»): con un solo piatto finito fra nomi simili, «X è tornato» va diretto su quello o chiede?"
+  },
+  {
+   "id": "RL1-3",
+   "source": "bot-rl-1029 RL1 nessuno finito → domanda",
+   "start": "victoria",
+   "script": {
+    "il nodino è tornato": {
+     "kind": "availability",
+     "name": "nodino",
+     "available": true,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "il nodino è tornato",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL2-1",
+   "source": "bot-rl-1029 RL2 Menu detto: solo i suoi piatti",
+   "start": "victoria",
+   "script": {
+    "le scaloppine del menu sera sono finite": {
+     "kind": "availability",
+     "name": "scaloppine",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku",
+     "menu": {
+      "alias": "sera"
+     }
+    }
+   },
+   "steps": [
+    {
+     "m": "le scaloppine del menu sera sono finite",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Scaloppine al vino bianco": false,
+       "Alla carta › Secondi di carne › Scaloppine al limone": true
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.3."
+  },
+  {
+   "id": "RL2-3",
+   "source": "bot-rl-1029 RL2 senza Menu detto: domanda",
+   "start": "victoria",
+   "script": {
+    "le scaloppine sono finite": {
+     "kind": "availability",
+     "name": "scaloppine",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "le scaloppine sono finite",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL2-4",
+   "source": "bot-rl-1029 RL2 finite poi tornate",
+   "start": "victoria",
+   "script": {
+    "le scaloppine del menu sera sono finite": {
+     "kind": "availability",
+     "name": "scaloppine",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku",
+     "menu": {
+      "alias": "sera"
+     }
+    },
+    "sono tornate le scaloppine": {
+     "kind": "availability",
+     "name": "scaloppine",
+     "available": true,
+     "confidence": 0.95,
+     "source": "haiku",
+     "menu": null
+    }
+   },
+   "steps": [
+    {
+     "m": "le scaloppine del menu sera sono finite"
+    },
+    {
+     "m": "sono tornate le scaloppine",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Scaloppine al vino bianco": true
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.3.",
+   "uncertain": "SPEC §7.3 («nomi diversi → Quale…?») e §7.21 contro l’atteso v1 («torna l’unico finito»): con un solo piatto finito fra nomi simili, «X è tornato» va diretto su quello o chiede?"
+  },
+  {
+   "id": "RL3-1",
+   "source": "bot-rl-1029 RL3 svuota, inserisci, annulla, annulla",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Elimina secondi menù sera",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "Inserisci tagliata, orata al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Tagliata",
+        "Orata al forno"
+       ]
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Impepata di cozze",
+        "Fritto di anelli con verdure",
+        "Scaloppine al vino bianco",
+        "Nodino alla griglia"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.6."
+  },
+  {
+   "id": "RL3-2",
+   "source": "bot-rl-1029 RL3 tre prezzi, tre annulla",
+   "start": "victoria",
+   "script": {
+    "tagliata rucola e grana a 21": {
+     "kind": "price",
+     "name": "tagliata rucola e grana",
+     "price": 21,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    },
+    "caprese a 11": {
+     "kind": "price",
+     "name": "caprese",
+     "price": 11,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    },
+    "bruschetta a 7": {
+     "kind": "price",
+     "name": "bruschetta",
+     "price": 7,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "tagliata rucola e grana a 21",
+     "expect": {
+      "prices": {
+       "Alla carta › Secondi di carne › Tagliata rucola e grana": 21
+      }
+     }
+    },
+    {
+     "m": "caprese a 11"
+    },
+    {
+     "m": "bruschetta a 7",
+     "expect": {
+      "prices": {
+       "Alla carta › Antipasti di terra › Bruschetta": 7
+      }
+     }
+    },
+    {
+     "m": "annulla"
+    },
+    {
+     "m": "annulla"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ],
+      "prices": {
+       "Alla carta › Secondi di carne › Tagliata rucola e grana": 20
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.6."
+  },
+  {
+   "id": "RL4-1",
+   "source": "bot-rl-1029 RL4 togli il whisky → rimetti il whisky",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimetti il whisky",
+     "expect": {
+      "has": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      },
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 5
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-2",
+   "source": "bot-rl-1029 RL4 togli il whisky → Metti whisky",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Metti whisky",
+     "expect": {
+      "has": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      },
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 5
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-3",
+   "source": "bot-rl-1029 RL4 togli il whisky → metti il whisky",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "metti il whisky",
+     "expect": {
+      "has": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      },
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 5
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-4",
+   "source": "bot-rl-1029 RL4 togli il whisky → rimettilo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimettilo",
+     "expect": {
+      "has": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      },
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 5
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-5",
+   "source": "bot-rl-1029 RL4 togli il whisky → ok rimetti whisky",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "ok rimetti whisky",
+     "expect": {
+      "has": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      },
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 5
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-6",
+   "source": "bot-rl-1029 RL4 «rimetti whisky a 6»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "rimetti whisky a 6",
+     "expect": {
+      "prices": {
+       "Drinks › Amari e distillati › Whisky": 6
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-7",
+   "source": "bot-rl-1029 RL4 «non rimettere il whisky»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "non rimettere il whisky",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL4-8",
+   "source": "bot-rl-1029 RL4 tartufo bianco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Togli tartufo bianco"
+    },
+    {
+     "m": "Metti tartufo bianco",
+     "expect": {
+      "has": {
+       "Alla carta › Dolci": [
+        "Tartufo bianco"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL4-9",
+   "source": "bot-rl-1029 RL4 eliminato due modifiche fa",
+   "start": "victoria",
+   "script": {
+    "caffè a 2": {
+     "kind": "price",
+     "name": "caffè",
+     "price": 2,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "caffè a 2"
+    },
+    {
+     "m": "metti whisky",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL11-1",
+   "source": "bot-rl-1029 RL11 rimetti: torna al suo posto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "rimetti il whisky",
+     "expect": {
+      "sections": {
+       "Drinks › Amari e distillati": [
+        "Amari",
+        "Grappe",
+        "Whisky",
+        "Limoncello/Mirto/Liquirizia"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL11-2",
+   "source": "bot-rl-1029 RL11 tartufo bianco secondo nei Dolci",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Togli tartufo bianco"
+    },
+    {
+     "m": "Metti tartufo bianco",
+     "expect": {
+      "sections": {
+       "Alla carta › Dolci": [
+        "Dolce della casa",
+        "Tartufo bianco",
+        "Tartufo al cioccolato",
+        "Torroncino",
+        "Meringa",
+        "Meringa con cioccolata calda",
+        "Sorbetto al limone/frutta",
+        "Sorbetto alla vodka",
+        "Torta della Nonna"
+       ]
+      },
+      "ordered": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL8-1",
+   "source": "bot-rl-1029 RL8 «aggiungi nelle classiche la boscaiola a 9»",
+   "start": "pizzeria",
+   "script": {
+    "aggiungi nelle classiche la boscaiola a 9": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "classiche",
+       "names": [
+        "boscaiola a 9"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "aggiungi nelle classiche la boscaiola a 9",
+     "expect": {
+      "sections": {
+       "MENÙ › Le Classiche": [
+        "MARGHERITA",
+        "DIAVOLA",
+        "Boscaiola"
+       ]
+      },
+      "prices": {
+       "MENÙ › Le Classiche › Boscaiola": 9
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.4."
+  },
+  {
+   "id": "RL8-2",
+   "source": "bot-rl-1029 RL8 «nella special»",
+   "start": "pizzeria",
+   "script": {
+    "aggiungi nella special la zucca piccante a 15": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "special",
+       "names": [
+        "zucca piccante a 15"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "aggiungi nella special la zucca piccante a 15",
+     "expect": {
+      "sections": {
+       "MENÙ › La Special": [
+        "ZUCCA MATTA",
+        "Zucca piccante"
+       ]
+      },
+      "prices": {
+       "MENÙ › La Special › Zucca piccante": 15
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.4."
+  },
+  {
+   "id": "RL8-3",
+   "source": "bot-rl-1029 RL8 sottomenu che non c’è",
+   "start": "pizzeria",
+   "script": {
+    "aggiungi nelle gourmet la boscaiola a 9": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "gourmet",
+       "names": [
+        "boscaiola"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "aggiungi nelle gourmet la boscaiola a 9",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL8-4",
+   "source": "bot-rl-1029 RL8 togli/rimetti la zucca matta",
+   "start": "pizzeria",
+   "steps": [
+    {
+     "m": "togli la zucca matta",
+     "expect": {
+      "sections": {
+       "MENÙ › La Special": []
+      }
+     }
+    },
+    {
+     "m": "rimetti la zucca matta",
+     "expect": {
+      "sections": {
+       "MENÙ › La Special": [
+        "ZUCCA MATTA"
+       ]
+      },
+      "prices": {
+       "MENÙ › La Special › ZUCCA MATTA": 17
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.2."
+  },
+  {
+   "id": "RL9-1",
+   "source": "bot-rl-1029 RL9 fuori menù: panino con porchetta e friarielli a 10",
+   "start": "street",
+   "script": {
+    "fuori menù: panino con porchetta e friarielli a 10": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "Fuori menù",
+       "names": [
+        "panino con porchetta e friarielli a 10"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "fuori menù: panino con porchetta e friarielli a 10",
+     "expect": {
+      "sections": {
+       "Menu › Fuori menù": [
+        "Panino con porchetta e friarielli"
+       ]
+      },
+      "prices": {
+       "Menu › Fuori menù › Panino con porchetta e friarielli": 10
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.4."
+  },
+  {
+   "id": "RL9-2",
+   "source": "bot-rl-1029 RL9 nel fuori menù aggiungi panino con porchetta e friarielli a 10",
+   "start": "street",
+   "script": {
+    "nel fuori menù aggiungi panino con porchetta e friarielli a 10": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "Fuori menù",
+       "names": [
+        "panino con porchetta e friarielli a 10"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "nel fuori menù aggiungi panino con porchetta e friarielli a 10",
+     "expect": {
+      "sections": {
+       "Menu › Fuori menù": [
+        "Panino con porchetta e friarielli"
+       ]
+      },
+      "prices": {
+       "Menu › Fuori menù › Panino con porchetta e friarielli": 10
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.4."
+  },
+  {
+   "id": "RL9-3",
+   "source": "bot-rl-1029 RL9 aggiungi nei fuori menu panino con porchetta e friarielli 10 euro",
+   "start": "street",
+   "script": {
+    "aggiungi nei fuori menu panino con porchetta e friarielli 10 euro": {
+     "kind": "list",
+     "menu": null,
+     "lists": [
+      {
+       "section": "Fuori menù",
+       "names": [
+        "panino con porchetta e friarielli 10 euro"
+       ]
+      }
+     ],
+     "replace": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "aggiungi nei fuori menu panino con porchetta e friarielli 10 euro",
+     "expect": {
+      "sections": {
+       "Menu › Fuori menù": [
+        "Panino con porchetta e friarielli"
+       ]
+      },
+      "prices": {
+       "Menu › Fuori menù › Panino con porchetta e friarielli": 10
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.4."
+  },
+  {
+   "id": "RL10-1",
+   "source": "bot-rl-1029 RL10 togli il whisky → «aggiungi il whisky torbato a 8»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "aggiungi il whisky torbato a 8",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-2",
+   "source": "bot-rl-1029 RL10 togli il whisky → «aggiungi il whisky irlandese negli amari e distillati»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "aggiungi il whisky irlandese negli amari e distillati",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-3",
+   "source": "bot-rl-1029 RL10 togli il whisky → «metti il whisky in evidenza»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "metti il whisky in evidenza",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-4",
+   "source": "bot-rl-1029 RL10 togli il whisky → «metti whisky torbato»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "metti whisky torbato",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-5",
+   "source": "bot-rl-1029 RL10 «finito» ripetuto: mai sull’omonimo",
+   "start": "victoria",
+   "script": {
+    "la tagliata rucola e grana è finita": {
+     "kind": "availability",
+     "name": "tagliata rucola e grana",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    },
+    "la tagliata è finita": {
+     "kind": "availability",
+     "name": "tagliata",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "la tagliata rucola e grana è finita"
+    },
+    {
+     "m": "la tagliata è finita",
+     "expect": {
+      "available": {
+       "Alla carta › Secondi di carne › Tagliata con funghi porcini e panna": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-6",
+   "source": "bot-rl-1029 RL10 «Tagliata: 22» non apre una creazione",
+   "start": "victoria",
+   "script": {
+    "Tagliata: 22": {
+     "kind": "price",
+     "name": "Tagliata",
+     "price": 22,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Tagliata: 22",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL10-7",
+   "source": "bot-rl-1029 RL10 dopo un annulla «metti X» non rimette",
+   "start": "victoria",
+   "script": {
+    "caffè a 2": {
+     "kind": "price",
+     "name": "caffè",
+     "price": 2,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli il whisky"
+    },
+    {
+     "m": "caffè a 2"
+    },
+    {
+     "m": "annulla"
+    },
+    {
+     "m": "metti whisky",
+     "expect": {
+      "hasNot": {
+       "Drinks › Amari e distillati": [
+        "Whisky"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL11-3",
+   "source": "bot-rl-1029 RL11 «menu sera» detto, modello tra scaloppine alla carta",
+   "start": "victoria",
+   "script": {
+    "le scaloppine del menu sera sono finite": {
+     "kind": "availability",
+     "name": "scaloppine",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku",
+     "menu": {
+      "alias": "sera"
+     }
+    }
+   },
+   "steps": [
+    {
+     "m": "le scaloppine del menu sera sono finite",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Scaloppine al vino bianco": false,
+       "Alla carta › Secondi di carne › Scaloppine al limone": true
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.3."
+  },
+  {
+   "id": "RL16-s1",
+   "source": "bot-rl-1029 RL16 togli tutto il menu pranzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli tutto il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena"
+      ],
+      "menuPresent": [
+       "Menu Giorno"
+      ],
+      "reply": [
+       "(?i)svuotat"
+      ],
+      "notReply": [
+       "\\?\\s*$"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL16-s2",
+   "source": "bot-rl-1029 RL16 leva tutto il menu del pranzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "leva tutto il menu del pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena"
+      ],
+      "menuPresent": [
+       "Menu Giorno"
+      ],
+      "reply": [
+       "(?i)svuotat"
+      ],
+      "notReply": [
+       "\\?\\s*$"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL16-s3",
+   "source": "bot-rl-1029 RL16 togli tutto il menù pranzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli tutto il menù pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena"
+      ],
+      "menuPresent": [
+       "Menu Giorno"
+      ],
+      "reply": [
+       "(?i)svuotat"
+      ],
+      "notReply": [
+       "\\?\\s*$"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RL16-q1",
+   "source": "bot-rl-1029 RL16 elimina tutto il menu pranzo → domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuotare\\*",
+       "\\*eliminarlo\\*",
+       "\\*Primi\\*, \\*Secondi\\* e \\*Contorni\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-q2",
+   "source": "bot-rl-1029 RL16 elimina il menu pranzo → domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuotare\\*",
+       "\\*eliminarlo\\*",
+       "\\*Primi\\*, \\*Secondi\\* e \\*Contorni\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-q3",
+   "source": "bot-rl-1029 RL16 cancella il menù del pranzo → domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cancella il menù del pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuotare\\*",
+       "\\*eliminarlo\\*",
+       "\\*Primi\\*, \\*Secondi\\* e \\*Contorni\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-q4",
+   "source": "bot-rl-1029 RL16 togli il menu pranzo → domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuotare\\*",
+       "\\*eliminarlo\\*",
+       "\\*Primi\\*, \\*Secondi\\* e \\*Contorni\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-a1",
+   "source": "bot-rl-1029 RL16 → «svuota» = svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-a2",
+   "source": "bot-rl-1029 RL16 → «svuotalo» = svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "svuotalo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-a3",
+   "source": "bot-rl-1029 RL16 → «sì svuota» = svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "sì svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-a4",
+   "source": "bot-rl-1029 RL16 → «solo i piatti» = svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "solo i piatti",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-a5",
+   "source": "bot-rl-1029 RL16 → «la prima» = svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "la prima",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-e1",
+   "source": "bot-rl-1029 RL16 → «elimina» = Menu eliminato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-e2",
+   "source": "bot-rl-1029 RL16 → «eliminalo» = Menu eliminato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "eliminalo",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-e3",
+   "source": "bot-rl-1029 RL16 → «elimina definitivamente» = Menu eliminato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "elimina definitivamente",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-e4",
+   "source": "bot-rl-1029 RL16 → «sì eliminalo» = Menu eliminato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "sì eliminalo",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-e5",
+   "source": "bot-rl-1029 RL16 → «definitivamente» = Menu eliminato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "definitivamente",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-y1",
+   "source": "bot-rl-1029 RL16 → «sì» da solo richiede",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuota\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-y2",
+   "source": "bot-rl-1029 RL16 → «ok» da solo richiede",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuota\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-y3",
+   "source": "bot-rl-1029 RL16 → «va bene» da solo richiede",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "va bene",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuota\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-y4",
+   "source": "bot-rl-1029 RL16 → «👍» da solo richiede",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "👍",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*svuota\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-n1",
+   "source": "bot-rl-1029 RL16 → «no» = niente; poi «sì» non elimina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "no"
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ],
+    "menuPresent": [
+     "Menu Giorno"
+    ]
+   },
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-n2",
+   "source": "bot-rl-1029 RL16 → «annulla» = niente; poi «sì» non elimina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "annulla"
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ],
+    "menuPresent": [
+     "Menu Giorno"
+    ]
+   },
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-n3",
+   "source": "bot-rl-1029 RL16 → «lascia stare» = niente; poi «sì» non elimina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "lascia stare"
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ],
+    "menuPresent": [
+     "Menu Giorno"
+    ]
+   },
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-n4",
+   "source": "bot-rl-1029 RL16 → «grazie» = niente; poi «sì» non elimina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "grazie"
+    },
+    {
+     "m": "sì"
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ],
+    "menuPresent": [
+     "Menu Giorno"
+    ]
+   },
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-x1",
+   "source": "bot-rl-1029 RL16 svuota → «i primi sono …»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "svuota"
+    },
+    {
+     "m": "i primi sono lasagna, gnocchi al ragù",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna",
+        "Gnocchi al ragù"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-x2",
+   "source": "bot-rl-1029 RL16 svuota → «annulla»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo"
+    },
+    {
+     "m": "svuota"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "RL16-x3",
+   "source": "bot-rl-1029 RL16 alla carta: «svuota» chiede ancora il sì",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu alla carta"
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)sì"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d01b",
+   "source": "owner-brain-svuota-1022 BATTERIA d01b",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Vuoi \\*svuotare\\* il \\*Menu Giorno\\* o \\*eliminarlo\\* definitivamente\\?"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d02",
+   "source": "owner-brain-svuota-1022 BATTERIA d02",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "untouched": [
+       "Menu Cena",
+       "Alla carta",
+       "Drinks"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d02b",
+   "source": "owner-brain-svuota-1022 BATTERIA d02b",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina tutto il menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d02c",
+   "source": "owner-brain-svuota-1022 BATTERIA d02c",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "reply": [
+       "scrivi \\*svuota\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d03",
+   "source": "owner-brain-svuota-1022 BATTERIA d03",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d04",
+   "source": "owner-brain-svuota-1022 BATTERIA d04",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d05",
+   "source": "owner-brain-svuota-1022 BATTERIA d05",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "eliminalo definitivamente",
+     "expect": {
+      "menuAbsent": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d06",
+   "source": "owner-brain-svuota-1022 BATTERIA d06",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "cancella il menù della cena",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d07",
+   "source": "owner-brain-svuota-1022 BATTERIA d07",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu di pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "same": true,
+      "reply": [
+       "scrivi \\*svuota\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d07b",
+   "source": "owner-brain-svuota-1022 BATTERIA d07b",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu di pranzo"
+    },
+    {
+     "m": "ok"
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "menuAbsent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d08",
+   "source": "owner-brain-svuota-1022 BATTERIA d08",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "menuAbsent": [
+       "Menu Cena"
+      ],
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d12b",
+   "source": "owner-brain-svuota-1022 BATTERIA d12b",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "allora elimina il menu del pranzo",
+     "voice": true,
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "svuotalo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-d13",
+   "source": "owner-brain-svuota-1022 BATTERIA d13",
+   "start": "vicx",
+   "steps": [
+    {
+     "m": "elimina il menu pranzo",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "👍",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.1."
+  },
+  {
+   "id": "SV-x01",
+   "source": "owner-brain-svuota-1022 BATTERIA x01",
+   "start": "vicx",
+   "script": {
+    "togli la lasagna": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lasagna"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli la lasagna",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "reply": [
+       "(?i)eliminat|Eliminati"
+      ],
+      "notReply": [
+       "(?i)nascost"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x02",
+   "source": "owner-brain-svuota-1022 BATTERIA x02",
+   "start": "vicx",
+   "script": {
+    "nascondi la lasagna": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lasagna"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "nascondi la lasagna",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "notReply": [
+       "(?i)nascost"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x03",
+   "source": "owner-brain-svuota-1022 BATTERIA x03",
+   "start": "vicx",
+   "script": {
+    "leva le polpette al sugo": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "polpette al sugo"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "leva le polpette al sugo",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Polpette al sugo"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x04",
+   "source": "owner-brain-svuota-1022 BATTERIA x04",
+   "start": "vicx",
+   "script": {
+    "togli la lasagna": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lasagna"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli la lasagna"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "untouched": [
+       "*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x05",
+   "source": "owner-brain-svuota-1022 BATTERIA x05",
+   "start": "vicx",
+   "script": {
+    "la lasagna è finita": {
+     "kind": "availability",
+     "name": "lasagna",
+     "available": false,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "la lasagna è finita",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      },
+      "available": {
+       "Menu Giorno › Primi › Lasagna": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x06",
+   "source": "owner-brain-svuota-1022 BATTERIA x06",
+   "start": "vicx",
+   "script": {
+    "elimina la lasagna": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lasagna"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "elimina la lasagna",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.13.",
+   "changedFromV1": "§7.13: v1 chiedeva conferma per «elimina X»; v2 = «togli X», diretto con «annulla»"
+  },
+  {
+   "id": "SV-x07",
+   "source": "owner-brain-svuota-1022 BATTERIA x07",
+   "start": "vicx",
+   "script": {
+    "elimina la lasagna": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lasagna"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "elimina la lasagna"
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Deciso in SPEC §7.13."
+  },
+  {
+   "id": "SV-x08",
+   "source": "owner-brain-svuota-1022 BATTERIA x08",
+   "start": "vicx",
+   "script": {
+    "togli gli spinaci al burro": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "spinaci al burro"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli gli spinaci al burro",
+     "expect": {
+      "hasNot": {
+       "Menu Giorno › Contorni": [
+        "Spinaci al burro"
+       ]
+      },
+      "has": {
+       "Menu Giorno › Primi": [
+        "Lasagna"
+       ],
+       "Menu Giorno › Contorni": [
+        "Patate al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "SV-x09",
+   "source": "owner-brain-svuota-1022 BATTERIA x09",
+   "start": "vicx",
+   "script": {
+    "togli la tagliata di manzo con rucola e grana e le orata al forno": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "tagliata di manzo con rucola e grana",
+      "orata al forno"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "togli la tagliata di manzo con rucola e grana e le orata al forno",
+     "expect": {
+      "hasNot": {
+       "Menu Cena › Secondi": [
+        "Tagliata di manzo con rucola e grana",
+        "Orata al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-19a",
+   "source": "revisione 30/10 §7.19 «MENU GIORNO» da solo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "MENU GIORNO",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-19b",
+   "source": "revisione 30/10 §7.19 «menu» da solo dopo una modifica del Giorno",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi al ragù"
+    },
+    {
+     "m": "menu",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-19c",
+   "source": "revisione 30/10 §7.19 «menu» da solo senza contesto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menu",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu ti mando in pdf"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-19d",
+   "source": "revisione 30/10 §7.19 nome del Menu con proposta aperta su quel Menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate, piselli in umido"
+    },
+    {
+     "m": "Menù giorno",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "REV-19e",
+   "source": "revisione 30/10 §7.19 nome del Menu come risposta a «Quale menu?»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il pdf",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "(?i)quale menu"
+      ]
+     }
+    },
+    {
+     "m": "Menù cena",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-20a",
+   "source": "revisione 30/10 §7.20 «2» a un dubbio con 3 parti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate e carote, spinaci",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "REV-20b",
+   "source": "revisione 30/10 §7.20 «3» a un dubbio con 3 parti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono fagiolini e patate e carote, spinaci"
+    },
+    {
+     "m": "3",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini",
+      "Patate",
+      "Carote",
+      "Spinaci"
+     ]
+    }
+   },
+   "note": "3 = numero delle parti: risposta valida (separati); se resta un altro dubbio o serve il sì, il caso fallisce qui e va rivisto"
+  },
+  {
+   "id": "REV-21a",
+   "source": "revisione 30/10 §7.21 «finito» con omonimi in più Menu",
+   "start": "victoria",
+   "script": {
+    "l'insalata mista è finita": {
+     "kind": "availability",
+     "name": "insalata mista",
+     "available": false,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "l'insalata mista è finita",
+     "expect": {
+      "same": true,
+      "available": {
+       "Menu Giorno › Contorni › Insalata mista": true,
+       "Menu Cena › Contorni › Insalata mista": true,
+       "Alla carta › Contorni › Insalata mista": true
+      },
+      "reply": [
+       "\\?",
+       "Menu Giorno",
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-21b",
+   "source": "revisione 30/10 §7.21 «tutti» come risposta",
+   "start": "victoria",
+   "script": {
+    "l'insalata mista è finita": {
+     "kind": "availability",
+     "name": "insalata mista",
+     "available": false,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "l'insalata mista è finita"
+    },
+    {
+     "m": "tutti",
+     "expect": {
+      "available": {
+       "Menu Giorno › Contorni › Insalata mista": false,
+       "Menu Cena › Contorni › Insalata mista": false,
+       "Alla carta › Contorni › Insalata mista": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "REV-21c",
+   "source": "revisione 30/10 §7.21 omonimi «tornato»",
+   "start": "victoria",
+   "script": {
+    "nel menu cena l'insalata mista è finita": {
+     "kind": "availability",
+     "name": "insalata mista",
+     "available": false,
+     "menu": {
+      "alias": "cena"
+     },
+     "confidence": 0.95,
+     "source": "haiku"
+    },
+    "l'insalata mista è tornata": {
+     "kind": "availability",
+     "name": "insalata mista",
+     "available": true,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "nel menu cena l'insalata mista è finita",
+     "expect": {
+      "available": {
+       "Menu Cena › Contorni › Insalata mista": false,
+       "Menu Giorno › Contorni › Insalata mista": true
+      }
+     }
+    },
+    {
+     "m": "l'insalata mista è tornata",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "note": "rimane il dubbio «quale?» anche se una sola è finita? §7.21 dice domanda con omonimi in più Menu; se il motore sceglie l’unica finita (v1 RL1) questo caso va rivisto"
+  },
+  {
+   "id": "REV-22a",
+   "source": "revisione 30/10 §7.22 ask_price sopravvive a un comando nuovo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci aggiungi tiramisù",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)prezzo"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "pdf": true,
+      "reply": [
+       "(?i)prezzo",
+       "(?i)tiramis"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)prezzo"
+      ]
+     }
+    },
+    {
+     "m": "6"
+    }
+   ],
+   "final": {
+    "has": {
+     "Alla carta › Dolci": [
+      "Tiramisù"
+     ]
+    },
+    "prices": {
+     "Alla carta › Dolci › Tiramisù": 6
+    }
+   }
+  },
+  {
+   "id": "REV-22b",
+   "source": "revisione 30/10 §7.22 ask_section sopravvive a un comando nuovo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu drinks aggiungi spritz a 6",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù cena",
+     "expect": {
+      "pdf": true,
+      "reply": [
+       "(?i)sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "bevande"
+    }
+   ],
+   "final": {
+    "has": {
+     "Drinks › Bevande": [
+      "Spritz"
+     ]
+    },
+    "prices": {
+     "Drinks › Bevande › Spritz": 6
+    }
+   }
+  },
+  {
+   "id": "REV-18a",
+   "source": "revisione 30/10 §7.18 Menu di contesto dai turni del titolare, mai dai testi del bot",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi al ragù"
+    },
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Svuota i contorni",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "REV-18b",
+   "source": "revisione 30/10 §7.18 «mandami il pdf» dopo «Ciao»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno, gnocchi al ragù"
+    },
+    {
+     "m": "Ciao",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "mandami il pdf",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "\\*Menu Cena\\*"
+      ],
+      "pdf": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
