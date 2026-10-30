@@ -126,3 +126,12 @@ describe('R4) sessione: frasi che non sono elenchi non toccano il menu',()=>{
  const S=['cambiamo il menu cena di stasera','contorni piselli in umido, carote al burro','il resto resta uguale']
  for(const t of ['i contorni sono buoni?','nei contorni le carote sono finite','i secondi costano 15','i primi sono perfetti','nei primi nascondi gli gnocchi sorrentina'])
   it('«'+t+'» → nessun piatto eliminato o inventato',async()=>{const r=await play([...S,t]);for(const sec of ['Primi','Secondi','Contorni'])for(const x of CENA(r.menus[3],sec))expect(CENA(last(r),sec)).toContain(x);noDish(last(r),/^(?:Buoni|Costano|Perfetti|Carote sono finite)$/)})})
+describe('R5) «senza X» / «X no» detti con una portata: si chiede, niente scritto',()=>{
+ const S=['cambiamo il menu cena di stasera','contorni piselli in umido, carote al burro','il resto resta uguale']
+ it('«nei contorni del menu cena senza le patate al forno» → domanda, Contorni intatti',async()=>{const r=await play(['nei contorni del menu cena senza le patate al forno']);expect(r.replies[0]).toMatch(/Vuoi togliere \*Patate al forno\*/);same(r,0,1)})
+ for(const t of ['nei contorni senza le carote','nei contorni le carote no'])
+  it('sessione applicata: «'+t+'» → domanda, nessun piatto nuovo',async()=>{const r=await play([...S,t]);expect(r.replies[3]).toMatch(/Vuoi togliere \*Carote\*/);same(r,3,4)})
+ it('«pasta senza glutine» dentro un elenco resta un piatto',async()=>{const r=await play(['nel menu cena i primi sono pasta senza glutine, gnocchi sorrentina']);expect([...CENA(last(r),'Primi')].sort()).toEqual(['Gnocchi sorrentina','Pasta senza glutine'])})})
+describe('R6) «insieme» da solo dopo una coppia divisa da una regola imparata',()=>{
+ it('riunisce quella coppia',async()=>{const r=await play(['Svuota menù pranzo','I contorni sono fagiolini e patate, piselli in umido','2','svuota i contorni del menu pranzo','I contorni sono fagiolini e patate, piselli in umido','insieme'])
+  expect(r.replies[4]).not.toMatch(ASK);expect(G(r.menus[5],'Contorni')).toContain('Patate');expect([...G(last(r),'Contorni')].sort()).toEqual(['Fagiolini e patate','Piselli in umido'])})})

@@ -45,3 +45,17 @@ Due revisioni indipendenti: 7 difetti (5 gravi) nel primo giro, 1 regressione gr
 - Tempi nella chat vera 10–16 s per risposta (dal vivo sul QA 1–9 s).
 - Sul QA restano le regole imparate durante il banco (fagiolini e patate = 1; zucchine e carote, spinaci e bietole = 2).
 - Strumenti: `qa-link-1024.mjs` e `qa-api.mjs` fondono ora i cookie (lo switch del locale perdeva la sessione); copie `.bak-1030`.
+
+## Sera — v205: qualsiasi dubbio si chiede (Manuel: «qualsiasi dubbio può avere il bot, deve chiedere al ristoratore»)
+Commit `aef5ec8e`, online **v205** (sorgente riscaricato = candidato, sha `a1151fdf…`). Chiusi i percorsi che indovinavano ancora:
+- Sostituzione del giorno «stasera a cena contorni X e Y, …»: pezzo dubbio/confine indovinato → proposta di sostituzione con la domanda; la risposta scrive.
+- Sessione «cambiamo il menu cena di stasera»: pezzi dubbi interi in `SessState.doubts`, chiesti prima di scrivere; risposta imparata; le parti
+  si scrivono col nome esatto (`sectionReplace(…, exact)`, mai «Patate» → «Patate al forno»).
+- Proposta in attesa + messaggio per un altro Menu o con prezzi: letto come nuovo + avviso «NON l’ho inserito» (prima perso).
+- «separati»/«insieme» da soli dopo una scrittura: divide l'unico piatto nuovo con la «e», altrimenti «Quale piatto divido?».
+- Sostituzione «togli X metti Y» con X trovato solo come refuso → «Intendi *X*?» (scelte conservate fra più domande); «<portata> invece …» = elenco.
+- Sessione applicata: «contorni A, B» (elenco pulito) sostituisce; frasi non-elenco («sono buoni?», «costano 15», «sono finite», «nascondi …») non toccano più il sottomenu.
+Verifiche: `tests/bot-dubbio-1030b.test.ts` 41 verdi; suite 4360 test, 279 rossi = base; due revisioni indipendenti (8 difetti + 2 preesistenti gravi, corretti);
+dal vivo QA (modello vero) `scenari-r9.mjs` 19/19 passi, 6/6 finali.
+Restano: refuso di una lettera in un nome intero passa senza domanda (`sameName`); sessione NON applicata con frasi come «nei contorni senza le carote» → piatti strani
+(prima era uguale); liste senza virgole 6–8% proposte imperfette (sempre confermate); tempi di risposta.

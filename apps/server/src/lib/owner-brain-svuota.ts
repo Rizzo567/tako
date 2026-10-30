@@ -16,7 +16,7 @@ import {foodish} from './food-words.js'
 import {sameSection} from './twilio-menu-structure.js'
 import {namedMenus,dishCourse,singlePrice} from './owner-brain-sera.js'
 import {isAffirmative} from './owner-brain-r.js'
-import {splitPieces,doubtReadings,doubtQuestion,isContorniSection,isContornoWord,isStandaloneWord,doubtAnswer,parseCorrection,correctionPlan,correctionReply,ruleFromAnswer,type Lexicon,type SplitRule} from './dish-split.js'
+import {splitPieces,doubtReadings,doubtQuestion,isContorniSection,isContornoWord,isStandaloneWord,doubtAnswer,parseCorrection,correctionPlan,correctionReply,ruleFromAnswer,lexKey,type Lexicon,type SplitRule} from './dish-split.js'
 
 export type RuleMenu={id:string,name:string,pricing?:'carta'|'fisso',active?:boolean,formulas?:{name:string,price:number}[]}
 export type Doubt={text:string,one:string,parts:string[],/** 29/10: posizione nell'elenco detto (prima del nome n° at) */at?:number}
@@ -551,6 +551,13 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
    if(bare==='split'&&auto){const corr={kind:'split' as const,phrase:joined[0]!.toLowerCase(),n:null},said=menusIn(text,o.menus),pref=said.length===1?said[0]!.name:contextMenu(o.history,o.menus)?.name??null
     const plan=correctionPlan(corr,o.refs,o.sections,o.menus,pref,o.lexicon??null),learn=plan.rule?[plan.rule]:[],reply=correctionReply(corr,plan,o.menus.length)
     if(plan.actions.length)return{kind:'fix',actions:plan.actions,reply,learn}}
+   // 30/10 sera (banco QA r8: coppia divisa da una regola imparata, poi «insieme» da solo): la coppia di piatti nuovi vicini che il locale
+   // aveva insegnato a dividere è quella da riunire; più coppie o nessuna → si chiede
+   if(bare==='one'){const rules=(o.lexicon?.rules??[]).filter(r=>r.kind==='split'&&r.parts.length===2),pairs:string[]=[]
+    for(let i=0;i+1<fresh.length;i++){const a=lexKey(fresh[i]!),b=lexKey(fresh[i+1]!);if(rules.some(r=>r.parts[0]===a&&r.parts[1]===b))pairs.push(fresh[i]!.toLowerCase()+' e '+fresh[i+1]!.toLowerCase())}
+    if(pairs.length===1){const corr={kind:'join' as const,phrase:pairs[0]!,n:1},said=menusIn(text,o.menus),pref=said.length===1?said[0]!.name:contextMenu(o.history,o.menus)?.name??null
+     const plan=correctionPlan(corr,o.refs,o.sections,o.menus,pref,o.lexicon??null),learn=plan.rule?[plan.rule]:[],reply=correctionReply(corr,plan,o.menus.length)
+     if(plan.actions.length)return{kind:'fix',actions:plan.actions,reply,learn}}}
    const ex=bare==='split'?(joined[0]??'fagiolini e patate'):'fagiolini e patate'
    return{kind:'info',text:bare==='split'?(joined.length?'Quale piatto divido? '+andList(joined.map(n=>'*'+n+'*'))+'. Scrivimi per esempio «'+ex.toLowerCase()+' sono due piatti».':'Quale piatto devo dividere? Scrivimi il nome intero, per esempio «'+ex.toLowerCase()+' sono due piatti».'):'Quali piatti devo unire? Scrivimi il nome intero, per esempio «'+ex+' è un piatto solo».'}}}}
  // 23/10: correzione della divisione («coppa è un piatto a parte», «funghi misti e peperoni sono due contorni», «pasta e fagioli è un
@@ -559,6 +566,12 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
   if(corr&&!/\?\s*$/.test(text)&&!COURSES.includes(pc)&&!allSecNames.some(x=>sameSection(x,pc))&&!o.menus.some(m=>plain(m.name)===pc)){const said=menusIn(text,o.menus),pref=said.length===1?said[0]!.name:contextMenu(o.history,o.menus)?.name??null
    const plan=correctionPlan(corr,o.refs,o.sections,o.menus,pref,o.lexicon??null),learn=plan.rule?[plan.rule]:[],reply=correctionReply(corr,plan,o.menus.length)
    return plan.actions.length?{kind:'fix',actions:plan.actions,reply,learn}:{kind:'info',text:reply,learn}}}
+ // 30/10 sera (revisione: «nei contorni del menu cena senza le patate al forno» → Contorni = solo «Patate al forno»; «nei contorni senza le
+ // carote» → piatto «Senza le carote»; «le carote no» → piatto «Carote»): un «senza X» / «X no» detto con una portata e senza verbo non è un
+ // elenco: si chiede, niente scritto
+ if(!CLEAR_V.test(p)&&!INSERT_V.test(p)&&!/,/.test(text)){const CW='(?:primi|secondi|contorni|dolci|antipasti|primo|secondo|contorno|dolce|antipasto)',LEAD='^(?:(?:e|ma|allora|poi|oggi|stasera)\\s+)*(?:(?:nei|negli|nelle|i|gli|le)\\s+)?'+CW+'(?:\\s+(?:del|nel|di)\\s+(?:menu\\s+)?\\w+)?\\s+'
+  const m=p.match(new RegExp(LEAD+'senza\\s+(?:(?:il|lo|la|l|i|gli|le)\\s+)?(.+)$'))??p.match(new RegExp(LEAD+'(?:(?:il|lo|la|l|i|gli|le)\\s+)?(.+?)\\s+no$'))
+  if(m){const said=m[1]!.replace(/\b(?:del|nel|nei|dal|dai)\s+menu\s+\w+$/,'').trim();if(said&&said.split(' ').length<=6)return{kind:'info',text:'Non ho cambiato niente. Vuoi togliere *'+capW(said)+'*? Scrivimi «togli '+said+'» e lo tolgo.'}}}
  if(NEG.test(p)||/\?\s*$/.test(text)||/\b(?:annull\w*|com e(?:ra)?|come prima|come era|indietro|ripristin\w*)\b/.test(p))return null
  // 28/10 sera (audit: «domani inserisci la tagliata…» scritto subito): la programmazione non c'è, si dice prima di scrivere
  if(/^(?:(?:da|per|a partire da)\s+)?(?:domani|dopodomani|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica)\b|\b(?:per|da|a partire da)\s+(?:domani|dopodomani|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|la settimana prossima)\b/.test(p)&&(INSERT_V.test(p)||CLEAR_V.test(p)))return{kind:'info',text:'Le modifiche che mi scrivi vanno online subito: non posso programmarle per un altro giorno. Non ho cambiato nulla. Quando vuoi farla, riscrivimela senza il giorno.'}
