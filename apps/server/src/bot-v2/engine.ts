@@ -506,7 +506,11 @@ function cmdRestore(names0:string[],pick:MenuPick,snap:Snapshot,keep:Keep):Cmd{
  const back=[...b.actions.filter(a=>a.kind==='create').map(a=>(a as any).name as string),...h.filter(r=>r.menu===menu.name).map(r=>r.name)]
  return back.length?{...w,reply:w.reply.replace(/ \(nuovo\)$/gm,' (rimesso)').replace(R.UNDO_TAIL,R.restoredLine(back)+'\n\n'+R.UNDO_TAIL)}:w}
 /** «cambiamo il menu cena di stasera» e simili (`other` che nomina un Menu): guida fissa (§7.7), nessuna azione. */
-function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP):Cmd{const p=plain(text)
+const WAIT=/^(?:(?:ok|okay|va bene|si|allora)\s+)?(?:un attimo|un momento|attimo|momento|aspetta|aspettami|arrivo|ora te li (?:mando|scrivo)|adesso te li (?:mando|scrivo)|te li (?:mando|scrivo)(?: dopo| tra poco)?|dopo|ci penso|fammi pensare|tra poco|fra poco)(?:\s+(?:e|che)\s+.*)?$/
+function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP,keep:Keep=null):Cmd{const p=plain(text)
+ // attesa/cortesia: niente «Non ho capito», lo stato resta com'è
+ if(WAIT.test(p)){const nc=keep?.kind==='names_ctx'?keep:null,m=nc&&menuById(snap,nc.menuId)
+  return res(nc&&m?R.waitingFor(secName(snap,nc.secId),m.name):R.WAITING)}
  {const ms=menusIn(text,snap.menus);if(ms.length===1&&/\b(?:cambi\w*|modific\w*|aggiorn\w*|rifacciamo|rifare|facciamo|sistem\w*|prepar\w*)\b/.test(p))return res(R.sessionGuide(ms[0]!.name),IDLE,{ctxMenuId:ms[0]!.id})}
  if(/\bgrazie\b|^(?:ok|okay|perfetto|ottimo|va bene|bene|benissimo|gentilissim\w*|bravo|brava)\b/.test(p))return res(R.THANKS)
  if(/^(?:ciao|buongiorno|buon giorno|buonasera|buona sera|salve|ehi|hey|eccomi)\b/.test(p))return res(R.greeting(ctxName(snap)))
@@ -526,7 +530,7 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'correction':return cmdCorrection(intent,snap,keep)
   case 'restore':return cmdRestore(intent.names,intent.menu,snap,keep)
   case 'split':case 'join':return cmdSplitJoin(intent.kind,snap,keep)
-  case 'other':return cmdOther(intent.text,snap)
+  case 'other':return cmdOther(intent.text,snap,keep)
   default:return res(R.notUnderstood(ctxName(snap)))}}
 /** Dopo un comando: la proposta in sospeso resta (la parte sui sottomenu appena scritti/svuotati decade) e si ripete in coda;
  * `names_ctx` resta finché non si scrive. */

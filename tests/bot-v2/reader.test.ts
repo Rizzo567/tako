@@ -448,3 +448,16 @@ describe('chiacchiere senza niente in sospeso → other dalle regole',()=>{
   expectRead('Tutti',{kind:'all'},{kind:'ask_menu',text:'{}',options:[GIORNO,CENA]})
   expectRead('No',{kind:'no'});expectRead('Sì',{kind:'yes'})})
 })
+
+describe('rifiniture «alla Luisa»',()=>{
+ it('parole in testa scartate prima delle regole',()=>{
+  expectRead('anzi togli la tagliata',{kind:'remove',menu:null,names:['tagliata']})
+  expectRead('scusa, nei primi metti carbonara, lasagne',{kind:'list',menu:null,lists:[{section:'Primi',names:['carbonara','lasagne']}],replace:false})
+  expectRead('ah aspetta mandami il menu cena',{kind:'pdf',menu:{id:CENA}})
+  expectRead('no',{kind:'no'});expectRead('anzi no',{kind:'no'});expectRead('no annulla',{kind:'undo'})
+  const sec=S.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Primi')!.id,st:State={kind:'propose',menuId:CENA,lists:[{secId:sec,names:['Pasta al pesto']}],clearIds:[],doubts:[]}
+  expectRead('no sono 3: pasta al pesto, rigatoni, sugo',{kind:'list',menu:{id:CENA},lists:[{section:'Primi',names:['pasta al pesto','rigatoni','sugo']}],replace:true},st)})
+ it('attese senza niente in sospeso o con names_ctx → other',()=>{
+  const ctx:State={kind:'names_ctx',menuId:CENA,secId:'s'}
+  for(const t of ['un attimo','un momento','aspetta','arrivo','ora te li mando','adesso te li scrivo','dopo','ci penso']){expect(read(t),t).toMatchObject({kind:'other',text:t,confidence:1,source:'rules'});expect(read(t,ctx),t).toMatchObject({kind:'other',text:t})}})
+})

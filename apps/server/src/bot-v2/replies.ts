@@ -138,3 +138,5 @@ export const confirmAvailability=(names:string[],available:boolean)=>(available?
 export const confirmGeneric=(preview:string)=>'Ho capito così:\n\n'+preview+'\n\n'+CONFIRM_TAIL
 export const restoredLine=(names:string[])=>(names.length===1?'Rimesso: ':'Rimessi: ')+names.map(star).join(', ')+'.'
 export const NUMBER_NO_DOUBT='Non ho capito il numero: rispondi *sì* per scriverli, *no* per lasciare stare, oppure riscrivimi i piatti.'
+export const WAITING='Va bene, aspetto. Quando vuoi scrivimi i piatti.'
+export const waitingFor=(sec:string,menu:string)=>'Va bene, aspetto i piatti dei '+star(sec)+' del '+menuLabel(menu)+'.'

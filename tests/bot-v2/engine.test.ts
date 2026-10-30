@@ -291,4 +291,10 @@ describe('bot v2 motore',()=>{
   const j=c.say('insieme',{kind:'join'});expect(j.actions).toEqual([]);expect(j.state).toEqual(st);expect(j.reply).toMatch(/^Quali piatti unisco\?/)
   const p=c.say('separati',{kind:'split'});expect(p.actions).toEqual([]);expect(p.state).toEqual(st);expect(p.reply).toMatch(/^Quale piatto divido\?/)
   const y=c.say('sì',{kind:'yes'});expect(y.actions.length).toBe(2)})
+
+ it('attesa/cortesia: «un attimo», «ora te li mando» → aspetto, lo stato resta',()=>{
+  for(const t of ['un attimo','aspetta','ora te li mando','ok dopo','ci penso','tra poco']){const r=step({kind:'idle'},I({kind:'other',text:t}),victoria());expect(r.reply).toBe('Va bene, aspetto. Quando vuoi scrivimi i piatti.');expect(r.actions).toEqual([])}
+  const c=conv();c.say('svuota i contorni del pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:['contorni']})
+  const r=c.say('un momento',{kind:'other',text:'un momento'});expect(r.reply).toBe('Va bene, aspetto i piatti dei *Contorni* del *Menu Giorno*.');expect(r.state.kind).toBe('names_ctx')
+  expect(step({kind:'idle'},I({kind:'other',text:'boh'}),victoria()).reply).toMatch(/^Non ho capito/)})
 })

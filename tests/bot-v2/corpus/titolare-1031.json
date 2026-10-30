@@ -1,0 +1,462 @@
+{
+ "cases": [
+  {
+   "id": "LU31-1",
+   "source": "alla titolare 31/10 dal vivo L1 mattina tipica con le virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono lasagna al forno, risotto zucca e salsiccia, pennette al pomodoro fresco",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna al forno",
+        "Risotto zucca e salsiccia",
+        "Pennette al pomodoro fresco"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono arrosto di vitello, pesce spada alla griglia, polpette al sugo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Arrosto di vitello",
+        "Pesce spada alla griglia",
+        "Polpette al sugo"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono patate arrosto, insalata mista, verdure grigliate",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Patate arrosto",
+        "Insalata mista",
+        "Verdure grigliate"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Mandami pdf menù giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "LU31-2",
+   "source": "alla titolare 31/10 dal vivo L2 senza virgole + ripensamento",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono spaghetti alle vongole gnocchi al ragù tagliatelle ai funghi",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Spaghetti alle vongole",
+        "Gnocchi al ragù",
+        "Tagliatelle ai funghi"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I secondi sono frittura di calamari, tagliata di manzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Frittura di calamari",
+        "Tagliata di manzo"
+       ]
+      }
+     }
+    },
+    {
+     "m": "anzi togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Frittura di calamari"
+       ]
+      },
+      "reply": [
+       "annulla"
+      ]
+     }
+    },
+    {
+     "m": "Mandami menù cena da stampare",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    }
+   ],
+   "note": "dal vivo v217 «anzi togli la tagliata» chiedeva «Tolgo …?»: il lettore ora scarta «anzi» e toglie subito (§7.11, §7.13)"
+  },
+  {
+   "id": "LU31-3",
+   "source": "alla titolare 31/10 dal vivo L3 dubbio con PDF in mezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I contorni sono spinaci e patate, carote al vapore",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Spinaci e patate\\*"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Spinaci",
+        "Patate",
+        "Carote al vapore"
+       ]
+      }
+     }
+    },
+    {
+     "m": "Menù giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "note": "senza lessico imparato «spinaci e patate» è un dubbio (dal vivo sul QA era già noto e si scriveva subito)"
+  },
+  {
+   "id": "LU31-4",
+   "source": "alla titolare 31/10 dal vivo L4 refusi e maiuscole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menu pranzzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I Primi Sono Carbonara, Amatriciana, Gricia",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Carbonara",
+        "Amatriciana",
+        "Gricia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i secondi sono Pollo arrosto, Cotoletta alla milanese",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Pollo arrosto",
+        "Cotoletta alla milanese"
+       ]
+      }
+     }
+    },
+    {
+     "m": "mandami menu pranzo in pdf",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU31-5",
+   "source": "alla titolare 31/10 dal vivo L5 cambi dopo aver scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I secondi sono orata al forno, salsiccia e friarielli, cotoletta",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ],
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Orata al forno",
+        "Salsiccia e friarielli",
+        "Cotoletta"
+       ]
+      }
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "la cotoletta è finita",
+     "expect": {
+      "available": {
+       "Menu Cena › Secondi › Cotoletta": false
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Menu Cena › Secondi › Cotoletta": true
+      }
+     }
+    },
+    {
+     "m": "togli la cotoletta",
+     "expect": {
+      "hasNot": {
+       "Menu Cena › Secondi": [
+        "Cotoletta"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimettila",
+     "expect": {
+      "sections": {
+       "Menu Cena › Secondi": [
+        "Orata al forno",
+        "Salsiccia e friarielli",
+        "Cotoletta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "LU31-6",
+   "source": "alla titolare 31/10 dal vivo L6 chiede il menu in modi diversi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Mandami menù sera",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Menù cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Cena\\*|Menu \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "Tutti",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "LU31-7",
+   "source": "alla titolare 31/10 dal vivo L7 chiacchiere in mezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota i contorni del menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "Ok",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "un attimo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)aspetto"
+      ]
+     }
+    },
+    {
+     "m": "I contorni sono zucchine trifolate, patate al forno",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Zucchine trifolate",
+        "Patate al forno"
+       ]
+      }
+     }
+    },
+    {
+     "m": "grazie",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Me",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  }
+ ]
+}
