@@ -50,9 +50,10 @@ import {verifyApplied} from '../lib/owner-brain-plan.js'
 import {yesToAsk,visibleOnly,allChosen,newCommandOverAsk,nextAskSource,askOrigin,ASK_MAX_ROUNDS,namedMenus,dishCourse,suitableSection,groupCommand as seraGroup,groupPercent,priceSheet,uniformTarget,uniformTargetReply,UNDO_HINT,parseStructRename,renameAskText,clearCommand,specificQuestion,sectionGroupWord,pureDrop,fullyNamed,onlyPrice,singlePrice,answerSectionName,parseSession,sessionName,sectionReplace,dishInSection,sessionStart,sessionRest,sessionExit,sessionDone,keptSections,newCommandInSession,sessionMissing,sessionOpening,sessionAsk,SESSION_MAX_ROUNDS,type SessState} from '../lib/owner-brain-sera.js'
 import {publicNames,unknownSectionPhrase,namedSections,sectionListText} from '../lib/owner-brain-sections.js'
 import {enqueueTurn,waitTurn,releaseTurn,turnsBusy} from '../lib/whatsapp-turn-queue.js'
-import {menusIn,menusAll,contextMenu,ruleTurn,ruleReply,dailyReplaceParse,deleteMenuQuestion,insertForQuestion,shorthand,type RuleWait,type RuleReport,type RuleAsk} from '../lib/owner-brain-svuota.js'
+import {menusIn,menusAll,contextMenu,ruleTurn,ruleReply,dailyReplaceParse,deleteMenuQuestion,insertForQuestion,shorthand,doubtLine,type RuleWait,type RuleReport,type RuleAsk} from '../lib/owner-brain-svuota.js'
 import {loadLexicon,saveSplitRules} from '../lib/dish-lexicon.js'
-import type {Lexicon,SplitRule} from '../lib/dish-split.js'
+import {foodish} from '../lib/food-words.js'
+import {doubtAnswer,ruleFromAnswer,type Lexicon,type SplitRule} from '../lib/dish-split.js'
 /** 24/10: un piatto di un Menu a prezzo fisso non ha prezzo suo: il testo lo dice con le opzioni e un esempio. */
 const fixedDishPriceText=(r:{name:string,menu:string},menus:{name:string,pricing:string,formulas:{name:string,price:number}[]}[])=>{const m=menus.find(x=>x.name===r.menu),eur=(n:number)=>n.toFixed(2).replace('.',',')+' €',lab=/^men[uù]\b/i.test(r.menu.trim())?'*'+r.menu.trim()+'*':'Menu *'+r.menu.trim()+'*',f=m?.formulas??[]
  const meal=/pranz|giorno|mezzogiorno/i.test(r.menu)?' del pranzo':/cen|sera/i.test(r.menu)?' della cena':''
@@ -646,17 +647,33 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
   // 22/10 (v138 dal vivo): passo DETERMINISTICO della sessione. Le liste per sottomenu, le correzioni e le aggiunte le legge il server;
   // i piatti già detti restano (mai rifatti dal modello), il nuovo nei menu fissi nasce a 0 € senza domande, alla carta vuole il prezzo.
   const sessStep=(st:SessState,msg:string):{kind:'apply',actions:MenuAction[]}|{kind:'ask',q:string}|{kind:'info',q:string}|{kind:'out'}|null=>{
-   const mSecs=sections.filter(x=>x.menu===st.menuName),ps=parseSession(msg,mSecs,refs.map(r=>r.name)),vocab=refs.map(r=>r.name),fixedM=base.menus.find(m=>m.id===st.menuId)?.pricing==='fisso'
+   const mSecs=sections.filter(x=>x.menu===st.menuName),vocab=refs.map(r=>r.name),fixedM=base.menus.find(m=>m.id===st.menuId)?.pricing==='fisso'
+   // 30/10 (decisione Manuel «qualsiasi dubbio si chiede»): risposta a «Un dubbio: *X* è un piatto solo o sono due piatti?» della sessione
+   let dAns=false,dSec:string|null=null
+   if(st.doubts?.length){const d=st.doubts[0]!,pm=plain(msg).replace(/^(?:(?:i|gli|le) )?(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi]|dolc[ei]|antipast[oi]) (?:sono|e) /,'').replace(new RegExp('^'+plain(d.one).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (?:sono |e |vanno |va )?'),'')
+    const nm=pm.match(/^(?:sono\s+)?(\d|uno|due|tre|quattro)(?:\s+(?:piatti|contorni|primi|secondi|dolci|antipasti))?(?:\s+(?:separat\w*|divers\w*|distint\w*|divis\w*))?(?:\s+grazie)?$/),nN=nm?(({uno:1,due:2,tre:3,quattro:4} as Record<string,number>)[nm[1]!]??Number(nm[1])):0,ans=nm?(nN===1?'one':nN===d.parts.length?'split':null):doubtAnswer(pm)
+    if(ans){const cur=st.done[d.secId]??[];dSec=d.secId;if(ans==='split')st.exact=[...new Set([...(st.exact??[]),...d.parts])];st.done[d.secId]=ans==='one'?cur:cur.flatMap(n=>plain(n)===plain(d.one)?d.parts.filter(x=>!cur.some(y=>plain(y)===plain(x))):[n]);st.doubts=st.doubts.slice(1);sessLearn.push(ruleFromAnswer(d.one,d.parts,ans));dAns=true
+     if(st.doubts.length)return{kind:'ask',q:'Ok.\n\n'+doubtLine(st.doubts[0]!)}}
+    else if(nm)return{kind:'ask',q:'Non ho ancora scritto niente.\n\n'+doubtLine(d)}}
+   const ps0=dAns?parseSession('',mSecs,vocab,lexicon):parseSession(msg,mSecs,vocab,lexicon)
+   // 30/10 sera (revisione 2: «i contorni sono buoni?» → Contorni = «Buoni»; «nei contorni le carote sono finite», «i secondi costano 15»,
+   // «nei primi nascondi …» sostituivano il sottomenu): un elenco vale solo se ogni nome è un piatto, mai in una domanda o con uno stato
+   const notList=/\?/.test(msg)||/\b(?:finit|esaurit|terminat|tornat|nascond|mostr|cost|prezz)\w*/.test(plain(msg))
+   const ps={...ps0,lists:notList?[]:ps0.lists.filter(l=>l.names.every(n=>n.split(' ').length<=8&&(foodish(n,vocab)||refs.some(r=>plain(r.name)===plain(n)))))}
    const missing0=sessionMissing(st,sections),tranne=/\b(?:tranne|eccetto|a parte|salvo)\b/.test(plain(msg))?keptSections(msg,mSecs,missing0):[]
-   const yesK=!!askP&&yesToAsk(msg,{question:askP.question,actions:[],draft:null}),priceOnly=onlyPrice(msg)
+   const yesK=!!askP&&!st.doubts?.length&&yesToAsk(msg,{question:askP.question,actions:[],draft:null}),priceOnly=st.doubts?.length?null:onlyPrice(msg)
    // «cotoletta 14»: il prezzo di un piatto nuovo alla carta che la sessione aveva chiesto.
-   const unpriced=fixedM?[]:Object.entries(st.done).flatMap(([id,ns])=>sectionReplace(id,ns,refs,false,st.prices??{}).noPrice),sp=singlePrice(msg),named=sp!==null?unpriced.filter(n=>fullyNamed(n,msg)):[]
+   const unpriced=fixedM?[]:Object.entries(st.done).flatMap(([id,ns])=>sectionReplace(id,ns,refs,false,st.prices??{},st.exact).noPrice),sp=singlePrice(msg),named=sp!==null?unpriced.filter(n=>fullyNamed(n,msg)):[]
    if(named.length===1){st.prices={...(st.prices??{}),[named[0]!]:sp!}}
-   if(!ps.lists.length&&!ps.removes.length&&!ps.adds.length&&!ps.keep.length&&!ps.done&&!yesK&&!tranne.length&&priceOnly===null&&!named.length)return null
+   if(!dAns&&!ps.lists.length&&!ps.removes.length&&!ps.adds.length&&!ps.keep.length&&!ps.done&&!yesK&&!tranne.length&&priceOnly===null&&!named.length)return st.doubts?.length?{kind:'ask',q:'Non ho ancora scritto niente: prima dimmi questo.\n\n'+doubtLine(st.doubts[0]!)}:null
    st.prices={...(st.prices??{})};if(named.length&&!ps.lists.length&&!ps.removes.length&&!ps.adds.length){/* solo il prezzo */}
    const unknown:string[]=[],touched=new Set<string>()
+   if(dSec)touched.add(dSec) // 30/10 (revisione): la risposta al dubbio tocca il suo sottomenu (anche a sessione già applicata)
    const inSec=(id:string)=>refs.filter(r=>r.sectionId===id)
-   for(const l of ps.lists){if(!l.secId){unknown.push(l.key);continue}const names:string[]=[];for(const n of l.names){const r=sessionName(n,inSec(l.secId),vocab);if(r.price)st.prices[r.name]=r.price;if(!names.includes(r.name))names.push(r.name)}st.done[l.secId]=names;st.kept=st.kept.filter(k=>k!==l.secId);touched.add(l.secId)}
+   for(const l of ps.lists){if(!l.secId){unknown.push(l.key);continue}const names:string[]=[];for(const n of l.names){const r=sessionName(n,inSec(l.secId),vocab);if(r.price)st.prices[r.name]=r.price;if(!names.includes(r.name))names.push(r.name)}st.done[l.secId]=names;st.kept=st.kept.filter(k=>k!==l.secId);touched.add(l.secId)
+    // 30/10: un elenco nuovo per il sottomenu sostituisce i suoi dubbi; i pezzi dubbi del nuovo elenco si chiedono
+    const sid=l.secId;st.doubts=(st.doubts??[]).filter(d=>d.secId!==sid)
+    for(const d of l.doubts??[]){const one=sessionName(d.one,inSec(sid),vocab).name;if(names.includes(one))st.doubts.push({secId:sid,one,parts:d.parts.map(x=>{const r=sessionName(x,inSec(sid),vocab).name;return plain(r)===plain(x)?r:x.charAt(0).toLocaleUpperCase('it')+x.slice(1)})})}}
    for(const k of ps.keep){const sc=mSecs.find(x=>sameSection(x.name,k)||plain(x.name)===k);if(!sc){unknown.push(k);continue}if(!st.done[sc.id]&&!st.kept.includes(sc.id))st.kept.push(sc.id)}
    for(const id of tranne)if(!st.kept.includes(id)&&!st.done[id])st.kept.push(id)
    let lastSec:string|null=null
@@ -667,23 +684,28 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
     const sc=byKey??byDish??(lastSec?mSecs.find(z=>z.id===lastSec):undefined)??byCourse??(mSecs.length===1?mSecs[0]:undefined);if(!sc){unknown.push(a.name);continue}
     const r=sessionName(a.name,inSec(sc.id),vocab);if(r.price)st.prices[r.name]=r.price;const base0=st.done[sc.id]??inSec(sc.id).filter(z=>!z.hidden).map(z=>z.name);st.done[sc.id]=[...base0.filter(n=>n!==r.name),r.name];st.kept=st.kept.filter(z=>z!==sc.id);touched.add(sc.id)}
    // Solo un prezzo («12») con un solo piatto nuovo alla carta senza prezzo: è il suo.
-   if(priceOnly!==null&&!fixedM){const pend0=Object.entries(st.done).flatMap(([id,ns])=>sectionReplace(id,ns,refs,false,st.prices).noPrice);if(pend0.length===1)st.prices[pend0[0]!]=priceOnly}
+   if(priceOnly!==null&&!fixedM){const pend0=Object.entries(st.done).flatMap(([id,ns])=>sectionReplace(id,ns,refs,false,st.prices,st.exact).noPrice);if(pend0.length===1)st.prices[pend0[0]!]=priceOnly}
    // «togli la pasta al sugo» con un piatto che nel Menu della sessione non c'è: è un comando a sé (la sessione si chiude).
    if(!touched.size&&(ps.removes.length||ps.adds.length)&&!ps.lists.length&&!ps.keep.length&&!ps.done&&!yesK)return{kind:'out'}
    if(ps.done||yesK)for(const x of sessionMissing(st,sections))st.kept.push(x.id)
    const unk=[...new Set(unknown.filter(u=>!mSecs.some(z=>sameSection(z.name,u))))]
    sessNote=unk.length?'Nel '+mLab(st.menuName)+' non c\u2019è '+unk.map(u=>'*'+safe(u.charAt(0).toUpperCase()+u.slice(1))+'*').join(' né ')+': ci sono '+mSecs.map(z=>'*'+safe(z.name)+'*').join(', ')+'.':''
+   // 30/10: niente si scrive finché un pezzo dubbio non ha la sua risposta
+   if(st.doubts?.length)return{kind:'ask',q:[sessNote,(dAns?'Ok.\n\n':'')+doubtLine(st.doubts[0]!)].filter(Boolean).join(' ')}
    const ready=st.applied?[...touched]:sessionMissing(st,sections).length?[]:Object.keys(st.done)
    if(!ready.length&&(st.applied||!sessionMissing(st,sections).length))return{kind:'info',q:sessNote||(st.applied?'Ok, i piatti di oggi restano come li hai messi.':'Ok, il '+mLab(st.menuName)+' resta com\u2019era.')}
    if(!ready.length)return{kind:'ask',q:[sessNote,sessionAsk(st,sections)].filter(Boolean).join(' ')}
-   const parts=ready.map(id=>sectionReplace(id,st.done[id]!,refs,!!fixedM,st.prices)),noP=parts.flatMap(x=>x.noPrice)
+   const parts=ready.map(id=>sectionReplace(id,st.done[id]!,refs,!!fixedM,st.prices,st.exact)),noP=parts.flatMap(x=>x.noPrice)
    if(noP.length)return{kind:'ask',q:[sessNote,'Per i piatti nuovi mi serve il prezzo: '+noP.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+noP[0]!.toLowerCase()+' 12».'].filter(Boolean).join(' ')}
    return{kind:'apply',actions:parts.flatMap(x=>x.actions)}}
-  const runStep=async(st:SessState,msg:string)=>{const r=sessStep(st,msg);if(!r)return false
+  const sessLearn:SplitRule[]=[]
+  const runStep=async(st:SessState,msg:string)=>{if(!lexicon&&(st.doubts?.length||/\b(?:e|ed)\b/.test(plain(msg))))lexicon=await loadLexicon(db as any,ctx.tenant,refs.map(r=>r.name))
+   const r=sessStep(st,msg);if(sessLearn.length){try{await saveSplitRules(db as any,ctx.tenant,sessLearn.splice(0),'clarify')}catch{/* la risposta vale comunque per questa sessione */}}
+   if(!r)return false
    if(r.kind==='info'){preReply=r.q;closePend=true;return true}
    if(r.kind==='out'){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null;return true}
-   if(r.kind==='ask'){let q=r.q;if(askP&&plain(q)===plain(askP.question??''))q='Mi mancano ancora: '+sessionMissing(st,sections).map(x=>'*'+safe(x.name)+'*').join(', ')+'. Scrivimi i piatti oppure «restano uguali».';preReply=q;await saveSess(st,q);closePend=false}
-   else{sessAfter={...st,applied:true,rounds:0};if(r.actions.length)pre={actions:r.actions,why:'sessione'};else{preReply=[sessNote,'Ok, i piatti di oggi del '+mLab(st.menuName)+' sono già così.'].filter(Boolean).join(' ');await saveSess(sessAfter,'');closePend=false}}
+   if(r.kind==='ask'){let q=r.q;if(askP&&plain(q)===plain(askP.question??'')&&st.doubts?.length)q='Non ho ancora scritto niente: prima dimmi questo.\n\n'+doubtLine(st.doubts[0]!);else if(askP&&plain(q)===plain(askP.question??''))q='Mi mancano ancora: '+sessionMissing(st,sections).map(x=>'*'+safe(x.name)+'*').join(', ')+'. Scrivimi i piatti oppure «restano uguali».';preReply=q;await saveSess(st,q);closePend=false}
+   else{sessAfter={...st,applied:true,rounds:0,exact:[]};if(r.actions.length)pre={actions:r.actions,why:'sessione'};else{preReply=[sessNote,'Ok, i piatti di oggi del '+mLab(st.menuName)+' sono già così.'].filter(Boolean).join(' ');await saveSess(sessAfter,'');closePend=false}}
    return true}
   // Regola d'uso 22/10 (decisione Manuel, Victoria Bar): «svuota/togli tutto il menu X» = nasconde i piatti, tiene sottomenu e prezzi fissi;
   // «nei primi inserisci A, B» = visibili/creati nel sottomenu del Menu di cui si parla, gli altri non si toccano. Letta dal SERVER prima del
@@ -714,13 +736,18 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
    else if(/^(?:no|non|annulla|lascia stare|lascia perdere|niente|anzi no|anzi|no grazie|no no|ho sbagliato|scusa|aspetta)\b/.test(pt)){preReply='Ok, non elimino niente: resta tutto com\u2019è.';closePend=true;ruleDone=true}
    else{closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}}
   if(!ruleDone&&!delM&&pend?.kind==='batch'&&pend.why!=='delete'&&isAffirmative(text)){pre={actions:[],why:'conferma'};ruleDone=true}
-  if(!ruleDone&&(!sess||sess.applied)){const ruleWait=((askP as any)?.rule??null) as RuleWait|null
+  // 30/10 sera (revisione): a sessione appena applicata «contorni X, Y» (senza verbo) è la correzione della sessione: si sostituisce
+  // quel sottomenu (con le domande sui dubbi), non si aggiunge a ipotesi
+  // 30/10 sera (revisione 2): solo un elenco pulito di piatti — niente comandi, aggiunte («anche»), domande, prezzi, stati («finite»)
+  const sessFix=!!sess?.applied&&!ruleDone&&!/[?\d]/.test(text)&&!/\b(?:inserisc\w*|aggiung\w*|mett\w*|togli\w*|lev\w*|elimin\w*|svuot\w*|cancell\w*|annull\w*|sostitu\w*|cambi\w*|scambi\w*|rimpiazz\w*|posto|via|senza|nascond\w*|mostr\w*|spost\w*|rinomin\w*|anche|pure|oltre|tranne|finit\w*|esaurit\w*|terminat\w*|tornat\w*|cost\w*|prezz\w*|euro|buon\w*|perfett\w*|bene|ok|grazie|no|non|invece (?:del|della|dei|delle|degli|dello|di))\b/.test(plain(text))&&!menusIn(text,base.menus).some(m=>m.name!==sess.menuName)
+   &&(()=>{const ps=parseSession(text,sections.filter(x=>x.menu===sess.menuName),refs.map(r=>r.name)),vocab=refs.map(r=>r.name);return ps.lists.length>0&&!ps.removes.length&&!ps.adds.length&&ps.lists.every(l=>l.secId&&l.names.length&&l.names.every(n=>n.split(' ').length<=8&&(foodish(n,vocab)||refs.some(r=>plain(r.name)===plain(n)))))})()
+  if(!ruleDone&&!sessFix&&(!sess||sess.applied)){const ruleWait=((askP as any)?.rule??null) as RuleWait|null
    let hist:{role:string,text:string,at:number}[]=[];try{hist=await sqlBrainStore(db).readHistory(ctx.tenant,ctx.phone,Date.now())}catch{/* senza cronologia: solo il Menu detto */}
    const draftName=askP?.draft?.name&&!askP.draft.sectionId?String(askP.draft.name):null
    // 23/10: lessico del locale (nomi attuali + storico + regole imparate) solo se il messaggio può contenere una «e» da decidere o una
    // correzione; lettura con tetto di tempo (mai bloccante: in errore valgono i nomi attuali).
    if(ruleWait?.kind==='split'||/\b(?:e|ed|sono|separat\w*|divid\w*|unisc\w*|insieme|parte|solo|unico)\b/.test(plain(text)))lexicon=await loadLexicon(db as any,ctx.tenant,refs.map(r=>r.name))
-   const rr=ruleTurn({text:ruleText,menus:base.menus,sections,refs,history:hist,wait:ruleWait,draftName,lexicon})
+   const rr=ruleTurn({text:ruleText,menus:base.menus,sections,refs,history:hist,wait:ruleWait,draftName,lexicon});let drP:ReturnType<typeof dailyReplaceParse>=null
    // 29/10 (chat vera di Luisa 10:55: proposta dei Secondi in attesa del «sì», poi «elimina tutti i contorni» → Secondi mai inseriti e
    // nessun avviso): una proposta lasciata cadere da un comando nuovo si DICE, coi piatti, così il titolare sa che non è nel menu.
    if(ruleWait?.kind==='propose'&&!/^(?:(?:no|ah|allora|aspetta|scusa|ok|ops)\s+)*(?:no|annulla|lascia (?:stare|perdere)|lasciamo (?:stare|perdere)|niente|no grazie|ho sbagliato|non importa|fa niente)$/.test(plain(text))){
@@ -739,12 +766,15 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
     else{const q=rr.question,w=rr.wait;if(ruleLearn.length)await saveSplitRules(db as any,ctx.tenant,ruleLearn,'clarify');await db.transaction(async tx=>{await lock(tx,ctx.phone);await propose(tx,ctx,row.revision,{kind:'brain_ask',question:q,ids:[],actions:[],source:text.slice(0,600),origin:text.slice(0,600),rounds:1,rule:w} as any)});preReply=q;closePend=false}}
    // 28/10 sera (batteria): un «grazie/ok» dopo «elimina X» non fa perdere il sottomenu svuotato (l'attesa resta, scade da sola)
    else if(ruleWait?.kind==='names'&&(ruleWait as any).ctx&&/^(?:grazie(?: mille)?|ok(?:ay)?|perfetto|va bene|bene|ottimo|top|si|sì|👍)[!. ]*$/i.test(text.trim())){/* resta in attesa */}
+   // 30/10: messaggio nuovo mentre una proposta aspettava («nel menu cena i secondi sono …»): la sostituzione del giorno si legge comunque
+   else if(ruleWait?.kind==='propose'&&!rn&&(drP=dailyReplaceParse(shorthand(text),base.menus,sections,refs,lexicon))){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}
    else if(ruleWait){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null
     // batteria v183 (GRAVE, come QA v153): «no / scusa / lascia stare» alla domanda della regola chiude SOLO la domanda; senza
     // questo il modello, senza più nulla in sospeso, annullava la modifica di prima.
     if(/^(?:(?:no|ah|allora|aspetta|scusa|ok|ops)\s+)*(?:no|lascia (?:stare|perdere)|lasciamo (?:stare|perdere)|niente|no grazie|scusa|ho sbagliato|non importa|fa niente|nessuno)$/.test(plain(text)))preReply=dropText}
-   else if(!askP&&!rn){const dr=dailyReplaceParse(shorthand(text),base.menus,sections,refs,lexicon)
-    if(dr){const vocab=refs.map(r=>r.name),acts=dr.lists.flatMap(l=>{const inS=refs.filter(r=>r.sectionId===l.secId);return sectionReplace(l.secId,[...new Set(l.names.map(n=>sessionName(n,inS,vocab).name))],refs,true).actions});if(acts.length){pre={actions:acts,why:'sostituzione'};ruleDone=true}
+   if(!rr&&!ruleDone&&(drP||!askP&&!rn)){const dr=drP??dailyReplaceParse(shorthand(text),base.menus,sections,refs,lexicon)
+    if(dr?.ask){const q=dr.ask.question,w=dr.ask.wait;await db.transaction(async tx=>{await lock(tx,ctx.phone);await propose(tx,ctx,row.revision,{kind:'brain_ask',question:q,ids:[],actions:[],source:text.slice(0,600),origin:text.slice(0,600),rounds:1,rule:w} as any)});preReply=q;closePend=false;ruleDone=true}
+    else if(dr){const vocab=refs.map(r=>r.name),acts=dr.lists.flatMap(l=>{const inS=refs.filter(r=>r.sectionId===l.secId);return sectionReplace(l.secId,[...new Set(l.names.map(n=>sessionName(n,inS,vocab).name))],refs,true).actions});if(acts.length){pre={actions:acts,why:'sostituzione'};ruleDone=true}
      else{preReply='Il '+mLab(dr.menu.name)+' è già così: non ho cambiato nulla.';ruleDone=true}}}}
   if(ruleDone){/* regola svuota/inserisci o sostituzione letta dal server */}
   else if(sess){const mSecs=sections.filter(x=>x.menu===sess.menuName),s2:SessState={...sess,done:{...sess.done},kept:[...sess.kept],acts:[...(sess.acts??[])],rounds:(sess.rounds??0)+1}

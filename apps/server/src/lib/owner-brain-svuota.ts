@@ -446,8 +446,10 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
    // 30/10 (revisione 2): «i contorni sono separati», «fagiolini e patate insieme», «è un contorno solo» sono risposte al dubbio
    const KIND='(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi]|dolc[ei]|antipast[oi])'
    const pa=pp.replace(new RegExp('^(?:(?:i|gli|le) )?'+KIND+' (?:sono|e) '),'').replace(new RegExp('^'+plain(d.one).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (?:sono |e |vanno |va )?'),'')
-   {const mN=pa.match(/^(?:no\s+)?(?:sono\s+)?(\d|uno|due|tre|quattro)(?:\s+piatti)?$/);if(mN){const n=({uno:1,due:2,tre:3,quattro:4} as Record<string,number>)[mN[1]!]??Number(mN[1]);if(n!==1&&n!==d.parts.length)return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')}}
-   const ans=doubtAnswer(text)??doubtAnswer(pa)??(/^(?:separat\w*|divis\w*|a parte|sono separati|sono due piatti|due piatti diversi|due piatti|piatti separati)$/.test(pa)?'split':new RegExp('^(?:insieme|unit[io]|e un piatto solo|un piatto|piatto solo|uno|(?:e )?un(?: solo)? '+KIND+'(?: solo)?|(?:e )?un '+KIND+' unico)$').test(pa)?'one':null)
+   // 30/10 sera (revisione): «2 contorni», «sono 2 contorni separati», «uno grazie» rispondono al dubbio
+   const mN=pa.match(new RegExp('^(?:no\\s+)?(?:sono\\s+)?(\\d|uno|due|tre|quattro)(?:\\s+(?:piatti|'+KIND+'))?(?:\\s+(?:separat\\w*|divers\\w*|distint\\w*|divis\\w*))?(?:\\s+(?:grazie|per favore))?$')),nN=mN?(({uno:1,due:2,tre:3,quattro:4} as Record<string,number>)[mN[1]!]??Number(mN[1])):0
+   if(mN&&nN!==1&&nN!==d.parts.length)return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')
+   const ans=(mN?(nN===1?'one':'split'):null)??doubtAnswer(text)??doubtAnswer(pa)??(/^(?:separat\w*|divis\w*|a parte|sono separati|sono due piatti|due piatti diversi|due piatti|piatti separati)$/.test(pa)?'split':new RegExp('^(?:insieme|unit[io]|e un piatto solo|un piatto|piatto solo|uno|(?:e )?un(?: solo)? '+KIND+'(?: solo)?|(?:e )?un '+KIND+' unico)$').test(pa)?'one':null)
    if(ans){const lists=resolveDoubt(w.lists,d,ans),rest=w.doubts.slice(1),learn=[ruleFromAnswer(d.one,d.parts,ans)]
     if(rest.length)return{...reProposal(info,{...w,doubts:rest},lists,'Ok.'),learn} as RuleResult
     const r=applyProposal(info,w,lists,vocab);return{...r,learn} as RuleResult}
@@ -503,6 +505,10 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
      return reProposal(info,{...w,doubts},lists.filter(l=>l.names.length),repl.size?'Non ho ancora scritto niente. Ho aggiornato la proposta:':'Non ho ancora scritto niente. Ho unito tutto in una proposta:')}}}
   // 6) un altro comando: la proposta decade, il messaggio si legge come nuovo
   if(CLEAR_V.test(pp)||INSERT_V.test(pp)||sectionClearParse(text,o))return ruleTurn({...o,wait:null})
+  // 30/10 (decisione Manuel «qualsiasi dubbio si chiede»; prima «Non ho ancora scritto niente» e il messaggio si perdeva): un messaggio per
+  // un ALTRO Menu o con dei prezzi non risponde alla proposta: si legge come messaggio nuovo e il server dice quale proposta NON è scritta.
+  {const said=menusIn(text0,o.menus),short=!!w.doubts?.length&&pp.split(' ').length<=6&&(pp.match(/\d+/g)??[]).length===1
+   if((said.length&&!said.some(x=>x.id===m.id))||(hasDigits(pp)&&!/^\W*\d+\W*$/.test(text)&&!short))return ruleTurn({...o,wait:null})}
   // «nei secondi», «sono secondi»: la proposta va in quel sottomenu (si rimostra, niente scritto); più sottomenu detti = si rispiega
   if(one){const tk=tokens(text),sk=menuSpans(tk,o.menus),ms=mentions(tk,info.secs,sk).filter(x=>x.secId),ids=[...new Set(ms.map(x=>x.secId!))]
    const rest=tk.filter((x,i)=>!sk.has(i)&&!ms.some(m=>i>=m.i&&i<m.i+m.n)&&!PREP.has(x.w)&&!FILL.has(x.w)&&!/^(?:sono|e|in|nei|negli|nelle|mettili|mettile|spostali|vanno|va|no|non|ma|li|le|i|gli)$/.test(x.w))
@@ -529,6 +535,24 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
   if(r.kind==='apply')return{...r,ask:next,learn}
   if(r.kind==='info')return next?{kind:'ask',question:r.text+'\n\n'+next.question,wait:next.wait,learn}:{...r,learn}
   return r}
+ // 30/10 (banco QA: «separati» da solo dopo una scrittura diretta → il modello aggiungeva «Patate»): «separati», «sono due piatti»,
+ // «insieme», «è un piatto solo» senza dire QUALE piatto. Se l'ultima risposta (≤30 minuti) ha scritto un solo piatto nuovo con la «e»,
+ // è quello (si divide come la correzione detta per intero); altrimenti si chiede quale, mai il modello che indovina.
+ {const bare=doubtAnswer(text0),pt=plain(text0)
+  if(bare&&!/\d/.test(pt)&&!/^(?:uno|due|tre|quattro)$/.test(pt)){const now=Math.max(0,...o.history.map(t=>t.at)),lb=[...o.history].filter(t=>t.role==='bot'&&now-t.at<=30*60_000).sort((a,b)=>b.at-a.at)[0]?.text??''
+   const fresh=[...new Set(lb.split('\n').map(l=>l.match(/^\s*•\s*(.+?)\s+\(nuovo\)\s*$/)?.[1]?.trim()).filter((x):x is string=>!!x))]
+   const live=(n:string)=>/\s(?:e|ed)\s/i.test(n)&&o.refs.some(r=>!r.hidden&&sameName(r.name,n))
+   // 30/10 sera (revisione): le sostituzioni e la sessione non segnano «(nuovo)»: lì ogni piatto con la «e» mostrato è un candidato, e si
+   // chiede quale (mai dividerne uno vecchio a ipotesi)
+   const wrote=/\baggiornato\*/.test(lb),shown=wrote?[...new Set(lb.split('\n').map(l=>l.match(/^\s*•\s*(.+?)(?:\s+\(nuovo\))?\s*$/)?.[1]?.trim()).filter((x):x is string=>!!x&&live(x)))]:[]
+   const joined0=fresh.filter(live),joined=joined0.length?joined0:shown,auto=joined0.length===1
+   // solo dopo una scrittura (la risposta di prima ha piatti «(nuovo)» o è un «… aggiornato»): dopo una domanda del modello resta a lui
+   if(fresh.length||wrote){
+   if(bare==='split'&&auto){const corr={kind:'split' as const,phrase:joined[0]!.toLowerCase(),n:null},said=menusIn(text,o.menus),pref=said.length===1?said[0]!.name:contextMenu(o.history,o.menus)?.name??null
+    const plan=correctionPlan(corr,o.refs,o.sections,o.menus,pref,o.lexicon??null),learn=plan.rule?[plan.rule]:[],reply=correctionReply(corr,plan,o.menus.length)
+    if(plan.actions.length)return{kind:'fix',actions:plan.actions,reply,learn}}
+   const ex=bare==='split'?(joined[0]??'fagiolini e patate'):'fagiolini e patate'
+   return{kind:'info',text:bare==='split'?(joined.length?'Quale piatto divido? '+andList(joined.map(n=>'*'+n+'*'))+'. Scrivimi per esempio «'+ex.toLowerCase()+' sono due piatti».':'Quale piatto devo dividere? Scrivimi il nome intero, per esempio «'+ex.toLowerCase()+' sono due piatti».'):'Quali piatti devo unire? Scrivimi il nome intero, per esempio «'+ex+' è un piatto solo».'}}}}
  // 23/10: correzione della divisione («coppa è un piatto a parte», «funghi misti e peperoni sono due contorni», «pasta e fagioli è un
  // piatto solo»): divide/unisce il piatto nel menu (stessa sezione, subito dopo) e salva la regola nel lessico del locale.
  {const corr=parseCorrection(text),pc=corr?plain(corr.phrase):''
@@ -795,7 +819,7 @@ function proposeFrom(info:MenuInfo,parse:InsertParse,clearIds:string[],vocab:str
  out.push(parse.guessed?'Va bene? Rispondi *sì*, oppure riscrivimi i piatti separati da una virgola.':'Va bene? Rispondi *sì* oppure scrivimi cosa correggere.')
  return{kind:'ask',question:out.join('\n\n'),wait:{kind:'propose',menuId:info.menu.id,clearIds,lists}}}
 /** 30/10: la domanda esplicita su un pezzo dubbio. */
-const doubtLine=(d:PropDoubt)=>'Un dubbio: *'+d.one+'* è un piatto solo o sono '+(d.parts.length===2?'due':d.parts.length)+' piatti separati ('+d.parts.join(', ')+')?\nRispondi *1* se è un piatto solo, *'+d.parts.length+'* se sono separati.'
+export const doubtLine=(d:{one:string,parts:string[]})=>'Un dubbio: *'+d.one+'* è un piatto solo o sono '+(d.parts.length===2?'due':d.parts.length)+' piatti separati ('+d.parts.join(', ')+')?\nRispondi *1* se è un piatto solo, *'+d.parts.length+'* se sono separati.'
 /** 30/10: risolve il primo dubbio della proposta con la risposta («1/insieme» o «2/separati»). */
 function resolveDoubt(lists:{secId:string,names:string[]}[],d:PropDoubt,ans:'one'|'split'){return lists.map(l=>l.secId!==d.secId?l:{...l,names:l.names.flatMap(n=>plain(n)===plain(d.one)?(ans==='one'?[n]:d.parts):[n])})}
 /** 28/10 sera (audit): la stessa proposta mostrata di nuovo (dopo una risposta che non è sì/no), con una riga davanti. Nessuna scrittura. */
@@ -896,15 +920,22 @@ export function ruleReply(r:RuleReport,itemsBefore:MenuRef[],actions:MenuAction[
 // ---------- sostituzione giornaliera letta dal server (bug 16:37 Victoria «trovo più sottomenu Primi») ----------
 /** «stasera a cena metti primi: A e B, secondi C, contorni D» / «nel menu del giorno primi carbonara e pasta e fagioli»: Menu a prezzo
  * fisso DETTO nel messaggio + liste per sottomenu che sono tutte sottomenu di quel Menu, nessun altro comando. null = resta al modello. */
-export function dailyReplaceParse(text:string,menus:RuleMenu[],sections:SectionRef[],refs:MenuRef[],lexicon:Lexicon|null=null):{menu:RuleMenu,lists:{secId:string,names:string[]}[]}|null{
+export function dailyReplaceParse(text:string,menus:RuleMenu[],sections:SectionRef[],refs:MenuRef[],lexicon:Lexicon|null=null):{menu:RuleMenu,lists:{secId:string,names:string[]}[],ask?:Extract<RuleResult,{kind:'ask'}>}|null{
  const p=plain(text);if(STRONG_INSERT.test(p)||OTHER.test(p)||hasDigits(p)||NEG.test(p)||CLEAR_V.test(p)||/\?/.test(text)||QUESTION_W.test(p)||HEDGE.test(p))return null // 28/10 sera: «potrei mettere la tagliata nei secondi…» sostituiva i Secondi
  const ms=menusIn(text,menus);if(ms.length!==1||ms[0]!.pricing!=='fisso')return null
- const m=ms[0]!,secs=sections.filter(s=>s.menu===m.name),ip=parseInsert(text,secs,menus,refs.map(r=>r.name),{lexicon})
- if(!ip.lists.length||ip.loose.length||ip.lists.some(l=>!l.secId||!l.names.length))return null
+ const m=ms[0]!,secs=sections.filter(s=>s.menu===m.name),ip=parseInsert(text,secs,menus,refs.map(r=>r.name),{lexicon,ask:true})
+ if(!ip.lists.length||ip.loose.length||ip.lists.some(l=>!l.secId||!(l.names.length||l.doubts?.length)))return null
+ const said=(l:InsertParse['lists'][number])=>[...l.names,...(l.doubts??[]).map(d=>d.one)]
  // 24/10 (batteria: «cosa c è nei primi a pranzo» → Primi ELIMINATI e piatto «A»): una domanda o un pezzo che non è un piatto non è mai una sostituzione
- if(ip.lists.some(l=>l.names.some(n=>plain(n).length<3||NOT_DISH.test(plain(n)))))return null
+ if(ip.lists.some(l=>said(l).some(n=>plain(n).length<3||NOT_DISH.test(plain(n)))))return null
  // 28/10 sera: «i contorni del menu cena sono buoni» non è una sostituzione (nessun nome da cibo)
- {const vocab=refs.map(r=>r.name);if(ip.lists.some(l=>l.names.some(n=>!foodish(n,vocab)&&!refs.some(r=>sameName(r.name,n)))))return null}
+ const vocab=refs.map(r=>r.name);if(ip.lists.some(l=>said(l).some(n=>!foodish(n,vocab)&&!refs.some(r=>sameName(r.name,n)))))return null
+ // 30/10 (decisione Manuel «qualsiasi dubbio si chiede»): un pezzo dubbio («contorni fagiolini e patate») o un confine indovinato non si
+ // scrive: proposta della sostituzione (via i piatti di adesso dei sottomenu detti) con la domanda; la risposta scrive.
+ if(ip.guessed||ip.lists.some(l=>l.doubts?.length)){const info=infoOf(m,sections,refs),ids=new Set(ip.lists.map(l=>l.secId!))
+  const clearIds=info.items.filter(r=>ids.has(r.sectionId??'')&&!ip.lists.some(l=>l.secId===r.sectionId&&said(l).some(n=>sameName(r.name,n)))).map(r=>r.id)
+  const r=proposeFrom(info,{lists:ip.lists,loose:[],...(ip.guessed?{guessed:true}:{})},clearIds,vocab,lexicon)
+  if(r.kind==='ask')return{menu:m,lists:[],ask:r}}
  return{menu:m,lists:ip.lists.map(l=>({secId:l.secId!,names:l.names}))}}
 
 // ---------- sostituzione in una frase (24/10, chat Manuel 18:09 «menu mezzogirno togli lasagna metti rigatoni») ----------
@@ -925,7 +956,7 @@ const SW_SUB=/^(?:cambia\w*|cambi|sostituisc\w*|sostituire|scambia\w*|rimpiazz\w
 const SW_LEAD=new Set(['ok','allora','ehm','no','scusa','e','ed','poi','oggi','adesso','ora','quindi','dai','anche','senti','ciao','buongiorno','allora','per','favore','mi','raccomando','ah','ecco','vabbe','va','bene','si'])
 const SW_ART=new Set(['il','lo','la','l','i','gli','le','un','uno','una','dei','degli','delle','del','della','dello','dell','di','d'])
 const SW_STOP=/^(?:finit\w*|esaurit\w*|prezz(?:o|i|ario|ari)|euro|cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|nascond\w*|annull\w*|\d.*)$/
-export type SwapWait={kind:'swap',text:string,word:string,options:string[]}
+export type SwapWait={kind:'swap',text:string,word:string,options:string[],/** 30/10 sera: scelte già confermate (più domande di fila) */forced?:Record<string,string>}
 type SwapCl={out:Tok[],in:Tok[]}
 /** Clausole di sostituzione del testo (già senza parole del Menu). null = non è una sostituzione. */
 function swapClauses(t:Tok[]):SwapCl[]|null{
@@ -977,6 +1008,9 @@ export function swapTurn(o:RuleInput,forced:Record<string,string>={}):RuleResult
  if(/\banzi\b|\bvolevo dire\b/.test(p))return null
  if(!/\b(?:togli\w*|toglie\w*|lev[ai]\w*|via|elimin\w*|cancell\w*|rimuov\w*|butta\w*|posto|invece|cambi\w*|sostituisc\w*|scambia\w*|rimpiazz\w*|no)\b/.test(p))return null
  if(NEG.test(p)||/\?\s*$/.test(text)||/\btutt[ieoa]\b/.test(p))return null
+ // 30/10 sera (revisione: «i contorni invece fagiolini e patate, …» toglieva i Tagliolini e metteva «Patate» nei Primi): «<portata>
+ // invece …» è l'elenco nuovo di quella portata, non «invece di X»
+ if(new RegExp('(?:^|\\s)(?:'+COURSES.join('|')+')\\s+invece\\b').test(p))return null
  const said=menusIn(raw,o.menus),t0=tokens(text),skip=menuSpans(t0,o.menus),t=t0.filter((x,k)=>!skip.has(k)&&!['sera','pranzo','cena','mezzogiorno','stasera','giorno','x'].includes(x.w))
  const cls=swapClauses(t);if(!cls)return null
  // ambito: Menu detto → Menu della conversazione → Menu a prezzo fisso → tutti
@@ -1009,7 +1043,11 @@ export function swapTurn(o:RuleInput,forced:Record<string,string>={}):RuleResult
    if(hits.length>1){const vis=hits.filter(h=>!h.hidden);if(vis.length===1)hits=vis}
    if(hits.length>1){const fx=hits.filter(h=>o.menus.some(m=>m.name===h.menu&&m.pricing==='fisso'));if(fx.length===1)hits=fx}
    if(hits.length>1){const opts=hits.slice(0,4)
-    return{kind:'ask',question:'Quale *'+capW(x.said)+'* tolgo?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* ('+h.menu+(h.section?' › '+h.section:'')+')').join('\n')+'\n\nRispondi col numero.',wait:{kind:'swap',text:o.text.slice(0,600),word:plain(x.said),options:opts.map(h=>h.id)} as any}}
+    return{kind:'ask',question:'Quale *'+capW(x.said)+'* tolgo?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* ('+h.menu+(h.section?' › '+h.section:'')+')').join('\n')+'\n\nRispondi col numero.',wait:{kind:'swap',text:o.text.slice(0,600),word:plain(x.said),options:opts.map(h=>h.id),forced} as any}}
+   // 30/10 sera (decisione Manuel «qualsiasi dubbio si chiede»): un piatto da togliere trovato solo come refuso («fagiolini» →
+   // Tagliolini…) non si toglie a ipotesi: «Intendi *X*?», il «sì» esegue tutta la sostituzione
+   {const h=hits[0]!,sw=sig(x.said),sn=sig(h.name);if(!forced[plain(x.said)]&&!sameName(h.name,x.said)&&!sw.every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!))))
+    return{kind:'ask',question:'Intendi *'+h.name+'* ('+h.menu+(h.section?' › '+h.section:'')+')? Rispondi *sì* per toglierlo, oppure riscrivimi il nome del piatto. Non ho ancora cambiato niente.',wait:{kind:'swap',text:o.text.slice(0,600),word:plain(x.said),options:[h.id],forced} as any}}
    resolved.push(hits[0]!)}
   const nt=swNameToks(inT);if(!nt.length)return null
   // 28/10 (frasi nuove 012: «mettimi il pollo arrosto» → «Pollo»): fino a 3 parole senza «e»/virgole è UN piatto, anche se una parola è
@@ -1050,4 +1088,4 @@ export function swapAnswer(o:RuleInput,w:SwapWait):RuleResult|null{
  if(!pick){const ms=menusIn(fixMealWords(o.text),o.menus);const by=opts.filter(r=>ms.some(m=>m.name===r.menu));if(by.length===1)pick=by[0]}
  if(!pick&&opts.length===1&&isAffirmative(o.text))pick=opts[0]
  if(!pick)return null
- return swapTurn({...o,text:w.text,wait:null},{[w.word]:pick.id})}
+ return swapTurn({...o,text:w.text,wait:null},{...(w.forced??{}),[w.word]:pick.id})}

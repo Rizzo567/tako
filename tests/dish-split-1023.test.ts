@@ -105,10 +105,12 @@ describe('divisione con la «e» — funzioni pure',()=>{
   const w={menus:[{sections:[{id:'s',items:[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}]}]}]}
   applyActions(w,[{kind:'create',sectionId:'s',name:'B2',price:0,description:null,afterId:'b'} as any],{newId:()=>'n1'})
   expect(w.menus[0]!.sections[0]!.items.map(i=>i.name)).toEqual(['A','B','B2','C'])})
- it('sessione del menu del giorno: stessa divisione (senza domande)',()=>{
+ // 30/10 sera (decisione Manuel «qualsiasi dubbio si chiede»): anche nella sessione il pezzo dubbio resta intero e si chiede
+ it('sessione del menu del giorno: stessa divisione, il pezzo dubbio resta intero e va chiesto',()=>{
   const secs=[{id:'s',name:'Secondi',menu:'M'},{id:'c',name:'Contorni',menu:'M'}]
   const ps=parseSession('secondi nodino con burro e salvia e coppa, contorni insalata funghi misti e peperoni',secs,[])
-  expect(ps.lists.map(l=>[l.secId,l.names])).toEqual([['s',['nodino con burro e salvia','coppa']],['c',['insalata funghi misti','peperoni']]])})
+  expect(ps.lists.map(l=>[l.secId,l.names])).toEqual([['s',['nodino con burro e salvia','coppa']],['c',['insalata funghi misti e peperoni']]])
+  expect(ps.lists[1]!.doubts).toEqual([{one:'insalata funghi misti e peperoni',parts:['insalata funghi misti','peperoni']}])})
  it('quattro numeri per locale (patch online v169 portata nel sorgente)',()=>{
   expect(OWNER_PHONES_MAX).toBe(4);expect(copy.pairLimit).toContain('quattro numeri')})})
 

@@ -11,7 +11,7 @@ import {plain,g9Prices,g9WordNumber,relativeDelta,type MenuRef,type SectionRef,t
 import {sameSection,courseRank} from './twilio-menu-structure.js'
 import {isAffirmative,type BrainAsk} from './owner-brain-r.js'
 import {replaceCandidates} from './owner-brain-plan.js'
-import {splitPieces,LOCUTIONS} from './dish-split.js'
+import {splitPieces,LOCUTIONS,type Lexicon} from './dish-split.js'
 
 export type SeraMenu={id:string,name:string,pricing?:'carta'|'fisso',active?:boolean,secs?:{id:string,name:string,active:boolean,parent:string|null,items:number}[]}
 
@@ -210,7 +210,11 @@ export function answerSectionName(text:string):string|null{const m=text.replace(
 /** Stato nel pending (brain_ask.session): piatti detti per sottomenu (nomi e azioni della sostituzione), sottomenu che restano com'erano. */
 export type SessState={menuId:string,menuName:string,done:Record<string,string[]>,kept:string[],acts:MenuAction[],rounds?:number,
  /** 22/10: prezzi detti per i piatti nuovi alla carta, sessione già applicata (finestra per le correzioni). */
- prices?:Record<string,number>,applied?:boolean}
+ prices?:Record<string,number>,applied?:boolean,
+ /** 30/10 (decisione Manuel «qualsiasi dubbio si chiede»): pezzi dubbi detti nella sessione, ancora da chiedere («1 piatto o 2?»). */
+ doubts?:{secId:string,one:string,parts:string[]}[],
+ /** 30/10: nomi detti come risposta a un dubbio: si scrivono così, mai abbinati a un piatto simile */
+ exact?:string[]}
 export const SESSION_MAX_ROUNDS=10
 const START=/\b(?:modifich\w*|cambi\w*|aggiorn\w*|rifacciamo|rifare|rifai|facciamo|sistem\w*|impost\w*|prepar\w*|inserisc\w*|inseriamo|mettiamo|scriviamo|cambiamo|aggiorniamo)\b/
 const NOT_SESSION=/\b(?:nome|rinomin\w*|visibil\w*|mostra\w*|nascond\w*|elimin\w*|cancell\w*|aument\w*|abbass\w*|alz\w*|diminu\w*|prezz(?:o|i|ario|ari)|euro|formul\w*|fisso|carta|opzion\w*)\b|\d/
@@ -250,11 +254,12 @@ export function sessionAsk(s:SessState,secs:SectionRef[]):string{const miss=sess
 const COURSE_WORDS=['primi','primo','secondi','secondo','contorni','contorno','dolci','dolce','antipasti','antipasto','pizze','pizza','insalate','panini','bevande','dessert','frutta','piatti unici']
 const LIST_ART=/^(?:e |ed |poi |anche |la |il |lo |le |i |gli |l |un |una |uno |di oggi |oggi |sono |abbiamo |ci sono |metti |mettiamo )+/
 const SKIP_ITEM=/^(?:e|poi|oggi|basta|niente|nulla|ok|si|grazie|i|il|la|le|lo|gli|l|di|del|a|ai)$/
-export type SessParse={lists:{key:string,secId:string|null,names:string[]}[],removes:string[],adds:{name:string,key:string|null}[],keep:string[],done:boolean}
+export type SessParse={lists:{key:string,secId:string|null,names:string[],doubts?:{one:string,parts:string[]}[]}[],removes:string[],adds:{name:string,key:string|null}[],keep:string[],done:boolean}
 /** Sottomenu del Menu nominato con una parola del messaggio (anche «primo»/«primi»), o una portata che nel Menu non c'è. */
 const secKey=(w:string,secs:SectionRef[])=>secs.find(x=>sameSection(x.name,w)||plain(x.name)===w)??null
-export function parseSession(text:string,secs:SectionRef[],names:string[]=[]):SessParse{
- // 23/10: la «e» si decide con dish-split.ts (locuzioni, nomi del locale, indizi; nella sessione niente domande: vale l'ipotesi)
+export function parseSession(text:string,secs:SectionRef[],names:string[]=[],lexicon:Lexicon|null=null):SessParse{
+ // 23/10: la «e» si decide con dish-split.ts (locuzioni, nomi del locale, regole imparate). 30/10 (decisione Manuel): un pezzo dubbio
+ // resta intero nell'elenco e va in `doubts` (la sessione lo chiede prima di scrivere), mai l'ipotesi.
  const protect=[...new Set([...names.map(n=>plain(n)),...LOCUTIONS].filter(n=>/ (?:e|ed) /.test(n)))]
  const raw=text.replace(/[🎤*_]/gu,' ').replace(/\s+/g,' ').trim(),p=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-z0-9,;:.\s]/g,' ').replace(/\s*([,;:])\s*/g,'$1 ').replace(/\s+/g,' ').trim(),out:SessParse={lists:[],removes:[],adds:[],keep:[],done:sessionDone(raw)}
  // Parole dei sottomenu del Menu e delle portate comuni.
@@ -270,16 +275,20 @@ export function parseSession(text:string,secs:SectionRef[],names:string[]=[]):Se
  if(!out.adds.length){const m=p.match(/^(?:e )?anche (?:la |il |lo |le |i |gli |l )?([a-z ]+?)(?:\s+(?:nei|negli|nelle|tra i|tra le|ai|alle)\s+([a-z]+))?$/);if(m)out.adds.push({name:m[1]!.trim(),key:m[2]??null})}
  // Liste per sottomenu (sul testo originale per tenere virgole e lettere).
  if(!out.removes.length&&!out.adds.length)hits.forEach((h,i)=>{const start=h.index!+h[0].length,end=i+1<hits.length?hits[i+1]!.index!:p.length
-  let seg=p.slice(start,end).replace(/^\s*(?:di oggi|del giorno|oggi|sono|e|:)\s*/,'').trim()
+  let seg=p.slice(start,end).replace(/^\s*(?:(?:di oggi|del giorno|oggi|sono|e|invece|anzi|ora|adesso|:)\s*)+/,'').trim() // 30/10 sera: «i contorni invece …»
   // «pasta e fagioli» è un piatto solo: la «e» dentro un nome noto non separa.
   for(const n of protect)seg=seg.split(n).join(n.replace(/ /g,'_'))
   if(!seg)return
   const key=h[1]!,sec=secKey(key,secs)
   if(KEEP.test(seg)||/^(?:come (?:ieri|prima)|uguali?|invariat\w*)/.test(seg)){out.keep.push(key);return}
   // Il testo tra due parole di sottomenu senza piatti («i secondi e i contorni restano uguali»): la parola successiva decide.
-  const items=seg.split(/\s*,\s*|\s*;\s*/).flatMap(ch=>{const W=ch.replace(/_/g,' ').split(' ').filter(Boolean);return splitPieces(W,{lexicon:{names,rules:[]},section:sec?.name??key},false).map(pc=>pc.ix.map(i=>W[i]!).join(' '))}).map(x=>x.replace(LIST_ART,'').replace(/\s+(?:e|poi)$/,'').trim()).filter(x=>x&&!SKIP_ITEM.test(x))
+  const lx:Lexicon=lexicon?{names:[...new Set([...lexicon.names,...names])],rules:lexicon.rules}:{names,rules:[]},sctx={lexicon:lx,section:sec?.name??key},doubts:{one:string,parts:string[]}[]=[]
+  const tidy=(x:string)=>x.replace(LIST_ART,'').replace(/\s+(?:e|poi)$/,'').trim()
+  const items=seg.split(/\s*,\s*|\s*;\s*/).flatMap(ch=>{const W=ch.replace(/_/g,' ').split(' ').filter(Boolean);return splitPieces(W,sctx,true).map(pc=>{const one=tidy(pc.ix.map(i=>W[i]!).join(' '))
+   if(pc.doubt&&one){const Wp=pc.ix.map(i=>W[i]!),g=splitPieces(Wp,sctx,false).map(q=>tidy(q.ix.map(i=>Wp[i]!).join(' '))).filter(Boolean),parts=g.length>1?g:one.split(/\s+(?:e|ed)\s+/).map(tidy).filter(Boolean);if(parts.length>1)doubts.push({one,parts})}
+   return one})}).filter(x=>x&&!SKIP_ITEM.test(x))
   if(!items.length){if(i+1<hits.length&&KEEP.test(p.slice(hits[i+1]!.index!)))out.keep.push(key);return}
-  out.lists.push({key,secId:sec?.id??null,names:items})})
+  out.lists.push({key,secId:sec?.id??null,names:items,...(doubts.length?{doubts}:{})})})
  // «i secondi e i contorni restano uguali»: le parole di sottomenu dentro una frase di «restano».
  if(KEEP.test(p)&&!out.lists.length)for(const h of hits)if(!out.keep.includes(h[1]!))out.keep.push(h[1]!)
  return out}
@@ -313,9 +322,12 @@ export function sessionName(said:string,inSec:MenuRef[],vocab:string[]):{name:st
  return{name:capW(b0.split(' ').map(w=>acc.get(plain(w))??w).join(' ')),existing:null,price}}
 /** Azioni della sostituzione di un sottomenu (riusa gli esistenti, crea i nuovi — a 0 € nei menu fissi —, ELIMINA gli altri: 22/10 notte).
  *  `noPrice` = piatti nuovi alla carta senza prezzo (la sessione li chiede prima di applicare). */
-export function sectionReplace(secId:string,names:string[],refs:MenuRef[],fixed:boolean,prices:Record<string,number>={}):{actions:MenuAction[],noPrice:string[]}{
+export function sectionReplace(secId:string,names:string[],refs:MenuRef[],fixed:boolean,prices:Record<string,number>={},exact:string[]=[]):{actions:MenuAction[],noPrice:string[]}{
  const inSec=refs.filter(r=>r.sectionId===secId),used=new Set<string>(),actions:MenuAction[]=[],noPrice:string[]=[]
- for(const n of names){const hit=inSec.find(r=>r.name===n&&!used.has(r.id))??dishInSection(n,inSec.filter(r=>!used.has(r.id)))
+ // 30/10 (revisione): i nomi nati dalla risposta a un dubbio («Fagiolini», «Patate») restano quelli mostrati: solo il piatto uguale, mai
+ // un piatto simile («Patate al forno»)
+ const ex=new Set(exact.map(x=>plain(x)))
+ for(const n of names){const hit=inSec.find(r=>r.name===n&&!used.has(r.id))??(ex.has(plain(n))?inSec.find(r=>plain(r.name)===plain(n)&&!used.has(r.id)):dishInSection(n,inSec.filter(r=>!used.has(r.id))))
   if(hit){used.add(hit.id);if(hit.hidden)actions.push({kind:'hidden',id:hit.id,value:false,fromReplace:true} as any);const pr=prices[n];if(!fixed&&pr&&Math.abs(pr-hit.price)>=0.005)actions.push({kind:'price',id:hit.id,price:pr,fromReplace:true} as any);continue}
   const pr=prices[n];if(!fixed&&!(pr&&pr>0)){noPrice.push(n);continue}
   actions.push({kind:'create',sectionId:secId,name:n,price:fixed?0:pr!,description:null,fromReplace:true} as any)}
