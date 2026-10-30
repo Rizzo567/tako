@@ -175,15 +175,20 @@ export class HaikuReader implements Reader{
  constructor(private readonly o:HaikuReaderOptions){}
  async read(text:string,snap:Snapshot,state:State):Promise<Intent>{
   const o=this.o,report=(why:string)=>{try{void Promise.resolve(o.onError?.(why)).catch(()=>{})}catch{}}
-  if(!o.key){report('no_key');return fail(text)}
+  // senza chiave non parte nessuna richiesta: si avvisa (onError) e si conta il fallimento, così compare nella tabella dei consumi
+  if(!o.key){report('no_key');await Promise.resolve(o.meter?.({model:HAIKU_MODEL,prompt:0,completion:0,limited:false} as any)).catch(()=>{});return fail(text)}
   const body=JSON.stringify(haikuRequestBody(text,snap,state,{effort:o.effort}))
   const doFetch=o.fetch??((u:string,i:RequestInit)=>globalThis.fetch(u,i)),sleep=o.sleep??((ms:number)=>new Promise(r=>setTimeout(r,ms)))
   for(let attempt=0;attempt<2;attempt++){
-   let res:Response
-   try{res=await doFetch(ANTHROPIC_URL,{method:'POST',headers:{'x-api-key':o.key,'anthropic-version':ANTHROPIC_VERSION,'content-type':'application/json'},body,signal:AbortSignal.timeout(o.timeoutMs??HAIKU_TIMEOUT_MS)})}
-   catch(e){const n=(e as any)?.name;report(n==='TimeoutError'||n==='AbortError'?'timeout':'network');return fail(text)}
-   if(!res.ok){await res.text().catch(()=>'');if(RETRY(res.status)&&attempt===0){await sleep(o.retryDelayMs??800);continue};report('http_'+res.status);return fail(text)}
-   let data:any;try{data=await res.json()}catch{report('invalid_body');return fail(text)}
+   // timeout per tentativo con AbortController + clearTimeout (vale anche per la lettura del corpo; il timer non resta appeso)
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(Object.assign(new Error('haiku: timeout'),{name:'TimeoutError'})),o.timeoutMs??HAIKU_TIMEOUT_MS)
+   let res:Response,data:any
+   try{
+    try{res=await doFetch(ANTHROPIC_URL,{method:'POST',headers:{'x-api-key':o.key,'anthropic-version':ANTHROPIC_VERSION,'content-type':'application/json'},body,signal:ac.signal})}
+    catch(e){const n=(e as any)?.name;report(n==='TimeoutError'||n==='AbortError'||ac.signal.aborted?'timeout':'network');return fail(text)}
+    if(!res.ok){await res.text().catch(()=>'');if(RETRY(res.status)&&attempt===0){clearTimeout(timer);await sleep(o.retryDelayMs??800);continue};report('http_'+res.status);return fail(text)}
+    try{data=await res.json()}catch{report(ac.signal.aborted?'timeout':'invalid_body');return fail(text)}}
+   finally{clearTimeout(timer)}
    const u=data?.usage??{};await Promise.resolve(o.meter?.({model:HAIKU_MODEL,prompt:(Number(u.input_tokens)||0)+(Number(u.cache_read_input_tokens)||0)+(Number(u.cache_creation_input_tokens)||0),completion:Number(u.output_tokens)||0,limited:false} as any)).catch(()=>{})
    if(data?.stop_reason==='refusal'||data?.stop_reason==='max_tokens'){report(String(data.stop_reason));return fail(text)}
    const content=(Array.isArray(data?.content)?data.content:[]).filter((b:any)=>b?.type==='text'&&typeof b.text==='string').map((b:any)=>b.text).join('')

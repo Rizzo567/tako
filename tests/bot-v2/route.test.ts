@@ -11,10 +11,10 @@ const hook=vi.hoisted(()=>({step:null as null|((real:(...a:any[])=>any,...a:any[
 // fila dei messaggi per numero: `hook.busy` simula un vocale ancora in lavorazione; `hook.queued` conta i messaggi messi in fila
 vi.mock('../../apps/server/src/lib/whatsapp-turn-queue.ts',async(orig)=>{const m:any=await orig();return{...m,turnsBusy:async(...a:any[])=>hook.busy||m.turnsBusy(...a),enqueueTurn:async(...a:any[])=>{hook.queued++;return m.enqueueTurn(...a)}}})
 vi.mock('../../apps/server/src/bot-v2/engine.ts',async(orig)=>{const m:any=await orig();return{...m,step:(...a:any[])=>hook.step?hook.step(m.step,...a):m.step(...a)}})
-import {closeHarness,S,phone} from '../eval/route-harness.js'
+import {closeHarness,S,phone,dbMock} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v2/harness.js'
 import {V2_FAILED,pdfFailedIn,budgetedFetch,wantsLexicon,v2Limits} from '../../apps/server/src/bot-v2/route.js'
-import {HaikuReader,HAIKU_TIMEOUT_MS} from '../../apps/server/src/bot-v2/haiku.js'
+import {HaikuReader} from '../../apps/server/src/bot-v2/haiku.js'
 import {copy} from '../../apps/server/src/lib/twilio-menu-copy.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
@@ -150,14 +150,13 @@ describe('v2 route: seconda revisione (SPEC §7.28)',()=>{
   const sigs:number[]=[];t=0;const timed=async(_u:string,i:RequestInit)=>{sigs.push(t);t+=2500;void i;return new Response('{}',{status:503})}
   const spy=vi.spyOn(AbortSignal,'timeout');calls.length=0
   await new HaikuReader({key:'k',fetch:budgetedFetch(timed,undefined,{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
-  // per tentativo: prima il timeout di HaikuReader, poi quello del budget del route
-  expect(spy.mock.calls.map(c=>c[0])).toEqual([HAIKU_TIMEOUT_MS,6000,HAIKU_TIMEOUT_MS]) // primo tentativo tagliato a 6 s; il secondo si ferma nel route prima di partire
+  expect(spy.mock.calls.map(c=>c[0])).toEqual([6000]) // primo tentativo tagliato a 6 s dal route; il secondo si ferma prima di partire
   expect(sigs.length).toBe(1) // 2,5 s > 2 s: nessun secondo tentativo
   spy.mockRestore()
   // primo rapido (1 s): il secondo tentativo ha solo il resto degli 8 s
   t=0;const spy2=vi.spyOn(AbortSignal,'timeout');const quick=async()=>{t+=1000;return new Response('{}',{status:503})}
   await new HaikuReader({key:'k',fetch:budgetedFetch(quick,undefined,{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
-  expect(spy2.mock.calls.map(c=>c[0])).toEqual([HAIKU_TIMEOUT_MS,6000,HAIKU_TIMEOUT_MS,7000]);spy2.mockRestore()})
+  expect(spy2.mock.calls.map(c=>c[0])).toEqual([6000,7000]);spy2.mockRestore()})
  it('6) tetto complessivo del lettore: scaduto → «other» (nessuna azione), non l’errore fisso',async()=>{v2Limits.budgetMs=30
   const reader:Reader={read:()=>new Promise(()=>{})}
   const r=await runConversation(['svuota i primi della cena'],'victoria',{reader})
@@ -196,3 +195,27 @@ describe('v2 route: seconda revisione (SPEC §7.28)',()=>{
   const b=recorder();hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);return intent.kind==='clear'?{...r,state:prop}:r}
   await runConversation(['svuota i primi della cena',{wait:5},'ciao'],'victoria',{reader:b.reader})
   expect(b.snaps[1]!.expiredProposal).toBeUndefined()})})
+
+/** Pool del DB come nell'edge (packages/db client.ts `max:1`): finché la transazione del webhook è aperta, il `db` GLOBALE aspetta. */
+function poolOfOne(){const d:any=dbMock.db,origTx=d.transaction,origEx=d.execute;let open=0;const waiters:(()=>void)[]=[];const usage:string[]=[]
+ d.transaction=async(fn:any)=>{open++;try{return await origTx(fn)}finally{open--;if(!open)waiters.splice(0).forEach(w=>w())}}
+ d.execute=async(q:any)=>{if(open)await new Promise<void>(r=>waiters.push(r));const t=(q?.queryChunks??[]).map((c:any)=>Array.isArray(c?.value)?c.value.join(''):'$').join('');if(t.startsWith('INSERT INTO tako_whatsapp_ai_usage'))usage.push(t);return origEx(q)}
+ return{usage,restore(){d.transaction=origTx;d.execute=origEx}}}
+const haikuOk=(intent:Record<string,unknown>)=>new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(intent)}],usage:{input_tokens:100,output_tokens:20},stop_reason:'end_turn'}),{status:200,headers:{'content-type':'application/json'}})
+const OTHER={kind:'other',menu:null,menus:[],sections:[],all_sections:false,keep:[],lists:[],replace:false,out:[],in:[],names:[],n:null,phrase:null,how:'none',name:null,price:null,available:null,confidence:0.9}
+const settle=()=>new Promise(r=>setTimeout(r,30))
+
+describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s, nessuna riga d’uso)',()=>{
+ it('(a) frase letta dalle regole: nessuna chiamata Haiku, risposta subito',async()=>{const pool=poolOfOne(),calls:string[]=[]
+  try{const t0=performance.now();const r=await runConversation(['Contorni'],'victoria',{anthropic:async u=>{calls.push(u);return haikuOk(OTHER)}});const ms=performance.now()-t0
+   expect(calls).toEqual([]);expect(ms).toBeLessThan(200);expect(r.replies[0]!.length).toBeGreaterThan(0)}finally{pool.restore()}})
+ it('(b) frase per Haiku, risposta in 300 ms: un fetch, ~300 ms, uso registrato (dopo la transazione, mai atteso dentro)',async()=>{const pool=poolOfOne(),calls:string[]=[]
+  try{const t0=performance.now();const r=await runConversation(['mi capisci ora?'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
+   expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500);expect(r.replies[0]!.length).toBeGreaterThan(0)
+   await settle();expect(pool.usage.length).toBe(1)}finally{pool.restore()}})
+ it('(c) Haiku che non risponde: tagliato dal budget, «other» senza azioni, tentativo contato',async()=>{const pool=poolOfOne(),calls:string[]=[]
+  v2Limits.budgetMs=400;v2Limits.firstMs=300
+  try{const t0=performance.now();const r=await runConversation(['mi capisci ora?'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
+   expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500)
+   expect(r.replies[0]).not.toBe(V2_FAILED);expect(all(r.menus[1])).toBe(all(r.menus[0]))
+   await settle();expect(pool.usage.length).toBe(1)}finally{pool.restore()}})})

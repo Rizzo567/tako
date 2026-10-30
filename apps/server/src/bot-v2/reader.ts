@@ -110,6 +110,7 @@ export function shortAnswer(p:string):IntentBody|null{
  if(SPLIT.test(p))return{kind:'split'}
  const d=doubtAnswer(p);if(d==='one')return{kind:'join'};if(d==='split')return{kind:'split'}
  return null}
+const CHIT=/^(?:(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|buonanotte|grazie|ok|okay|perfetto|benissimo|ottimo|va bene)(?:\s+(?:mille|tante|ancora|grazie|ciao|a te|tutto|cosi|allora))*|tutti|me|a me|in che senso|che vuol dire|cioe|mi capisci(?:\s+(?:ora|adesso))?|(?:ma\s+)?mi hai capito|come funzioni|come funziona|come si usa|chi sei|cosa sai fare|cosa puoi fare|che sai fare)$/
 const UNDO=/^(?:no\s+)?(?:annull\w*(?:\s+(?:tutto|l ultima(?:\s+(?:modifica|cosa))?|quello che hai fatto|la modifica))?|torna(?:re)? indietro|torna come prima|rimetti (?:tutto )?come (?:prima|era)|ripristina(?: tutto)?|disfa\w*)$/
 
 // ---------------- risposte a uno stato in sospeso ----------------
@@ -365,8 +366,12 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
  // 1) risposta allo stato in sospeso (prima di tutto)
  {const a=stateAnswer(t,p,snap,state);if(a)return a}
+ // 1b) senza niente in sospeso: saluti, grazie, «ok/perfetto/va bene», «Tutti», «Me», domande sul bot → other (risposta fissa, mai Haiku)
+ if((state.kind==='idle'||state.kind==='names_ctx')&&(CHIT.test(p0)||CHIT.test(p)))return rule({kind:'other',text:raw})
  // 2) risposte brevi: sì / no / numero / insieme / separati
  {const a=shortAnswer(p0)??shortAnswer(p);if(a)return rule(a)}
+ // 2b) una sola parola di portata («Contorni», «i secondi») senza domanda aperta: niente da leggere, mai Haiku (§7.27)
+ if(/^(?:(?:i|gli|le|nei|negli|nelle)\s+)?[a-z]+$/.test(p)){const w=p.split(' ').pop()!;if(COURSES.includes(w)||snap.sections.some(x=>plain(x.name)===w))return rule({kind:'other',text:raw})}
  // 3) annulla
  if(UNDO.test(p)||UNDO.test(p0))return rule({kind:'undo'})
  // 4) correzione della divisione («X e Y sono due piatti», «pasta e fagioli è un piatto solo»)

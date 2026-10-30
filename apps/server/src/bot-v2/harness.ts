@@ -30,15 +30,17 @@ export async function victoriaMenu():Promise<EvalMenu>{
 
 /** Gira la conversazione. `replies[i]` / `states[i]` = risposta e stato salvato dopo l'i-esimo messaggio (scritto o vocale; le attese non contano).
  * `opts.reader` = lettore (default `FakeReader` del modulo lettore: regole + mappa vuota); `opts.settings` si aggiunge a `{botEngine:'v2'}`. */
-export async function runConversation(messages:Message[],menu:'victoria'|EvalMenu,opts:{reader?:Reader,settings?:Record<string,unknown>,/** false = il locale non può servire il PDF (prova/spento) */pdf?:boolean}={}):Promise<Conversation>{
+export async function runConversation(messages:Message[],menu:'victoria'|EvalMenu,opts:{reader?:Reader,settings?:Record<string,unknown>,/** false = il locale non può servire il PDF (prova/spento) */pdf?:boolean,
+ /** lettore di PRODUZIONE (regole → Haiku) con l'API Anthropic finta: riceve ogni chiamata (url, init) e risponde; chiave finta impostata */anthropic?:(url:string,init:any)=>Promise<Response>}={}):Promise<Conversation>{
  if(!vi.isFakeTimers())vi.useFakeTimers({toFake:['Date']})
  const RH=await load('tests/eval/route-harness.ts'),{brainSql,resetBrainTables}=await load('tests/eval/adapters/new-bot.ts')
  const {_lexiconCache}=await import('../lib/dish-lexicon.js'),{workspaceSchema}=await import('../lib/menu-workspace-contract.js'),route=await import('./route.js')
  Object.assign(process.env,{JWT_SECRET:process.env.JWT_SECRET&&process.env.JWT_SECRET.length>=16?process.env.JWT_SECRET:'j'.repeat(48),WEB_ORIGIN:process.env.WEB_ORIGIN||'https://takoitalia.com'})
- delete process.env.ANTHROPIC_API_KEY // mai una chiamata vera: un lettore Haiku senza chiave deve fallire, non uscire in rete
- const reader:Reader=opts.reader??await defaultReader()
+ // mai una chiamata vera: senza `opts.anthropic` niente chiave (un lettore Haiku deve fallire, non uscire in rete)
+ if(opts.anthropic)process.env.ANTHROPIC_API_KEY='eval-anthropic-key';else delete process.env.ANTHROPIC_API_KEY
+ const reader:Reader|null=opts.reader??(opts.anthropic?null:await defaultReader())
  const start=structuredClone(menu==='victoria'?await victoriaMenu():menu)
- RH.installNet(null,realFetch);resetBrainTables();_lexiconCache.clear();route.setV2Reader(reader)
+ RH.installNet(null,realFetch,opts.anthropic?{setConversation(){},async handle(u:string,i:any){return{response:await opts.anthropic!(u,i),tokens:0,ms:0}}}:null);resetBrainTables();_lexiconCache.clear();route.setV2Reader(reader)
  // il locale serve il PDF (attivo, non in prova): nel DB finto del route manca la riga
  const extraSql=(t:string,p:unknown[])=>t.startsWith('SELECT active,settings FROM restaurants')?[{active:opts.pdf!==false,settings:{timezone:'Europe/Rome'}}]:brainSql(t,p)
  const states:State[]=[]
@@ -47,7 +49,7 @@ export async function runConversation(messages:Message[],menu:'victoria'|EvalMen
   const run=await RH.createRouteBot({name:'v2',settings:{botEngine:'v2',...(opts.settings??{})},extraSql,afterTurn:(i:number)=>{const c=live();states[i]=c?.kind==='v2'?structuredClone(c.saved.state):{kind:'idle'}}})
    .run({id:'bot-v2',family:'manuel',menu:'v2',turns:messages.map(m=>typeof m==='string'?{text:m}:'voice' in m?{voice:m.voice}:{wait:m.wait}),changes:[]},structuredClone(start),{restaurant:'Victoria (copia)'})
   return{replies:run.turns.map((t:any)=>String(t.reply).replace(/^Sono l.*?persona\.\s*/s,'')),menus:[workspaceSchema.parse(structuredClone(start)),...run.turns.map((t:any)=>t.menuAfter)],states}}
- finally{route.setV2Reader(null)}}
+ finally{route.setV2Reader(null);if(opts.anthropic)delete process.env.ANTHROPIC_API_KEY}}
 
 async function defaultReader():Promise<Reader>{
  const mod:any={...await import('./reader.js').catch(()=>({})),...await import('./haiku.js' as string).catch(()=>({}))}

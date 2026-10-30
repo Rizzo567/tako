@@ -1,5 +1,5 @@
 // Bot titolare v2 · lettore deterministico (SPEC §1.3, §3). Frasi vere dei titolari + varianti, sulla struttura di Victoria (29/10).
-import {describe,expect,it} from 'vitest'
+import {describe,expect,it,vi} from 'vitest'
 import {readFileSync} from 'node:fs'
 import {readRules,shortAnswer,pickMenu} from '../../apps/server/src/bot-v2/reader.js'
 import {FakeReader,HaikuReader,RulesThenHaikuReader,haikuRequestBody,parseHaikuIntent,HAIKU_MODEL,HAIKU_TIMEOUT_MS} from '../../apps/server/src/bot-v2/haiku.js'
@@ -124,7 +124,7 @@ describe('PDF: ogni richiesta del menu',()=>{
 
 describe('risposte brevi',()=>{
  it.each([
-  ['Si',{kind:'yes'}],['Sì',{kind:'yes'}],['ok',{kind:'yes'}],['ok va bene',{kind:'yes'}],['esatto',{kind:'yes'}],['va bene',{kind:'yes'}],
+  ['Si',{kind:'yes'}],['Sì',{kind:'yes'}],['esatto',{kind:'yes'}],
   ['No',{kind:'no'}],['lascia stare',{kind:'no'}],['no grazie',{kind:'no'}],
   ['1',{kind:'number',n:1}],['2',{kind:'number',n:2}],['due',{kind:'number',n:2}],['sono due contorni',{kind:'number',n:2}],['2 grazie',{kind:'number',n:2}],['sono due piatti',{kind:'number',n:2}],
   ['insieme',{kind:'join'}],['uniti',{kind:'join'}],['è un piatto solo',{kind:'join'}],
@@ -181,7 +181,7 @@ describe('alla carta, disponibilità, prezzi',()=>{
 })
 
 describe('frasi NON note → null (decide Haiku)',()=>{
- it.each(['aumenta tutti i primi di 1 euro','Ciao','mi capisci ora?','completo e solo secondo','in che senso','Tutti','il completo costa 12','sposta la carbonara nei secondi','come faccio a inserire i dolci'])('%s',t=>expectRead(t,null))
+ it.each(['aumenta tutti i primi di 1 euro','completo e solo secondo','il completo costa 12','sposta la carbonara nei secondi','come faccio a inserire i dolci'])('%s',t=>expectRead(t,null))
 })
 
 describe('contratto',()=>{
@@ -239,8 +239,8 @@ describe('haiku.ts',()=>{
   const f=new FakeReader({'Aumenta tutti i primi di 1 euro!':{kind:'other',text:'aumento'}})
   expect((await f.read('Mandami pdf',S,IDLE)).source).toBe('rules')
   expect(await f.read('aumenta tutti i primi di 1 euro',S,IDLE)).toMatchObject({kind:'other',text:'aumento',source:'haiku'})
-  expect(await f.read('in che senso',S,IDLE)).toMatchObject({kind:'other',text:'in che senso',source:'haiku'})
-  expect(f.calls).toEqual(['aumenta tutti i primi di 1 euro','in che senso'])
+  expect(await f.read('quanto costa il wifi',S,IDLE)).toMatchObject({kind:'other',text:'quanto costa il wifi',source:'haiku'})
+  expect(f.calls).toEqual(['aumenta tutti i primi di 1 euro','quanto costa il wifi'])
   const g=new FakeReader(t=>/carbonara/.test(t)?{kind:'remove',menu:null,names:['carbonara'],confidence:0.85}:null)
   expect(await g.read('quella carbonara via dai',S,IDLE)).toMatchObject({kind:'remove',confidence:0.85,source:'haiku'})})
 })
@@ -418,4 +418,33 @@ describe('dal vivo QA v211: nomi che la lista di parole non conosce',()=>{
   expect(read('il pesce lo decido dopo')?.kind??null).not.toBe('list')
   // §7.26: senza verbo né virgole dal contesto vale ancora «ogni nome è cibo»
   expect(read('zxqwe plorf',{kind:'names_ctx',menuId:CENA,secId:sec})?.kind??null).not.toBe('list')})
+})
+
+describe('v213 dal vivo: niente attese inutili',()=>{
+ it('RulesThenHaiku: un Intent delle regole (anche other) non chiama Haiku; «Contorni» da solo = other',async()=>{
+  let calls=0;const h:Reader={read:async t=>{calls++;return{kind:'other',text:t,confidence:0,source:'haiku'}}},r=new RulesThenHaikuReader(h)
+  for(const t of ['Contorni','i secondi','Menù cena','Sì'])expect((await r.read(t,S,IDLE)).source,t).toBe('rules')
+  expect(calls).toBe(0)})
+ it('HaikuReader senza chiave: onError + fallimento contato dal meter, nessuna rete',async()=>{
+  const errs:string[]=[],meter:any[]=[];let fetched=0
+  const r=await new HaikuReader({key:'',meter:(e:any)=>{meter.push(e)},onError:x=>{errs.push(x)},fetch:async()=>{fetched++;return ok(card({}))}}).read('boh',S,IDLE)
+  expect(r).toMatchObject({kind:'other',confidence:0});expect(errs).toEqual(['no_key']);expect(meter).toHaveLength(1);expect(meter[0]).toMatchObject({prompt:0,completion:0});expect(fetched).toBe(0)})
+ it('il timer del timeout si pulisce quando arriva la risposta; scade se non arriva',async()=>{
+  vi.useFakeTimers()
+  try{const r=await new HaikuReader({key:'k',fetch:async()=>ok(card({kind:'yes'}))}).read('va',S,IDLE);expect(r.kind).toBe('yes');expect(vi.getTimerCount()).toBe(0)
+   const errs:string[]=[]
+   const p=new HaikuReader({key:'k',timeoutMs:6000,onError:x=>{errs.push(x)},fetch:(_u,i)=>new Promise((_,rej)=>i.signal!.addEventListener('abort',()=>rej(i.signal!.reason)))}).read('boh',S,IDLE)
+   await vi.advanceTimersByTimeAsync(6000);expect(await p).toMatchObject({kind:'other',confidence:0});expect(errs).toEqual(['timeout']);expect(vi.getTimerCount()).toBe(0)}
+  finally{vi.useRealTimers()}})
+})
+
+describe('chiacchiere senza niente in sospeso → other dalle regole',()=>{
+ const PROP:State={kind:'propose',menuId:CENA,lists:[{secId:'x',names:['Coppa']}],clearIds:[],doubts:[]}
+ it.each(['ciao','Buongiorno','buonasera','grazie','grazie mille','ok','perfetto','va bene','Tutti','Me','in che senso','mi capisci ora?','come funzioni?'])('%s',t=>{
+  const r=read(t);expect(r).toMatchObject({kind:'other',text:t,confidence:1,source:'rules'})})
+ it('con una proposta o una domanda aperta restano le regole di prima',()=>{
+  for(const t of ['ok','perfetto','va bene','ok va bene'])expectRead(t,{kind:'yes'},PROP)
+  expectRead('Tutti',{kind:'pdf',menu:{ids:[GIORNO,CENA]}},{kind:'ask_pdf',options:[GIORNO,CENA]})
+  expectRead('Tutti',{kind:'all'},{kind:'ask_menu',text:'{}',options:[GIORNO,CENA]})
+  expectRead('No',{kind:'no'});expectRead('Sì',{kind:'yes'})})
 })

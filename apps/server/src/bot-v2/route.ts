@@ -46,6 +46,13 @@ const MIN=60*1000,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=50
 const WRITE_LABELS:[string,string]=['WhatsApp: aggiornamento automatico','WhatsApp: pubblicazione automatica']
 const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullamento pubblicato']
 
+/** Lavoro sul `db` GLOBALE (uso, allarmi) dall'interno del turno: MAI atteso. Nell'edge il pool ha UNA connessione (packages/db
+ * client.ts `max:1`) ed è tenuta dalla transazione del webhook: un `await` qui aspetta la fine della transazione, cioè per sempre
+ * (dal vivo v213: ogni lettura Haiku finiva sul tetto del budget, «Non ho capito», e nessuna riga d'uso). Parte dopo, in background. */
+const later=(work:()=>Promise<unknown>)=>{void inBackground(Promise.resolve().then(work).catch(()=>{}))}
+/** contatore d'uso che non blocca mai il turno (vedi `later`) */
+export const detachedMeter=(meter:GroqOptions['meter']|undefined):GroqOptions['meter']|undefined=>meter?(e=>{later(async()=>meter(e))}):undefined
+const fail=(f:Parameters<typeof reportFailure>[0])=>later(()=>reportFailure(f))
 const named=(name:string,msg:string)=>Object.assign(new Error(msg),{name})
 /** fetch per Haiku col budget del turno: secondo tentativo solo se il primo è stato rapido; ogni tentativo fallito si conta
  * (429 → `limited:true`, altri errori → richiesta senza token). I tentativi riusciti li conta già `HaikuReader` coi token veri. */
@@ -68,8 +75,9 @@ function readerFor(ctx:V2Ctx,deps:V2Deps):Reader{
  if(deps.reader)return deps.reader
  if(override)return override
  // come v1: Haiku giù / scheda non valida → avviso a Manuel (in background); il motore risponde «Non ho capito…» senza azioni
- return new RulesThenHaikuReader(new HaikuReader({key:process.env.ANTHROPIC_API_KEY??'',meter:deps.meter,fetch:budgetedFetch((u,i)=>globalThis.fetch(u,i),deps.meter),
-  onError:reason=>inBackground(reportFailure({kind:'job_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'haiku v2: '+reason}))}))}
+ const meter=detachedMeter(deps.meter)
+ return new RulesThenHaikuReader(new HaikuReader({key:process.env.ANTHROPIC_API_KEY??'',meter,fetch:budgetedFetch((u,i)=>globalThis.fetch(u,i),meter),
+  onError:reason=>fail({kind:'job_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'haiku v2: '+reason})}))}
 
 /** Catalogo come lo vede v1 (stessa funzione locale di routes/twilio-menu.ts). */
 export const catalogOf=(w:Workspace)=>({refs:w.menus.flatMap(m=>m.sections.flatMap(s=>s.items.map(i=>({id:i.id,name:i.name,price:i.price,available:i.available,hidden:i.hidden,menu:m.name,section:s.name,sectionId:s.id,hasImage:!!i.imageUrl,featured:i.featured,tags:i.tags} as MenuRef)))),sections:w.menus.flatMap(m=>{const pub=publicNames(m,w.design?.manualOrder===true);return m.sections.map(s=>({id:s.id,name:s.name,menu:m.name,...(pub.get(s.id)?{pub:pub.get(s.id)}:{})} as SectionRef))})})
@@ -158,7 +166,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const intent=await readWithAck(readerFor(ctx,deps),text||'[messaggio vuoto]',snap,state,deps.working)
   res=step(state,intent,snap)
  }catch(error){
-  await reportFailure({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)}).catch(()=>{})
+  fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)})
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
@@ -185,14 +193,14 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   // verifica sul documento che applyBotChange ha scritto e pubblicato in questa stessa transazione (niente seconda lettura)
   const {failed}=verifyApplied(res.actions,catalogOf(saved2.data).refs)
   revision=saved2.publishedRevision;lastWriteAt=now
-  if(failed.length){await reportFailure({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')}).catch(()=>{})
+  if(failed.length){fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
   const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
  if(res.learn.length){try{await withTx(tx,d=>saveSplitRules(d,ctx.tenant,res.learn,res.learnOrigin??'clarify'))}catch{/* la risposta vale comunque per questa conversazione */}}
  if(res.pdf?.menuIds.length){const chosen=res.pdf.menuIds.map(id=>w.menus.find(m=>m.id===id)).filter((m):m is Workspace['menus'][number]=>!!m)
   if(chosen.length){
    if(!await chatPdfAvailable(ctx.tenant,tx))reply=pdfFailedIn(reply)
-   else{let url='';try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),chosen.map(m=>m.name).join(' + '))}catch(error){await reportFailure({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+errText(error)}).catch(()=>{})}
+   else{let url='';try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),chosen.map(m=>m.name).join(' + '))}catch(error){fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+errText(error)})}
     if(!url)reply=pdfFailedIn(reply)
     else{const head=/PDF/.test(reply)?reply.trim():[fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')}),reply.trim()].filter(Boolean).join('\n\n')
      reply=head+nextMessage+withMedia('',url)}}}}
