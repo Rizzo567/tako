@@ -210,12 +210,12 @@ describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s
   try{const t0=performance.now();const r=await runConversation(['Contorni'],'victoria',{anthropic:async u=>{calls.push(u);return haikuOk(OTHER)}});const ms=performance.now()-t0
    expect(calls).toEqual([]);expect(ms).toBeLessThan(200);expect(r.replies[0]!.length).toBeGreaterThan(0)}finally{pool.restore()}})
  it('(b) frase per Haiku, risposta in 300 ms: un fetch, ~300 ms, uso registrato (dopo la transazione, mai atteso dentro)',async()=>{const pool=poolOfOne(),calls:string[]=[]
-  try{const t0=performance.now();const r=await runConversation(['mi capisci ora?'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
+  try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500);expect(r.replies[0]!.length).toBeGreaterThan(0)
    await settle();expect(pool.usage.length).toBe(1)}finally{pool.restore()}})
  it('(c) Haiku che non risponde: tagliato dal budget, «other» senza azioni, tentativo contato',async()=>{const pool=poolOfOne(),calls:string[]=[]
   v2Limits.budgetMs=400;v2Limits.firstMs=300
-  try{const t0=performance.now();const r=await runConversation(['mi capisci ora?'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
+  try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500)
    expect(r.replies[0]).not.toBe(V2_FAILED);expect(all(r.menus[1])).toBe(all(r.menus[0]))
    await settle();expect(pool.usage.length).toBe(1)}finally{pool.restore()}})})
