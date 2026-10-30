@@ -140,3 +140,18 @@ export const restoredLine=(names:string[])=>(names.length===1?'Rimesso: ':'Rimes
 export const NUMBER_NO_DOUBT='Non ho capito il numero: rispondi *sì* per scriverli, *no* per lasciare stare, oppure riscrivimi i piatti.'
 export const WAITING='Va bene, aspetto. Quando vuoi scrivimi i piatti.'
 export const waitingFor=(sec:string,menu:string)=>'Va bene, aspetto i piatti dei '+star(sec)+' del '+menuLabel(menu)+'.'
+// ---------- §7.29–33 ----------
+const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
+export const confirmClearMenu=(menu:string,n:number)=>'Svuoto tutto il '+menuLabel(menu)+' ('+(n===1?'l’unico piatto':'tutti i '+n+' piatti')+')? Rispondi *sì* per svuotarlo, *no* per lasciare stare.'
+export const confirmMove=(names:string[],from:string,to:string,fromMenu:string,toMenu:string)=>'Sposto '+andList(names.map(star))+(fromMenu===toMenu?' dai '+star(from)+' ai '+star(to)+' del '+menuLabel(toMenu):' dal '+menuLabel(fromMenu)+' al '+menuLabel(toMenu)+(from===to?'':' (nei '+star(to)+')'))+'? Rispondi *sì* per spostarl'+(names.length>1?'i':'o')+', *no* per lasciare stare.'
+export const WHICH_MOVE='Quali piatti sposto? Scrivimi per esempio «sposta tagliata nei primi».'
+export const movedLine=(names:string[])=>(names.length===1?'Spostato: ':'Spostati: ')+names.map(star).join(', ')+'.'
+export const presenceNo=(name:string,menu:string|null)=>'No, '+(menu?'nel '+menuLabel(menu):'nel menu')+' non c’è '+star(cap(name))+'.'
+export const presenceYes=(hits:{name:string,section?:string,menu:string}[],more:boolean)=>'Sì: '+hits.map(h=>star(h.name)+(h.section?' nei '+star(h.section):'')+' del '+menuLabel(h.menu)).join('; ')+(more?'; e altri':'')+'.'
+export const presenceSoldOut=(name:string,section:string|undefined,menu:string)=>star(name)+' c’è'+(section?' nei '+star(section):'')+' del '+menuLabel(menu)+', ma è segnato *finito*.'
+export const formulasLine=(menu:string,fs:{name:string,price:number}[])=>menuLabel(menu)+': '+fs.map(f=>star(f.name)+' '+eur(f.price)).join(', ')+'.'
+export const noFormulas=(menu:string)=>'Il '+menuLabel(menu)+' non ha prezzi fissi: ogni piatto ha il suo prezzo.'
+export const sectionList=(sec:string,menu:string,names:string[])=>star(sec)+' del '+menuLabel(menu)+':\n'+(names.length?names.map(n=>'• '+n).join('\n'):'• nessun piatto')
+export const confirmFormula=(f:string,menu:string,price:number)=>'Metto '+star(f)+' del '+menuLabel(menu)+' a '+eur(price)+'? Rispondi *sì* per cambiarlo, *no* per lasciare stare.'
+export const askFormula=(menu:string,fs:{name:string,price:number}[])=>'Quale opzione del '+menuLabel(menu)+'?\n'+fs.map((f,k)=>(k+1)+'. '+f.name+' '+eur(f.price)).join('\n')+'\n\nRispondi col numero o col nome.'
+export const formulaSet=(f:string,menu:string,before:number,price:number)=>star(f)+' del '+menuLabel(menu)+': da '+eur(before)+' a *'+eur(price)+'*.'

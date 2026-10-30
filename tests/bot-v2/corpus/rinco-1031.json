@@ -1,0 +1,580 @@
+{
+ "cases": [
+  {
+   "id": "RK-1",
+   "source": "da rincoglionito 31/10 dal vivo K1 tutto in un messaggio, niente virgole né portate (§7.30)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "lasagna al forno risotto ai funghi cotoletta alla milanese pollo arrosto patate al forno insalata",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "\\*Primi\\*",
+       "\\*Secondi\\*",
+       "\\*Contorni\\*"
+      ]
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna al forno",
+        "Risotto ai funghi"
+       ],
+       "Menu Giorno › Secondi": [
+        "Cotoletta alla milanese",
+        "Pollo arrosto"
+       ],
+       "Menu Giorno › Contorni": [
+        "Patate al forno",
+        "Insalata"
+       ]
+      }
+     }
+    },
+    {
+     "m": "mandami il pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "changedFromV1": "§7.30: v218 rispondeva «Non ho capito»; ora proposta per portata"
+  },
+  {
+   "id": "RK-2",
+   "source": "da rincoglionito 31/10 dal vivo K2 confonde pranzo e cena (§7.31)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù sera",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "i primi sono carbonara, gricia",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Carbonara",
+        "Gricia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "no scusa era il menu pranzo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Sposto",
+       "\\*Menu Cena\\*",
+       "\\*Menu Giorno\\*",
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Carbonara",
+        "Gricia"
+       ],
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "mandami menu pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "changedFromV1": "§7.31: v218 rispondeva «Non ho capito»; ora domanda di spostamento"
+  },
+  {
+   "id": "RK-3",
+   "source": "da rincoglionito 31/10 dal vivo K3 doppio invio e correzione",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono carbonara, lasagne",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Carbonara",
+        "Lasagne"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I primi sono carbonara, lasagne",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)già nel"
+      ]
+     }
+    },
+    {
+     "m": "anzi lasagne no, cannelloni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo Lasagne",
+       "Cannelloni",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Mandami pdf",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "RK-4",
+   "source": "da rincoglionito 31/10 dal vivo K4 vocale trascritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "allora svuota il menu pranzo",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "allora nei primi mettiamo pasta al pesto poi linguine allo scoglio poi rigatoni al sugo ok",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "si si",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Pasta al pesto",
+        "Linguine allo scoglio",
+        "Rigatoni al sugo"
+       ]
+      }
+     }
+    },
+    {
+     "m": "e nei secondi coscia di pollo nodino con burro e salvia e coppa",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "ok vai",
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Coscia di pollo",
+        "Nodino con burro e salvia",
+        "Coppa"
+       ]
+      }
+     }
+    },
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RK-5",
+   "source": "da rincoglionito 31/10 dal vivo K5 risposte a vuoto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "I contorni sono bieta e cicoria, patate",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Bieta e cicoria\\*"
+      ]
+     }
+    },
+    {
+     "m": "va bene",
+     "expect": {
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Bieta",
+        "Cicoria",
+        "Patate"
+       ]
+      }
+     }
+    },
+    {
+     "m": "pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "changedFromV1": "v218 (con lessico imparato sul QA) scriveva subito Bieta/Cicoria; senza lessico «bieta e cicoria» è un dubbio"
+  },
+  {
+   "id": "RK-6",
+   "source": "da rincoglionito 31/10 dal vivo K6 MAIUSCOLE e refusi grossi (§7.10)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "SVUOTA MENU PRANZO",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I PRIMI SONO LASAGNA ALFORNO, RISOTO AI FUNGI",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna alforno",
+        "Risoto ai fungi"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i secondi sono cotoleta, arosto",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoleta",
+        "Arosto"
+       ]
+      }
+     }
+    },
+    {
+     "m": "mandami menu pranxo pdf",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "RK-7",
+   "source": "da rincoglionito 31/10 dal vivo K7 cambia idea sulla portata (§7.31)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "i secondi sono tagliata, orata",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Tagliata",
+        "Orata"
+       ]
+      }
+     }
+    },
+    {
+     "m": "no erano i primi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Sposto",
+       "\\*Tagliata\\*",
+       "\\*Orata\\*",
+       "\\*Primi\\*",
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Tagliata",
+        "Orata"
+       ],
+       "Menu Giorno › Secondi": []
+      }
+     }
+    },
+    {
+     "m": "mandami menù pranzo",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ],
+      "noModel": true
+     }
+    }
+   ],
+   "changedFromV1": "§7.31: v218 rispondeva «Non ho capito»; ora domanda di spostamento"
+  },
+  {
+   "id": "RK-8",
+   "source": "da rincoglionito 31/10 dal vivo K8 domande e cose impossibili (§7.29, §7.32, §7.33)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "quanto costa il menu pranzo?",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Completo\\* 12",
+       "\\*Solo primo\\* 9",
+       "\\*Solo secondo\\* 10"
+      ]
+     }
+    },
+    {
+     "m": "metti il menu pranzo a 15 euro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)quale opzione|Metto \\*Completo\\*"
+      ]
+     }
+    },
+    {
+     "m": "c è la carbonara?",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non c"
+      ]
+     }
+    },
+    {
+     "m": "aggiungi la carbonara a 12 nel menu pranzo",
+     "expect": {
+      "has": {
+       "Menu Giorno › Primi": [
+        "Carbonara"
+       ]
+      },
+      "reply": [
+       "(?i)prezzo fisso"
+      ]
+     }
+    },
+    {
+     "m": "cancella tutto",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Svuoto tutto il \\*Menu Giorno\\*",
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "no lascia stare",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "grazie ciao",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Carbonara"
+     ]
+    },
+    "keep": [
+     "Menu Giorno › Secondi",
+     "Menu Giorno › Contorni"
+    ],
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "changedFromV1": "§7.29/§7.32/§7.33: v218 svuotava il Menu Giorno con «cancella tutto» e non rispondeva alle domande"
+  }
+ ]
+}

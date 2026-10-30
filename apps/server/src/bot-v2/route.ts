@@ -52,7 +52,7 @@ const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullame
  * (dal vivo v213), e il lavoro in background dopo la risposta non arriva a terra (dal vivo v214: nessuna riga). Stesse righe di v1
  * (`recordUsage`: `tako_whatsapp_ai_usage` per giorno e modello; `reportFailure`: la riga in `tako_whatsapp_errors`). L'avviso WhatsApp
  * a Manuel per i guasti v2 non parte (servirebbe il `db` globale): restano le righe. */
-export type TurnLog={usage:UsageEvent[],errors:Failure[],meter:(e:UsageEvent)=>void,fail:(f:Failure)=>void}
+export type TurnLog={usage:UsageEvent[],errors:Failure[],meter:(e:UsageEvent)=>void,fail:(f:Failure)=>void,/** DIAGNOSTICA TEMPORANEA (giro dal vivo 31/10): testo restituito da Haiku */raw?:string}
 export function turnLog():TurnLog{const l:TurnLog={usage:[],errors:[],meter:e=>{l.usage.push(e)},fail:f=>{l.errors.push(f)}};return l}
 const cleanDetail=(s:string|undefined)=>(s??'').replace(/whatsapp:\+?\d+/g,'whatsapp:…').replace(/\+?\d{9,15}/g,'…').slice(0,160)
 /** Scrive (e svuota) consumi ed errori raccolti finora, sulla transazione del turno. Mai un'eccezione verso il turno. */
@@ -88,7 +88,10 @@ function readerFor(ctx:V2Ctx,deps:V2Deps,log:TurnLog):Reader{
  if(override)return override
  // come v1: Haiku giù / scheda non valida → avviso a Manuel (in background); il motore risponde «Non ho capito…» senza azioni
  const meter=log.meter as GroqOptions['meter']
- return new RulesThenHaikuReader(new HaikuReader({key:process.env.ANTHROPIC_API_KEY??'',meter,fetch:budgetedFetch((u,i)=>globalThis.fetch(u,i),meter),
+ return new RulesThenHaikuReader(new HaikuReader({key:process.env.ANTHROPIC_API_KEY??'',meter,fetch:budgetedFetch(async(u,i)=>{const r=await globalThis.fetch(u,i)
+   // DIAGNOSTICA TEMPORANEA: il testo della scheda restituita (blocchi `text` del messaggio), letto da una copia della risposta
+   try{const t=await r.clone().text();let raw=t;try{const d=JSON.parse(t);if(Array.isArray(d?.content))raw=d.content.filter((b:any)=>b?.type==='text').map((b:any)=>String(b.text)).join('')}catch{}log.raw=raw.slice(0,200)}catch{}
+   return r},meter),
   onError:reason=>log.fail({kind:'job_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'haiku v2: '+reason})}))}
 
 /** Catalogo come lo vede v1 (stessa funzione locale di routes/twilio-menu.ts). */
@@ -149,6 +152,10 @@ export function pdfFailedIn(reply:string):string{
  const parts=reply.split(/\n{2,}/),i=parts.findIndex(p=>/\bPDF\b/.test(p))
  if(i<0)return [copy.pdfFailed,reply.trim()].filter(Boolean).join('\n\n')
  return [...parts.slice(0,i),copy.pdfFailed,...parts.slice(i+1).filter(p=>!/\bPDF\b/.test(p))].map(p=>p.trim()).filter(Boolean).join('\n\n')}
+/** DIAGNOSTICA TEMPORANEA (giro dal vivo 31/10, da togliere): una riga `v2_haiku` quando la lettura passa da Haiku. Mai la chiave. */
+async function haikuDiag(tx:Tx,ctx:V2Ctx,d:{phrase:string,kind:string,confidence:number,msRead:number,raw?:string}){
+ const q=sql`INSERT INTO tako_whatsapp_errors(kind,restaurant_id,phone_tail,detail,alerted) VALUES(${'v2_haiku'},${ctx.tenant},${phoneTail(ctx.phone)},${JSON.stringify(d)},${false})`
+ try{await (typeof (tx as any).transaction==='function'?(tx as any).transaction((t:Tx)=>t.execute(q)):tx.execute(q))}catch(error){try{console.error(JSON.stringify({event:'v2_haiku_diag_failed',error:errText(error).slice(0,80)}))}catch{}}}
 const errText=(e:unknown)=>e instanceof Error?e.message:String(e)
 
 /** Un turno del titolare col motore v2. Restituisce il testo della risposta (eventuale PDF dopo `nextMessage` con `withMedia`).
@@ -175,8 +182,10 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
+  const t0=performance.now()
   const intent=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
+  if(intent.source==='haiku')await haikuDiag(tx,ctx,{phrase:text.slice(0,80),kind:intent.kind,confidence:intent.confidence,msRead:Math.round(performance.now()-t0),...(log.raw!==undefined?{raw:log.raw}:{})})
   res=step(state,intent,snap)
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)});await flushLog(tx,log)

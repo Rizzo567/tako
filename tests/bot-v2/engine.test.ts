@@ -297,4 +297,40 @@ describe('bot v2 motore',()=>{
   const c=conv();c.say('svuota i contorni del pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:['contorni']})
   const r=c.say('un momento',{kind:'other',text:'un momento'});expect(r.reply).toBe('Va bene, aspetto i piatti dei *Contorni* del *Menu Giorno*.');expect(r.state.kind).toBe('names_ctx')
   expect(step({kind:'idle'},I({kind:'other',text:'boh'}),victoria()).reply).toMatch(/^Non ho capito/)})
+
+ it('§7.29: «svuota tutto» senza il Menu detto → conferma; col Menu detto → diretto',()=>{
+  const s={...victoria(),ctxMenuId:''}
+  const g=menuId(s,'Menu Giorno'),c0=step({kind:'idle'},I({kind:'clear',menu:null,sections:'all'}),{...s,ctxMenuId:g})
+  expect(c0.actions).toEqual([]);expect(c0.state.kind).toBe('ask_confirm');expect(c0.reply).toBe('Svuoto tutto il *Menu Giorno* (tutti i 6 piatti)? Rispondi *sì* per svuotarlo, *no* per lasciare stare.')
+  expect(step(c0.state,I({kind:'yes'}),s).actions.length).toBe(6)
+  expect(step({kind:'idle'},I({kind:'clear',menu:null,sections:'all'}),victoria()).state.kind).toBe('ask_menu')
+  expect(step({kind:'idle'},I({kind:'clear',menu:{alias:'pranzo'},sections:'all'}),victoria()).actions.length).toBe(6)})
+
+ it('§7.30: piatti senza portata → portata dal nome, gli altri «In quale sottomenu…?», sempre proposta',()=>{
+  const c=conv();c.say('svuota il menu pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:'all'})
+  const r=c.say('lasagna al forno cotoletta alla milanese tris di mare',{kind:'list',menu:null,replace:false,guessed:true,lists:[{section:'',names:['lasagna al forno','cotoletta alla milanese','tris di mare']}]})
+  expect(r.actions).toEqual([]);expect(r.state.kind).toBe('ask_section');expect(r.reply).toContain('In quale sottomenu metto *Tris di mare*?');expect(r.reply).toContain('Non li ho ancora scritti')
+  const r2=c.say('2',{kind:'number',n:2});expect(r2.actions).toEqual([]);expect(r2.state.kind).toBe('propose')
+  const r3=c.say('sì',{kind:'yes'});expect(r3.actions.length).toBe(3);expect(vis(c.snap,'Menu Giorno','Secondi')).toContain('Tris di mare')})
+
+ it('§7.31: «no erano i primi» sposta i piatti appena scritti, con conferma',()=>{
+  const c=conv();c.say('svuota il menu pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:'all'})
+  c.say('nei secondi tagliata, orata',{kind:'list',menu:null,replace:false,lists:[{section:'secondi',names:['tagliata','orata']}]})
+  const q=c.say('no erano i primi',{kind:'move_recent',section:'primi'})
+  expect(q.actions).toEqual([]);expect(q.reply).toBe('Sposto *Tagliata* e *Orata* dai *Secondi* ai *Primi* del *Menu Giorno*? Rispondi *sì* per spostarli, *no* per lasciare stare.')
+  const y=c.say('sì',{kind:'yes'});expect(vis(c.snap,'Menu Giorno','Primi')).toEqual(['Tagliata','Orata']);expect(vis(c.snap,'Menu Giorno','Secondi')).toEqual([]);expect(y.reply).toContain('Spostati: *Tagliata*, *Orata*.')
+  const m=c.say('era il menu cena',{kind:'move_recent',menu:{alias:'cena'}});expect(m.reply).toMatch(/^Sposto \*Tagliata\* e \*Orata\* dal \*Menu Giorno\* al \*Menu Cena\*/)
+  expect(step({kind:'idle'},I({kind:'move_recent',section:'primi'}),victoria()).reply).toBe('Quali piatti sposto? Scrivimi per esempio «sposta tagliata nei primi».')})
+
+ it('§7.32/§7.33: domande di lettura e prezzo delle opzioni',()=>{
+  const s=victoria()
+  expect(step({kind:'idle'},I({kind:'ask_info',what:'presence',name:'gnocchi sorrentina',menu:null}),s).reply).toBe('Sì: *Gnocchi sorrentina* nei *Primi* del *Menu Cena*.')
+  expect(step({kind:'idle'},I({kind:'ask_info',what:'presence',name:'carbonara',menu:{alias:'pranzo'}}),s).reply).toBe('No, nel *Menu Giorno* non c’è *Carbonara*.')
+  const f=step({kind:'idle'},I({kind:'ask_info',what:'formulas',menu:{alias:'pranzo'}}),s);expect(f.reply).toBe('*Menu Giorno*: *Completo* 12 €, *Solo primo* 9 €, *Solo secondo* 10 €.');expect(f.actions).toEqual([])
+  expect(step({kind:'idle'},I({kind:'ask_info',what:'section',section:'contorni',menu:{alias:'cena'}}),s).reply).toBe('*Contorni* del *Menu Cena*:\n• Zucchine trifolate\n• Insalata mista\n• Patate al forno')
+  const q=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:'completo',price:13}),s)
+  expect(q.actions).toEqual([]);expect(q.reply).toBe('Metto *Completo* del *Menu Giorno* a 13 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.')
+  const y=step(q.state,I({kind:'yes'}),s);expect(y.actions[0]).toMatchObject({kind:'set_formula',name:'Completo',price:13,before:12})
+  const w=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:null,price:15}),s);expect(w.reply).toMatch(/^Quale opzione del \*Menu Giorno\*\?\n1\. Completo 12 €/)
+  const w2=step(w.state,I({kind:'number',n:2}),s);expect(w2.reply).toBe('Metto *Solo primo* del *Menu Giorno* a 15 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.')})
 })

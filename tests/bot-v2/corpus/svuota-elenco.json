@@ -478,6 +478,18 @@
     {
      "m": "ora togli tutto",
      "expect": {
+      "same": true,
+      "reply": [
+       "Svuoto tutto il \\*Menu Cena\\*",
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
       "sections": {
        "Menu Cena › Primi": [],
        "Menu Cena › Secondi": [],
@@ -490,7 +502,8 @@
       ]
      }
     }
-   ]
+   ],
+   "changedFromV1": "§7.29: «togli tutto» senza il nome del Menu non svuota subito: domanda «Svuoto tutto il *Menu Cena*…?», svuota al «sì»"
   },
   {
    "id": "SV-s14",

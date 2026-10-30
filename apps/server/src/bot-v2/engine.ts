@@ -33,8 +33,8 @@ export function expireState(saved:Saved|null|undefined,now:number):State{
  if(now-saved.at>HISTORY_MS){if(saved.state.kind==='names_ctx'||saved.state.kind.startsWith('ask_'))return IDLE
   if(saved.state.kind==='propose'&&saved.state.ctxSec){const {ctxSec:_c,...st}=saved.state;return st}}
  return saved.state}
-type Parked={v2:1,intent:Intent,prev:State|null,mode?:'delete_menu'}
-const park=(intent:Intent,prev:State|null,mode?:'delete_menu')=>JSON.stringify({v2:1,intent,prev,...(mode?{mode}:{})} satisfies Parked)
+type Parked={v2:1,intent:Intent,prev:State|null,mode?:'delete_menu'|'formula'}
+const park=(intent:Intent,prev:State|null,mode?:'delete_menu'|'formula')=>JSON.stringify({v2:1,intent,prev,...(mode?{mode}:{})} satisfies Parked)
 const unpark=(text:string):Parked|null=>{try{const o=JSON.parse(text);return o&&o.v2===1&&o.intent&&typeof o.intent.kind==='string'?o as Parked:null}catch{return null}}
 /** La stessa scheda col Menu scelto (risposta a «Nel *Menu Giorno* o nel *Menu Cena*?»). */
 export function withMenu(intent:Intent,menuId:string):Intent{return 'menu' in intent?{...intent,menu:{id:menuId}} as Intent:intent}
@@ -126,7 +126,7 @@ function blocks(snap:Snapshot,menu:RuleMenu,actions:MenuAction[],secIds:Set<stri
  return secsOf(snap,menu).filter(s=>secIds.has(s.id)).map(s=>R.sectionBlock(s.name,after.filter(r=>r.sectionId===s.id&&!r.hidden).map(r=>({name:r.name,isNew:created.has(s.id+'|'+plain(r.name))}))))}
 
 // ---------- elenchi ----------
-type Resolved={lists:Lists,doubts:Doubt[],unknown:{word:string,names:string[]}[],notPlaced:string[],priceIgnored?:boolean,dropped?:string[],without?:{name:string,secId:string|null}[]}
+type Resolved={lists:Lists,doubts:Doubt[],unknown:{word:string,names:string[]}[],notPlaced:string[],priceIgnored?:boolean,inferred?:boolean,dropped?:string[],without?:{name:string,secId:string|null}[]}
 /** Pezzi che non sono piatti (rete sotto il lettore): numeri, aggettivi, comandi scritti come nome («sostituisci…», «senza…»). */
 const NOT_DISH=/^(?:\d+|un[oa]?|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tant[ie]|poch[ie]|buon[ie]|buonissim\w*|ottim[ie]|quest[ie]|quell[ie]|tutt[ie]|niente|nulla|uguali?|gli stessi|le stesse|stess[ie])$|^(?:sostituisc\w*|cambi\w*|togli\w*|elimin\w*|senza|leva\w*|via|no|non)\b|\bno$/
 const FIXED_PRICE=/^(.*?)\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:€|euro)?$/i
@@ -142,7 +142,7 @@ function resolveLists(parts:ListPart[],menu:RuleMenu,snap:Snapshot,ctxSec:string
   for(const d of extra)if(d.at===undefined||d.at<0||d.at>=p.names.length)names.push(d.one)
   const word=(p.section??'').trim(),sec=word?secOf(word,secs):secs.find(s=>s.id===ctxSec)??null
   if(word&&!sec){const u=out.unknown.find(x=>x.word===word),nm=names.map(dn);if(u)u.names.push(...nm);else out.unknown.push({word,names:nm});continue}
-  const where=(n:string)=>sec??courseSection(n,secs)??(secs.length===1?secs[0]!:null)
+  const where=(n:string)=>{if(sec)return sec;out.inferred=true;return courseSection(n,secs)??(secs.length===1?secs[0]!:null)}
   for(const n0 of names){let n=n0.trim()
    {const m=plain(n).match(/^senza\s+(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+)$/);if(m){(out.without??=[]).push({name:m[1]!,secId:sec?.id??null});continue}}
    if(NOT_DISH.test(plain(n))){(out.dropped??=[]).push(n);continue}
@@ -314,6 +314,7 @@ function cmdClear(intent:Extract<Intent,{kind:'clear'}>,snap:Snapshot,keep:Keep)
  const keptNote=kept.length?[R.keptLine(kept.filter(r=>!r.hidden).map(r=>r.name))]:[]
  if(intent.sections==='all'||!words.length){
   if(!items.length)return res(R.menuAlreadyEmpty(menu.name))
+  if(!intent.menu&&isFixed(menu)){const st:State={kind:'ask_confirm',intent:{...intent,menu:{id:menu.id},confidence:1,source:'rules'},question:R.confirmClearMenu(menu.name,items.length)};if(keep)st.prev=keep;return res(st.question,st)}
   if(!isFixed(menu))return res(proposalText({kind:'propose',menuId:menu.id,lists:[],clearIds:items.map(r=>r.id),doubts:[]},snap,'new'),{kind:'propose',menuId:menu.id,lists:[],clearIds:items.map(r=>r.id),doubts:[]})
   const actions=items.map(r=>({kind:'delete',id:r.id,soft:true}) as MenuAction)
   return res(R.join([R.clearedTitle(menu.name),kept.length?null:R.menuClearedBody(items.length,secs.filter(s=>items.some(r=>r.sectionId===s.id)).map(s=>s.name),true),R.deletedLine(items.map(r=>r.name)),...keptNote,R.NEW_DISHES_HINT,R.UNDO_TAIL]),IDLE,
@@ -531,6 +532,9 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'restore':return cmdRestore(intent.names,intent.menu,snap,keep)
   case 'split':case 'join':return cmdSplitJoin(intent.kind,snap,keep)
   case 'other':return cmdOther(intent.text,snap,keep)
+  case 'move_recent':return cmdMove(intent,snap,keep)
+  case 'ask_info':return cmdInfo(intent,snap,keep)
+  case 'formula_price':return cmdFormula(intent,snap,keep)
   default:return res(R.notUnderstood(ctxName(snap)))}}
 /** Dopo un comando: la proposta in sospeso resta (la parte sui sottomenu appena scritti/svuotati decade) e si ripete in coda;
  * `names_ctx` resta finché non si scrive. */
@@ -612,6 +616,11 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   return step(prev,{kind:'list',menu:{id:menu.id},lists:[{section:sec.name,names:state.names}],replace:false,...RULES},snap)}
  const parked=unpark(state.text)
  if(state.kind==='ask_menu'){
+  if(parked?.mode==='formula'&&parked.intent.kind==='formula_price'){const pi=parked.intent,m=menuById(snap,pi.menu&&'id' in pi.menu?pi.menu.id:null),fs=(m?.formulas??[]) as {id?:string,name:string,price:number}[]
+   let f=intent.kind==='number'?fs[intent.n-1]:intent.kind==='other'?fs.find(x=>plain(x.name)===plain(intent.text)||plain(intent.text).includes(plain(x.name))):undefined
+   if(!f&&intent.kind==='formula_price'&&intent.formula)f=fs.find(x=>plain(x.name)===plain(intent.formula!))
+   if(!f)return null
+   return step(prev,{...pi,formula:f.name,price:intent.kind==='formula_price'&&intent.price>0?intent.price:pi.price},snap)}
   if(parked?.mode==='delete_menu'){const m=menuById(snap,state.options[0]);if(!m)return null
    const p=intent.kind==='other'?plain(intent.text):intent.kind==='remove'?plain(intent.names.join(' ')):intent.kind==='number'?String(intent.n):''
    const same=(pk:MenuPick)=>{if(!pk)return true;const r=resolveMenu(pk,snap);return r.kind==='one'&&r.menu.id===m.id}
@@ -664,13 +673,62 @@ function recentOf(actions:MenuAction[],snap:Snapshot):StepResult['recent']{
   if(a.kind==='delete'){const it=snap.items.find(i=>i.id===x.id);if(it&&it.sectionId)removed.push({name:it.name,secId:it.sectionId,menuId:menuIdOf(it.menu),price:it.price})}
   else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(sec)created.push({name:a.name,secId:sec.id,menuId:menuIdOf(sec.menu)})}}
  return removed.length||created.length?{removed,created}:undefined}
+// ---------- §7.31–33 ----------
+const confirmed=(i:Intent)=>!!(i as {confirmed?:boolean}).confirmed
+function askConfirm(intent:Intent,question:string,keep:Keep):Cmd{const st:State={kind:'ask_confirm',intent:{...intent,confirmed:true,confidence:1,source:'rules'} as unknown as Intent,question};if(keep)st.prev=keep;return res(question,st)}
+/** «no erano i primi», «era il menu pranzo»: i piatti appena creati (`snap.recent`) si spostano, sempre con conferma. */
+function cmdMove(intent:Extract<Intent,{kind:'move_recent'}>,snap:Snapshot,keep:Keep):Cmd{
+ const rc=snap.recent;if(!rc||snap.now-rc.at>HISTORY_MS||!rc.created.length)return res(R.WHICH_MOVE)
+ const cur=rc.created.map(c=>snap.items.find(i=>i.sectionId===c.secId&&plain(i.name)===plain(c.name)&&!i.hidden)).filter((x):x is MenuRef=>!!x)
+ if(!cur.length)return res(R.WHICH_MOVE)
+ const fromMenu=snap.menus.find(m=>m.name===cur[0]!.menu)!;let toMenu=fromMenu
+ if(intent.menu){const r=resolveMenu(intent.menu,snap,{sections:intent.section?[intent.section]:[]});if(r.kind==='ask')return askMenuState(intent,r.options,keep);if(r.kind==='none')return menuNotFound(snap);toMenu=r.menu}
+ const tsecs=secsOf(snap,toMenu),moves=cur.map(it=>({it,to:intent.section?secOf(intent.section,tsecs):tsecs.find(s=>s.name===it.section)??tsecs.find(s=>sameSection(s.name,it.section??''))??null}))
+ if(moves.some(m=>!m.to))return res(R.unknownSection([intent.section??cur[0]!.section??''],toMenu.name,tsecs.map(s=>s.name)))
+ const real=moves.filter(m=>m.to!.id!==m.it.sectionId);if(!real.length)return res(R.NOTHING_TO_DO)
+ if(!confirmed(intent))return askConfirm({...intent,menu:{id:toMenu.id}},R.confirmMove(real.map(m=>m.it.name),real[0]!.it.section??'',real[0]!.to!.name,fromMenu.name,toMenu.name),keep)
+ const actions:MenuAction[]=[...real.map(m=>({kind:'delete',id:m.it.id,soft:true}) as MenuAction),...real.map(m=>({kind:'create',sectionId:m.to!.id,name:m.it.name,price:isFixed(toMenu)?0:m.it.price,description:null}) as MenuAction)]
+ const out:string[]=[]
+ for(const m of [...new Set([fromMenu,toMenu])]){const ids=new Set(real.flatMap(x=>[x.it.sectionId??'',x.to!.id]).filter(id=>secsOf(snap,m).some(s=>s.id===id)));out.push(R.updatedTitle(m.name),...blocks(snap,m,actions,ids))}
+ return res(R.join([...out,R.movedLine(real.map(m=>m.it.name)),R.UNDO_TAIL]),IDLE,{actions,wrote:{menuId:toMenu.id,secIds:real.map(m=>m.to!.id)}})}
+/** Domande di lettura: presenza, prezzi delle opzioni, piatti di un sottomenu. Nessuna azione. */
+function cmdInfo(intent:Extract<Intent,{kind:'ask_info'}>,snap:Snapshot,keep:Keep):Cmd{
+ if(intent.what==='presence'){const name=intent.name??'';if(!plain(name))return res(R.notUnderstood(ctxName(snap)))
+  let menu:RuleMenu|null=null;if(intent.menu){const r=resolveMenu(intent.menu,snap);if(r.kind==='one')menu=r.menu}
+  const scope=menu?itemsOf(snap,menu):snap.items,hs=findDish(name,scope).filter(h=>!h.hidden)
+  if(!hs.length)return res(R.presenceNo(name,menu?.name??null))
+  const av=hs.filter(h=>h.available!==false);if(!av.length)return res(R.presenceSoldOut(hs[0]!.name,hs[0]!.section,hs[0]!.menu))
+  return res(R.presenceYes(av.slice(0,3),av.length>3))}
+ const words=intent.what==='section'&&intent.section?[intent.section]:[]
+ const mr=resolveMenu(intent.menu,snap,{sections:words,ctxMenuId:ctxMenu(keep)})
+ if(mr.kind==='ask'){const opts=intent.what==='formulas'?mr.options.filter(m=>isFixed(m)):mr.options;return askMenuState(intent,opts.length?opts:mr.options,keep)}
+ if(mr.kind==='none')return menuNotFound(snap)
+ const m=mr.menu
+ if(intent.what==='formulas'){const fs=m.formulas??[];return res(isFixed(m)&&fs.length?R.formulasLine(m.name,fs):R.noFormulas(m.name),IDLE,{ctxMenuId:m.id})}
+ const sec=secOf(intent.section??'',secsOf(snap,m));if(!sec)return res(R.unknownSection([intent.section??''],m.name,secsOf(snap,m).map(s=>s.name)))
+ return res(R.sectionList(sec.name,m.name,itemsOf(snap,m).filter(i=>i.sectionId===sec.id&&!i.hidden).map(i=>i.name)),IDLE,{ctxMenuId:m.id})}
+/** Prezzo di un'opzione del Menu fisso: sempre con conferma; più opzioni e nessuna detta → «Quale opzione?» (ask_menu con le opzioni, `mode:'formula'`). */
+function cmdFormula(intent:Extract<Intent,{kind:'formula_price'}>,snap:Snapshot,keep:Keep):Cmd{
+ const fixed=snap.menus.filter(m=>isFixed(m)&&(m.formulas??[]).length)
+ let mr=resolveMenu(intent.menu,snap,{ctxMenuId:ctxMenu(keep)})
+ if(mr.kind==='one'&&!fixed.includes(mr.menu))return res(R.noFormulas(mr.menu.name))
+ if(mr.kind==='ask'){const o=mr.options.filter(m=>fixed.includes(m));mr=o.length===1?{kind:'one',menu:o[0]!}:{kind:'ask',options:o.length?o:fixed}}
+ if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return fixed.length===1?cmdFormula({...intent,menu:{id:fixed[0]!.id}},snap,keep):menuNotFound(snap)
+ const m=mr.menu,fs=(m.formulas??[]) as {id?:string,name:string,price:number}[]
+ const want=plain(intent.formula??''),f=want?fs.find(x=>plain(x.name)===want)??fs.find(x=>plain(x.name).startsWith(want)||want.startsWith(plain(x.name))||sameName(x.name,want)):fs.length===1?fs[0]:undefined
+ if(!f){if(want)return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id},formula:null},keep,'formula'),options:fs.map(x=>x.id??x.name)})
+  return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id}},keep,'formula'),options:fs.map(x=>x.id??x.name)})}
+ if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.notUnderstood(m.name))
+ if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id},formula:f.name},R.confirmFormula(f.name,m.name,intent.price),keep)
+ return res(R.join([R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
 /** Testo della domanda aperta (per ripeterla). */
 function askText(st:Ask,snap:Snapshot):string{
  if(st.kind==='ask_pdf')return R.askPdf(st.options.map(id=>menuById(snap,id)?.name??''))
  if(st.kind==='ask_section'){const secs=st.options.map(id=>secName(snap,id));return R.askSection(st.names,secs)}
  if(st.kind==='ask_price')return R.askPrice(st.name,secName(snap,st.secId))
  const p=unpark(st.text)
- if(st.kind==='ask_menu'){if(p?.mode==='delete_menu')return R.deleteMenuAgain;return R.askMenu(st.options.map(id=>menuById(snap,id)?.name??''))}
+ if(st.kind==='ask_menu'){if(p?.mode==='delete_menu')return R.deleteMenuAgain
+  if(p?.mode==='formula'&&p.intent.kind==='formula_price'){const pi=p.intent,m=menuById(snap,pi.menu&&'id' in pi.menu?pi.menu.id:null);if(m)return R.askFormula(m.name,m.formulas??[])}return R.askMenu(st.options.map(id=>menuById(snap,id)?.name??''))}
  const opts=st.options.map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
  if(p?.intent.kind==='availability')return R.availWhich(st.word,opts)
  return opts.length===1?R.dishTypo(opts[0]!.name,opts[0]!.menu,opts[0]!.section):R.dishWhich(st.word,opts)}

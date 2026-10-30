@@ -203,7 +203,7 @@ function poolOfOne(){const d:any=dbMock.db,origTx=d.transaction,origEx=d.execute
  d.transaction=async(fn:any)=>{open++;try{return await origTx((tx:any)=>fn({execute:(q:any)=>{inTx.push(sqlOf(q));return tx.execute(q)}}))}finally{open--;if(!open)waiters.splice(0).forEach(w=>w())}}
  d.execute=async(q:any)=>{if(open)await new Promise<void>(r=>waiters.push(r));global.push(sqlOf(q));return origEx(q)}
  const rows=(list:typeof inTx,table:string)=>list.filter(x=>x.t.startsWith('INSERT INTO '+table))
- return{usage:()=>rows(inTx,'tako_whatsapp_ai_usage'),errors:()=>rows(inTx,'tako_whatsapp_errors'),globalWrites:()=>[...rows(global,'tako_whatsapp_ai_usage'),...rows(global,'tako_whatsapp_errors')],restore(){d.transaction=origTx;d.execute=origEx}}}
+ return{usage:()=>rows(inTx,'tako_whatsapp_ai_usage'),errors:()=>rows(inTx,'tako_whatsapp_errors').filter(x=>x.p[0]!=='v2_haiku'),haikuDiag:()=>rows(inTx,'tako_whatsapp_errors').filter(x=>x.p[0]==='v2_haiku').map(x=>JSON.parse(String(x.p[3]))),globalWrites:()=>[...rows(global,'tako_whatsapp_ai_usage'),...rows(global,'tako_whatsapp_errors')],restore(){d.transaction=origTx;d.execute=origEx}}}
 const haikuOk=(intent:Record<string,unknown>)=>new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(intent)}],usage:{input_tokens:100,output_tokens:20},stop_reason:'end_turn'}),{status:200,headers:{'content-type':'application/json'}})
 const OTHER={kind:'other',menu:null,menus:[],sections:[],all_sections:false,keep:[],lists:[],replace:false,out:[],in:[],names:[],n:null,phrase:null,how:'none',name:null,price:null,available:null,confidence:0.9}
 const settle=()=>new Promise(r=>setTimeout(r,30))
@@ -211,18 +211,21 @@ const settle=()=>new Promise(r=>setTimeout(r,30))
 describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s, nessuna riga d’uso)',()=>{
  it('(a) frase letta dalle regole: nessuna chiamata Haiku, risposta subito',async()=>{const pool=poolOfOne(),calls:string[]=[]
   try{const t0=performance.now();const r=await runConversation(['Contorni'],'victoria',{anthropic:async u=>{calls.push(u);return haikuOk(OTHER)}});const ms=performance.now()-t0
-   expect(calls).toEqual([]);expect(ms).toBeLessThan(200);expect(r.replies[0]!.length).toBeGreaterThan(0)}finally{pool.restore()}})
+   expect(calls).toEqual([]);expect(ms).toBeLessThan(200);expect(pool.haikuDiag()).toEqual([]);expect(r.replies[0]!.length).toBeGreaterThan(0)}finally{pool.restore()}})
  it('(b) frase per Haiku, risposta in 300 ms: un fetch, ~300 ms, uso registrato (dopo la transazione, mai atteso dentro)',async()=>{const pool=poolOfOne(),calls:string[]=[]
   try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500);expect(r.replies[0]!.length).toBeGreaterThan(0)
    // riga dei consumi già a fine turno, sulla transazione del turno (mai sul db globale): modello, 1 richiesta, token veri
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,5)).toEqual(['claude-haiku-5-5',1,100,20])
+   // DIAGNOSTICA TEMPORANEA: riga v2_haiku con frase, scheda e testo restituito
+   expect(pool.haikuDiag()).toEqual([{phrase:'aumenta tutti i primi di 1 euro',kind:'other',confidence:0.9,msRead:expect.any(Number),raw:JSON.stringify(OTHER).slice(0,200)}])
    await settle();expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})
  it('(c) Haiku che non risponde: tagliato dal budget, «other» senza azioni, tentativo contato',async()=>{const pool=poolOfOne(),calls:string[]=[]
   v2Limits.budgetMs=400;v2Limits.firstMs=300
   try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500)
    expect(r.replies[0]).not.toBe(V2_FAILED);expect(all(r.menus[1])).toBe(all(r.menus[0]))
+   expect(pool.haikuDiag()).toEqual([expect.objectContaining({kind:'other',confidence:0})])
    // tentativo fallito contato (1 richiesta, 0 token) e guasto registrato, entrambi sulla transazione del turno
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,6)).toEqual(['claude-haiku-5-5',1,0,0,0])
    expect(pool.errors().map(e=>e.p[0])).toEqual(['job_failed']);expect(String(pool.errors()[0]!.p[3])).toMatch(/haiku v2: timeout/)

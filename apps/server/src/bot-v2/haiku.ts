@@ -20,11 +20,11 @@ export const HISTORY_TURNS=6
 
 const nullable=(type:string)=>({type:[type,'null']})
 const strs={type:'array',items:{type:'string'}}
-export const INTENT_KINDS=['clear','list','swap','remove','restore','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','other'] as const
+export const INTENT_KINDS=['clear','list','swap','remove','restore','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','move_recent','ask_info','formula_price','other'] as const
 /** Schema della scheda: un oggetto piatto (tutti i campi sempre presenti) che rispecchia `Intent`; i campi che il `kind` non usa restano
  * vuoti/null. Piatto = più robusto di un anyOf per un modello piccolo; la coerenza col `kind` la controlla `parseHaikuIntent`. */
 export const INTENT_SCHEMA={type:'object',additionalProperties:false,
- required:['kind','menu','menus','sections','all_sections','keep','lists','replace','out','in','names','n','phrase','how','name','price','available','confidence'],
+ required:['kind','menu','menus','sections','all_sections','keep','section','what','formula','lists','replace','out','in','names','n','phrase','how','name','price','available','confidence'],
  properties:{
   kind:{type:'string',enum:[...INTENT_KINDS]},
   menu:nullable('string'),
@@ -32,6 +32,9 @@ export const INTENT_SCHEMA={type:'object',additionalProperties:false,
   sections:strs,
   all_sections:{type:'boolean'},
   keep:strs,
+  section:nullable('string'),
+  what:{type:'string',enum:['presence','formulas','section','none']},
+  formula:nullable('string'),
   lists:{type:'array',items:{type:'object',additionalProperties:false,required:['section','names'],properties:{section:{type:'string'},names:strs}}},
   replace:{type:'boolean'},
   out:strs,
@@ -71,6 +74,11 @@ kind:
   n = quanti piatti se detto ("sono tre piatti" → 3), altrimenti null.
 - "price": prezzo di un piatto alla carta. name, price (euro, numero). Se il bot ha appena chiesto il prezzo di un piatto, name = quel piatto.
 - "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name; menu se detto.
+- "move_recent": ripensamento sui piatti APPENA scritti: «no erano i primi», «erano secondi» → section; «era il menu pranzo» → menu.
+- "ask_info": domanda di lettura, nessuna modifica. what="presence" («c'è la carbonara?», name = il piatto), what="formulas»
+  («quanto costa il menu pranzo?», «quanto viene il completo»), what="section" («cosa c'è nei primi?», section = il sottomenu); menu se detto.
+- "formula_price": prezzo di un'opzione del Menu a prezzo fisso («metti il menu pranzo a 15 euro», «il completo a 13», «solo primo a 10»):
+  menu, formula (il nome dell'opzione detta, o null), price.
 - "other": tutto il resto (saluti, domande, lamentele, richieste che non sono nell'elenco sopra, aumenti di prezzo in blocco, ecc.).
 
 Regole:
@@ -80,7 +88,8 @@ Regole:
   se il messaggio non lo dice. Mai indovinare il Menu.
 - Usa la conversazione recente e lo stato in sospeso solo per capire a che cosa risponde il messaggio.
 - confidence da 0 a 1: quanto sei sicuro della scheda. Sotto 0.8 se hai dovuto indovinare qualcosa.
-- I campi che il kind non usa: liste vuote, null, false, how="none".`
+- I campi che il kind non usa: liste vuote, null, false, how="none", what="none".
+- confidence è SEMPRE presente.`
 
 /** Menu del locale in forma compatta (secondo blocco del system, in cache). */
 export function menuCompact(snap:Snapshot,maxPerSection=40):string{
@@ -161,6 +170,13 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
   case 'correction':{const ph=typeof r.phrase==='string'?r.phrase.trim():'';const n=typeof r.n==='number'&&Number.isInteger(r.n)&&r.n>=2&&r.n<=9?r.n:null;return ph&&(r.how==='join'||r.how==='split')?done({kind:'correction',phrase:ph,how:r.how,...(n?{n}:{})}):null}
   case 'price':{const m=menu(),name=typeof r.name==='string'?r.name.trim():'',price=r.price;if(m===undefined||m==='all'||!name||typeof price!=='number'||!(price>0)||price>10000)return null;return done({kind:'price',name,price,menu:m})}
   case 'availability':{const name=typeof r.name==='string'?r.name.trim():'',m=menu();if(m===undefined||m==='all')return null;return name&&typeof r.available==='boolean'?done({kind:'availability',name,available:r.available,...(m?{menu:m}:{})}):null}
+  case 'move_recent':{const sec=typeof r.section==='string'&&r.section.trim()?r.section.trim():undefined,m=menu();if(m===undefined||m==='all')return null;if(!sec&&!m)return null;return done({kind:'move_recent',...(sec?{section:sec}:{}),...(m?{menu:m}:{})})}
+  case 'ask_info':{const m=menu();if(m===undefined||m==='all')return null
+   if(r.what==='presence'){const name=typeof r.name==='string'?r.name.trim():'';return name?done({kind:'ask_info',what:'presence',name,menu:m}):null}
+   if(r.what==='formulas')return done({kind:'ask_info',what:'formulas',menu:m})
+   if(r.what==='section'){const sec=typeof r.section==='string'?r.section.trim():'';return sec?done({kind:'ask_info',what:'section',section:sec,menu:m}):null}
+   return null}
+  case 'formula_price':{const m=menu(),price=r.price;if(m===undefined||m==='all'||typeof price!=='number'||!(price>0)||price>1000)return null;const f=typeof r.formula==='string'&&r.formula.trim()?r.formula.trim():null;return done({kind:'formula_price',menu:m,formula:f,price})}
   case 'other':return done({kind:'other',text})
   default:return null}}
 
