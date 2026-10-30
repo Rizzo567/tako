@@ -769,14 +769,24 @@
     {
      "m": "nei contorni del menu cena senza le patate al forno",
      "expect": {
-      "same": true,
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Patate al forno"
+       ]
+      },
+      "has": {
+       "Menu Cena › Contorni": [
+        "Zucchine trifolate",
+        "Insalata mista"
+       ]
+      },
       "reply": [
-       "Patate al forno",
-       "\\?"
+       "annulla"
       ]
      }
     }
-   ]
+   ],
+   "changedFromV1": "§7.24: v1 chiedeva «Vuoi togliere …?»; v2 = remove del piatto (nome parziale che individua un solo piatto del sottomenu → tolto subito, con «annulla»)"
   }
  ]
 }

@@ -1385,15 +1385,28 @@
     {
      "m": "nei contorni senza le carote",
      "expect": {
-      "same": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Carote al burro",
+        "Carote"
+       ]
+      },
       "reply": [
-       "\\*Carote",
-       "\\?"
+       "annulla"
+      ],
+      "notReply": [
+       "\\*Carote al burro\\* \\(nuovo\\)"
       ]
      }
     }
    ],
-   "note": "Deciso in SPEC §7.7."
+   "note": "Deciso in SPEC §7.7.",
+   "changedFromV1": "§7.24: v1 chiedeva «Vuoi togliere …?»; v2 = remove del piatto (nome parziale che individua un solo piatto del sottomenu → tolto subito, con «annulla»)"
   },
   {
    "id": "R5S-2",
@@ -1434,15 +1447,28 @@
     {
      "m": "nei contorni le carote no",
      "expect": {
-      "same": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Piselli in umido"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Carote al burro",
+        "Carote"
+       ]
+      },
       "reply": [
-       "\\*Carote",
-       "\\?"
+       "annulla"
+      ],
+      "notReply": [
+       "\\*Carote al burro\\* \\(nuovo\\)"
       ]
      }
     }
    ],
-   "note": "Deciso in SPEC §7.7."
+   "note": "Deciso in SPEC §7.7.",
+   "changedFromV1": "§7.24: v1 chiedeva «Vuoi togliere …?»; v2 = remove del piatto (nome parziale che individua un solo piatto del sottomenu → tolto subito, con «annulla»)"
   },
   {
    "id": "R7-ctx",

@@ -123,3 +123,4 @@ export const availWhich=(said:string,opts:{name:string,menu:string,section?:stri
 export const availabilityWhere=(items:{name:string,menu:string,section?:string}[],available:boolean)=>andList(items.map(h=>star(h.name)+' ('+h.menu+(h.section?' › '+h.section:'')+')'))+(available?(items.length===1?' è di nuovo disponibile.':' sono di nuovo disponibili.'):(items.length===1?' segnato finito.':' segnati finiti.'))
 export const WHICH_SPLIT='Quale piatto divido? Scrivimi per esempio «fagiolini e patate sono due piatti».'
 export const WHICH_JOIN='Quali piatti unisco? Scrivimi per esempio «fagiolini e patate è un piatto solo».'
+export const whatToInsert=(sec:string,menu:string)=>'Cosa inserisco nei '+star(sec)+' del '+menuLabel(menu)+'? Scrivimi i piatti, per esempio «'+exampleFor(sec)+'».'

@@ -248,6 +248,8 @@ function mergeList(st:Propose,intent:Extract<Intent,{kind:'list'}>,snap:Snapshot
  if(intent.replace)for(const l of r.lists)clearIds=[...clearIds,...replaceIds(snap,menu,l.secId,l.names)]
  const next=tidy({...st,lists,clearIds,doubts:[...st.doubts.filter(d=>!newSecs.has(d.secId)),...r.doubts],confirm:!!st.confirm||!!intent.guessed})
  if(visibleClear(next,snap).length)next.confirm=true
+ // «no sono 3: A, B, C»: elenco riscritto con confini certi sullo stesso sottomenu della proposta = la correzione, si scrive subito
+ if(intent.replace&&!intent.guessed&&!r.doubts.length&&!r.notPlaced.length&&r.lists.every(l=>st.lists.some(x=>x.secId===l.secId))&&!liveDoubts(next).length&&!visibleClear(next,snap).length)return writeProposal(next,snap)
  return withSectionAsk(res(proposalText(next,snap,'new',{guessed:true,notes}),next),menu,r.notPlaced,snap,next)}
 const KEEP_REST=/^(?:(?:ok|si|va bene|allora)\s+)?(?:il resto (?:resta|rimane) (?:uguale|cosi|com e)|gli altri (?:restano|rimangono) (?:cosi|uguali|come sono)|basta cosi|il resto (?:va bene|uguale)|tutto il resto (?:resta|rimane) (?:uguale|cosi))$/
 /** Risposta alla proposta in sospeso. null = non è una risposta (comando nuovo). */
@@ -325,9 +327,14 @@ function cmdList(intent:Extract<Intent,{kind:'list'}>,snap:Snapshot,keep:Keep):C
  const words=intent.lists.map(l=>l.section).filter(w=>plain(w))
  const mr=resolveMenu(intent.menu,snap,{sections:words,ctxMenuId:ctxMenu(keep)})
  if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return menuNotFound(snap)
+ if(!intent.replace&&intent.lists.length===1&&!intent.lists[0]!.names.some(n=>plain(n))&&!(intent.lists[0]!.doubts??[]).length){
+  const sec=secOf(intent.lists[0]!.section,secsOf(snap,mr.menu))
+  if(sec)return res(R.whatToInsert(sec.name,mr.menu.name),{kind:'names_ctx',menuId:mr.menu.id,secId:sec.id})}
  const menu=mr.menu,r=resolveLists(intent.lists,menu,snap,ctxMenu(keep)===menu.id?ctxSecOf(keep):undefined),notes=listNotes(r,menu,snap)
  if(!r.lists.length&&r.notPlaced.length&&!r.unknown.length&&r.notPlaced.every(n=>recentRemoval(n,snap)?.secId))return cmdRestore(r.notPlaced,intent.menu,snap,keep)
  if(!r.lists.length&&!r.notPlaced.length&&r.without?.length){const w=r.without[0]!,its=itemsOf(snap,menu).filter(x=>!x.hidden&&(!w.secId||x.sectionId===w.secId)),hs=findDish(w.name,its)
+  // «senza le carote»: un solo piatto per nome (non per refuso) → tolto subito, con «annulla»
+  if(hs.length===1&&!typoOnly(hs[0]!,w.name))return cmdSwap({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},snap,keep,{[plain(w.name)]:hs[0]!.id})
   if(hs.length===1){const h=hs[0]!;return res(R.dishTypo(h.name,h.menu,h.section),{kind:'ask_dish',text:park({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},keep),word:plain(w.name),options:[h.id],forced:{}})}
   if(hs.length>1){const opts=hs.slice(0,4);return res(R.dishWhich(w.name,opts),{kind:'ask_dish',text:park({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},keep),word:plain(w.name),options:opts.map(h=>h.id),forced:{}})}
   return res(R.dishNotFound([w.name],menu.name))}
@@ -476,16 +483,18 @@ function recentRemoval(name:string,snap:Snapshot):{menu:RuleMenu,secId:string|nu
   return{menu,secId:sec?.id??null,last:k===0,names:[full,...names.filter(n=>n!==full)]}}
  return null}
 function cmdRestore(names0:string[],pick:MenuPick,snap:Snapshot,keep:Keep):Cmd{
- const names=names0.filter(n=>plain(n));if(!names.length)return res(R.notUnderstood(snap.menus[0]?.name))
+ const prices=new Map<string,string>()
+ const names=names0.filter(n=>plain(n)).map(n=>{const m=n.trim().match(PRICE_TAIL);if(m&&plain(m[1]!)){prices.set(m[1]!.trim(),m[2]!);return m[1]!.trim()}return n})
+ if(!names.length)return res(R.notUnderstood(snap.menus[0]?.name))
  const scope=pick?dishScopes(pick,snap,keep)[0]!:snap.items
  const hidden=names.map(n=>scope.find(r=>r.hidden&&(sameName(r.name,n)||findDish(n,[r]).length>0))),rest=names.filter((_,i)=>!hidden[i])
  const recs=rest.map(n=>({n,r:recentRemoval(n,snap)}))
  const undoOk=snap.lastWriteAt===undefined||snap.now-snap.lastWriteAt<=HISTORY_MS
- if(!hidden.some(Boolean)&&recs.length&&recs.every(x=>x.r?.last)&&undoOk&&recs[0]!.r!.names.every(n=>rest.some(x=>sameName(x,n)||plain(n).startsWith(plain(x)))))return res('',IDLE,{undo:true})
+ if(!prices.size&&!hidden.some(Boolean)&&recs.length&&recs.every(x=>x.r?.last)&&undoOk&&recs[0]!.r!.names.every(n=>rest.some(x=>sameName(x,n)||plain(n).startsWith(plain(x)))))return res('',IDLE,{undo:true})
  const missing=recs.filter(x=>!x.r||!x.r.secId)
  if(missing.length&&!hidden.some(Boolean)&&missing.length===recs.length){const m=historyMenu(snap)??snap.menus[0];const sec=m?secsOf(snap,m)[0]?.name??'primi':'primi';return res(R.restoreNotFound(missing[0]!.n,sec))}
  const h=hidden.filter((x):x is MenuRef=>!!x),menuName=h[0]?.menu??recs.find(x=>x.r?.secId)?.r!.menu.name,menu=snap.menus.find(m=>m.name===menuName);if(!menu)return res(R.notUnderstood(snap.menus[0]?.name))
- const lists:Lists=[];for(const x of recs)if(x.r?.secId&&x.r.menu.id===menu.id)addNames(lists,x.r.secId,[x.r.names[0]!])
+ const lists:Lists=[];for(const x of recs)if(x.r?.secId&&x.r.menu.id===menu.id){const pr=prices.get(x.n);addNames(lists,x.r.secId,[x.r.names[0]!+(pr&&!isFixed(menu)?' '+pr:'')])}
  const b=buildWrite(menu,lists,[],snap)
  for(const r of h.filter(r=>r.menu===menu.name)){b.actions.push({kind:'hidden',id:r.id,value:false});if(r.sectionId)b.secIds.add(r.sectionId)}
  return writeResult(menu,b,snap,missing.length?[R.restoreNotFound(missing[0]!.n,secsOf(snap,menu)[0]?.name??'primi')]:[],keep)}
