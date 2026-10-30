@@ -69,3 +69,13 @@ Restano: refuso di una lettera in un nome intero passa senza domanda (`sameName`
 - Suite 4369 test, 279 rossi = base. Dal vivo QA su v207: chat di Luisa della sera (r11) 7/7, r3 11/11; su v206 r10 7/7. QA ripristinato (rev 7675, menu
   identici al backup `qa-before-1030b.json`), numero finto scollegato. Sul QA restano altre coppie imparate dal banco (cicoria e broccoletti, finocchi e
   carciofi, cardi e cime = separati; rape e cavoli = un piatto; verza e cavolo nero = separati).
+
+### v208–v209 (notte): replay di TUTTE le chat vere
+Manuel: «non va bene… quando chiede il menu deve sempre mandare il pdf… stiamo regredendo?». Rigiocate tutte le 164 frasi vere dei titolari di
+Victoria (21–30/10) sul codice attuale (`tests/eval/replay-real.test.ts`, dati fuori dal repo in `~/.config/tako-webapp/bot-rl-20261029/replay-real-1030.json`)
+e, dal vivo sul QA col modello vero, le 81 frasi di Luisa dal 28/10 sera (`scenari-real.mjs`).
+Regressione trovata: dal 28/10 gli elenchi senza virgole chiedono «Va bene?», Luisa non risponde «sì» e passa alla portata dopo → ogni proposta cadeva,
+a fine serata niente scritto. Corretto (v208 `3ea8deda`, v209 `cdf1bda1`): la proposta resta e si ripete, gli elenchi si uniscono (un «sì» scrive tutto);
+richiesta di menu = sempre PDF (anche «manda», «stampa», «fammi vedere», «la carta», senza nome = Menu appena modificato); «i primi sono …» senza Menu
+usa quello del discorso; pasta + ingredienti = un piatto; «No» da solo non annulla più (il modello aveva tolto i Secondi); «Contorni» non è un piatto.
+Suite 4378, rossi = base. Dal vivo v209: 81/81 frasi vere senza errori, proposte mai perse. QA ripristinato, numero scollegato.
