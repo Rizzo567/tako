@@ -2,7 +2,7 @@
 import {describe,expect,it} from 'vitest'
 import {readFileSync} from 'node:fs'
 import {readRules,shortAnswer,pickMenu} from '../../apps/server/src/bot-v2/reader.js'
-import {FakeReader,HaikuReader,RulesThenHaikuReader,haikuRequestBody,parseHaikuIntent,HAIKU_MODEL} from '../../apps/server/src/bot-v2/haiku.js'
+import {FakeReader,HaikuReader,RulesThenHaikuReader,haikuRequestBody,parseHaikuIntent,HAIKU_MODEL,HAIKU_TIMEOUT_MS} from '../../apps/server/src/bot-v2/haiku.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
 const STRUCT=JSON.parse(readFileSync(new URL('../fixtures/victoria-struttura-1029.json',import.meta.url),'utf8')) as any[]
@@ -200,7 +200,7 @@ const card=(x:object)=>({kind:'other',menu:null,menus:[],sections:[],all_section
 describe('haiku.ts',()=>{
  it('corpo della richiesta: modello, effort low, schema, cache sul system, niente parametri vietati',()=>{
   const b=haikuRequestBody('aumenta tutti i primi di 1 euro',{...S,history:[{role:'owner',text:'ciao',at:S.now-1000},{role:'bot',text:'Ciao!',at:S.now-500},{role:'owner',text:'vecchio',at:S.now-3600_000}]},IDLE) as any
-  expect(b.model).toBe(HAIKU_MODEL);expect(b.output_config.effort).toBe('low');expect(b.output_config.format.type).toBe('json_schema')
+  expect(b.model).toBe(HAIKU_MODEL);expect(b.output_config.effort).toBe('low');expect(b.max_tokens).toBeLessThanOrEqual(400);expect(b.thinking).toEqual({type:'disabled'});expect(HAIKU_TIMEOUT_MS).toBe(6000);expect(b.output_config.format.type).toBe('json_schema')
   expect(b.output_config.format.schema.additionalProperties).toBe(false)
   expect(b.system).toHaveLength(2);expect(b.system.every((x:any)=>x.cache_control?.type==='ephemeral')).toBe(true);expect(b.system[1].text).toContain('Menu Cena')
   for(const k of ['temperature','top_p','tool_choice','tools'])expect(b).not.toHaveProperty(k)

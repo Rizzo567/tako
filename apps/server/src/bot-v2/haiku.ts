@@ -12,8 +12,9 @@ import type {Intent,ListPart,MenuPick,Reader,Snapshot,State} from './types.js'
 export const HAIKU_MODEL='claude-haiku-5-5'
 export const ANTHROPIC_URL='https://api.anthropic.com/v1/messages'
 export const ANTHROPIC_VERSION='2023-06-01'
-export const HAIKU_TIMEOUT_MS=8_000
-export const HAIKU_MAX_TOKENS=2000
+export const HAIKU_TIMEOUT_MS=6_000
+/** la scheda è piccola: 400 token bastano (v211 dal vivo: 12 s di attesa con 2000 e il ragionamento acceso) */
+export const HAIKU_MAX_TOKENS=400
 /** Turni della cronologia passati a Haiku (ultimi 10 minuti). */
 export const HISTORY_TURNS=6
 
@@ -106,7 +107,7 @@ export function describeState(state:State,snap:Snapshot):string{
   case 'names_ctx':return 'il bot ha appena svuotato '+secName(snap,state.secId)+' del '+menuName(snap,state.menuId)+': il prossimo elenco senza sottomenu va lì'
   default:return 'nessuno'}}
 
-export type HaikuBodyOptions={effort?:'low'|'medium',maxTokens?:number}
+export type HaikuBodyOptions={effort?:'low'|'medium',maxTokens?:number,/** default 'disabled' (ammesso su Haiku 5.5 a effort ≤ high: taglia la latenza) */thinking?:'disabled'|'adaptive'}
 /** Corpo della richiesta a /v1/messages (puro, per i test). */
 export function haikuRequestBody(text:string,snap:Snapshot,state:State,o:HaikuBodyOptions={}){
  const recent=[...snap.history].filter(h=>snap.now-h.at<=10*60*1000).sort((a,b)=>a.at-b.at).slice(-HISTORY_TURNS)
@@ -114,6 +115,7 @@ export function haikuRequestBody(text:string,snap:Snapshot,state:State,o:HaikuBo
  const user='Stato in sospeso: '+describeState(state,snap)+'\n\nConversazione recente (dalla più vecchia):\n'+(conv||'(nessuna)')+'\n\nMessaggio del titolare da leggere:\n«'+text+'»'
  return{model:HAIKU_MODEL,max_tokens:o.maxTokens??HAIKU_MAX_TOKENS,
   output_config:{effort:o.effort??'low',format:{type:'json_schema',schema:INTENT_SCHEMA}},
+  ...((o.thinking??'disabled')==='disabled'?{thinking:{type:'disabled'}}:{}),
   system:[{type:'text',text:SYSTEM_RULES,cache_control:{type:'ephemeral'}},{type:'text',text:menuCompact(snap),cache_control:{type:'ephemeral'}}],
   messages:[{role:'user',content:user}]}}
 

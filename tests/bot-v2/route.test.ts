@@ -14,12 +14,12 @@ vi.mock('../../apps/server/src/bot-v2/engine.ts',async(orig)=>{const m:any=await
 import {closeHarness,S,phone} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v2/harness.js'
 import {V2_FAILED,pdfFailedIn,budgetedFetch,wantsLexicon,v2Limits} from '../../apps/server/src/bot-v2/route.js'
-import {HaikuReader} from '../../apps/server/src/bot-v2/haiku.js'
+import {HaikuReader,HAIKU_TIMEOUT_MS} from '../../apps/server/src/bot-v2/haiku.js'
 import {copy} from '../../apps/server/src/lib/twilio-menu-copy.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
 afterAll(()=>closeHarness())
-afterEach(()=>{hook.step=null;hook.busy=false;hook.queued=0;v2Limits.budgetMs=11_000;v2Limits.retryAfterMs=3_000})
+afterEach(()=>{hook.step=null;hook.busy=false;hook.queued=0;v2Limits.budgetMs=8_000;v2Limits.firstMs=6_000;v2Limits.retryAfterMs=2_000})
 
 type Script=Record<string,(snap:Snapshot,state:State)=>Omit<Intent,'confidence'|'source'>|Promise<never>>
 /** Lettore finto: frase → scheda costruita a mano (con gli id veri dello snapshot). Registra lo stato ricevuto a ogni messaggio. */
@@ -144,7 +144,20 @@ describe('v2 route: seconda revisione (SPEC §7.28)',()=>{
   t=0;calls.length=0;meter.length=0
   const fast500=async(u:string)=>{calls.push(u);t+=200;return new Response('{}',{status:500})}
   await new HaikuReader({key:'k',fetch:budgetedFetch(fast500,(e:any)=>{meter.push(e)},{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
-  expect(calls.length).toBe(2);expect(meter.map(m=>m.limited)).toEqual([false,false])})
+  expect(calls.length).toBe(2);expect(meter.map(m=>m.limited)).toEqual([false,false])
+  // limiti dal vivo (QA v211): 8 s in tutto, primo tentativo 6 s, secondo solo se il primo è sotto i 2 s
+  expect(v2Limits).toEqual({budgetMs:8_000,firstMs:6_000,retryAfterMs:2_000})
+  const sigs:number[]=[];t=0;const timed=async(_u:string,i:RequestInit)=>{sigs.push(t);t+=2500;void i;return new Response('{}',{status:503})}
+  const spy=vi.spyOn(AbortSignal,'timeout');calls.length=0
+  await new HaikuReader({key:'k',fetch:budgetedFetch(timed,undefined,{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
+  // per tentativo: prima il timeout di HaikuReader, poi quello del budget del route
+  expect(spy.mock.calls.map(c=>c[0])).toEqual([HAIKU_TIMEOUT_MS,6000,HAIKU_TIMEOUT_MS]) // primo tentativo tagliato a 6 s; il secondo si ferma nel route prima di partire
+  expect(sigs.length).toBe(1) // 2,5 s > 2 s: nessun secondo tentativo
+  spy.mockRestore()
+  // primo rapido (1 s): il secondo tentativo ha solo il resto degli 8 s
+  t=0;const spy2=vi.spyOn(AbortSignal,'timeout');const quick=async()=>{t+=1000;return new Response('{}',{status:503})}
+  await new HaikuReader({key:'k',fetch:budgetedFetch(quick,undefined,{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
+  expect(spy2.mock.calls.map(c=>c[0])).toEqual([HAIKU_TIMEOUT_MS,6000,HAIKU_TIMEOUT_MS,7000]);spy2.mockRestore()})
  it('6) tetto complessivo del lettore: scaduto → «other» (nessuna azione), non l’errore fisso',async()=>{v2Limits.budgetMs=30
   const reader:Reader={read:()=>new Promise(()=>{})}
   const r=await runConversation(['svuota i primi della cena'],'victoria',{reader})

@@ -41,7 +41,7 @@ export type V2Deps={
 
 export const V2_FAILED='Non sono riuscito a leggere il menu adesso, riprova tra un minuto.'
 /** Tempi del lettore nel webhook (SPEC §7.28). Oggetto modificabile solo dai test. */
-export const v2Limits={/** tetto complessivo per il lettore (Haiku compreso) */budgetMs:11_000,/** niente secondo tentativo se il primo ha usato più di così */retryAfterMs:3_000}
+export const v2Limits={/** tetto complessivo per il lettore (Haiku compreso): QA v211, risposte a 12 s troppo vicine ai 15 s di Twilio */budgetMs:8_000,/** primo tentativo tagliato qui */firstMs:6_000,/** niente secondo tentativo se il primo ha usato più di così */retryAfterMs:2_000}
 const MIN=60*1000,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=5000
 const WRITE_LABELS:[string,string]=['WhatsApp: aggiornamento automatico','WhatsApp: pubblicazione automatica']
 const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullamento pubblicato']
@@ -49,13 +49,13 @@ const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullame
 const named=(name:string,msg:string)=>Object.assign(new Error(msg),{name})
 /** fetch per Haiku col budget del turno: secondo tentativo solo se il primo è stato rapido; ogni tentativo fallito si conta
  * (429 → `limited:true`, altri errori → richiesta senza token). I tentativi riusciti li conta già `HaikuReader` coi token veri. */
-export function budgetedFetch(base:(u:string,i:RequestInit)=>Promise<Response>,meter:GroqOptions['meter']|undefined,o:{now?:()=>number,budgetMs?:number,retryAfterMs?:number}={}){
- const now=o.now??(()=>performance.now()),start=now(),budget=o.budgetMs??v2Limits.budgetMs,retryAfter=o.retryAfterMs??v2Limits.retryAfterMs;let calls=0
+export function budgetedFetch(base:(u:string,i:RequestInit)=>Promise<Response>,meter:GroqOptions['meter']|undefined,o:{now?:()=>number,budgetMs?:number,firstMs?:number,retryAfterMs?:number}={}){
+ const now=o.now??(()=>performance.now()),start=now(),budget=o.budgetMs??v2Limits.budgetMs,first=o.firstMs??v2Limits.firstMs,retryAfter=o.retryAfterMs??v2Limits.retryAfterMs;let calls=0
  const count=(limited:boolean)=>Promise.resolve(meter?.({model:HAIKU_MODEL,prompt:0,completion:0,limited} as any)).catch(()=>{})
  return async(u:string,i:RequestInit):Promise<Response>=>{
   const used=now()-start
   if(calls++>0&&used>retryAfter)throw named('TimeoutError','haiku: niente secondo tentativo ('+Math.round(used)+' ms)')
-  const left=budget-used;if(left<=0)throw named('TimeoutError','haiku: budget finito')
+  const left=Math.min(budget-used,calls===1?first:Infinity);if(left<=0)throw named('TimeoutError','haiku: budget finito')
   const signals=[AbortSignal.timeout(Math.max(1,Math.round(left))),...(i.signal?[i.signal]:[])]
   let r:Response;try{r=await base(u,{...i,signal:signals.length>1&&typeof (AbortSignal as any).any==='function'?(AbortSignal as any).any(signals):signals[0]})}catch(e){await count(false);throw e}
   if(!r.ok)await count(r.status===429)
