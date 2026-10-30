@@ -137,3 +137,4 @@ export const confirmPrice=(name:string,price:number)=>'Metto '+star(name)+' a '+
 export const confirmAvailability=(names:string[],available:boolean)=>(available?'Segno '+andList(names.map(star))+' di nuovo disponibil'+(names.length>1?'i':'e'):'Segno '+andList(names.map(star))+' finit'+(names.length>1?'i':'o'))+'? '+CONFIRM_TAIL
 export const confirmGeneric=(preview:string)=>'Ho capito così:\n\n'+preview+'\n\n'+CONFIRM_TAIL
 export const restoredLine=(names:string[])=>(names.length===1?'Rimesso: ':'Rimessi: ')+names.map(star).join(', ')+'.'
+export const NUMBER_NO_DOUBT='Non ho capito il numero: rispondi *sì* per scriverli, *no* per lasciare stare, oppure riscrivimi i piatti.'

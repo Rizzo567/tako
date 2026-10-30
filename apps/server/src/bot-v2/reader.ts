@@ -304,11 +304,13 @@ const CHAT_W=/\b(?:(?:lo|la|li|le|ne|ce|ve)\s+(?:decid\w*|fa|fanno|faccio|fai|fa
 /** Parole da cibo che `foodish` (v1) non conosce: street food, panini, pizzeria. */
 const EXTRA_FOOD=new Set('panino panini piadina piadine toast tramezzino tramezzini hamburger burger cheeseburger kebab wrap focaccia focacce porchetta friarielli salamella crostone crostoni crostino crostini taco tacos nachos hot dog arrosticini olive fritte crocchette chips patatine bombetta bombette'.split(' '))
 const foodOk=(n:string,known:string[])=>foodish(n,known)||plain(n).split(' ').some(w=>EXTRA_FOOD.has(w))
+/** Pezzo fatto solo di giudizi/verbi/avverbi («buoni», «costano», «sono perfetti», «tutto ok»): mai un piatto. */
+const JUDGE=/^(?:(?:sono|e|era|erano|sembrano|molto|tutto|tutti|tutte|piu|meno|ancora|gia|anche|cosi|ok|bene|male)\s+)*(?:buon\w*|bell\w*|perfett\w*|giust\w*|ottim\w*|cattiv\w*|brutt\w*|pochi|poche|troppi|troppe|tanti|tante|cost\w*|vann\w*|stann\w*|rest\w*|rimang\w*|uguali|uguale|finit\w*|pront\w*|fatt[oaie]|freschi|fresche|caldi|calde|fredd\w*|ok|bene|male|cosi)$/
 const NUM_ONLY=/^(?:uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tanti|tante|pochi|poche|molti|molte)$/
 /** Prima coi sottomenu dei Menu a prezzo fisso; se non è un elenco e il Menu non è detto, di nuovo con tutti (la carta: «nelle classiche …»). */
-function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string}):{lists:ListPart[],guessed:boolean}|null{
+function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string,strictFood?:boolean}):{lists:ListPart[],guessed:boolean}|null{
  return readList0(text,snap,pick,o,false)??(menuOf(pick,snap.menus)?null:readList0(text,snap,pick,o,true))}
-function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string},allSecs:boolean):{lists:ListPart[],guessed:boolean}|null{
+function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string,strictFood?:boolean},allSecs:boolean):{lists:ListPart[],guessed:boolean}|null{
  const mk=maskPrices(stripMenuPrice(text,snap.menus)||text),tc0=mk.text,p=plain(tc0)
  if(/\?/.test(tc0)||NEG.test(p)||OTHER.test(p)||hasDigits(p)||QUESTION.test(p)||CLEAR_V.test(p))return null
  const secs=sectionsFor(pick,snap,allSecs),known=snap.items.map(r=>r.name),lex={lexicon:snap.lexicon,ask:true}
@@ -341,7 +343,10 @@ function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxS
   guessed=!!ip2.guessed;lists=[toPart(l,'')]}
  lists=lists.map(l=>({...l,names:l.names.map(mk.unmask),...(l.doubts?{doubts:l.doubts.map(d=>({...d,one:mk.unmask(d.one),parts:d.parts.map(mk.unmask)}))}:{})}))
  const said=lists.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])
- if(!said.length||said.some(n=>{const q=plain(n).replace(/\s+(?:a\s+)?\d.*$/,'');return q.length<3||NUM_ONLY.test(q)||NOT_DISH.test(q)||(!foodOk(q,known)&&!isItem(q,snap.items))}))return null
+ // Ogni locale ha piatti che nessuna lista di parole conosce («cardi e cime», «verza e cavolo nero»): basta che nessun pezzo sia una
+ // non-parola evidente (numero, giudizio, verbo, chiacchiera). Il controllo «è cibo» vale solo per gli elenchi senza verbo né virgole
+ // letti dal contesto (§7.26, `strictFood`).
+ if(!said.length||said.some(n=>{const q=plain(n).replace(/\s+(?:a\s+)?\d.*$/,'');return q.length<3||NUM_ONLY.test(q)||NOT_DISH.test(q)||JUDGE.test(q)||CHAT_W.test(q)||/\b(?:mettil|mettel|portal|portel|fall|fail|toglil|toglel|leval|levil|rimettil|cambial|spostal|lascial|tienil)\w*\b/.test(q)||(o.strictFood&&!foodOk(q,known)&&!isItem(q,snap.items))}))return null
  return{lists,guessed}}
 /** «i primi sono…», «oggi/stasera … primi …», «menu cena primi: …», elenco senza verbo = sostituzione; «nei primi inserisci/metti …» = aggiunta. */
 function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
@@ -467,7 +472,7 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
   // §7.26: con il contesto (names_ctx / ctxSec) un elenco senza verbo né virgole è sempre una proposta, e non è un elenco se ha verbi, pronomi o avverbi di tempo
   const bare=!!ctxSection&&!INSERT_V.test(p)&&!/[,;\n]/.test(t)
   if(bare&&CHAT_W.test(p))return rule({kind:'other',text:raw})
-  const l=readList(t,snap,pick,{loose,...(ctxSection?{ctxSection}:{})});if(l)return rule({kind:'list',menu:pick,lists:l.lists,replace:l.lists.some(x=>!x.section)?false:isReplace(t,snap,pick),...(l.guessed||bare?{guessed:true}:{})})}
+  const l=readList(t,snap,pick,{loose,...(ctxSection?{ctxSection}:{}),...(bare?{strictFood:true}:{})});if(l)return rule({kind:'list',menu:pick,lists:l.lists,replace:l.lists.some(x=>!x.section)?false:isReplace(t,snap,pick),...(l.guessed||bare?{guessed:true}:{})})}
  // 13) SPEC §7.16: «i contorni sono quattro / buoni», «i secondi costano 15», «sono perfetti»: un giudizio, mai un elenco → other
  {const secW=[...new Set([...COURSES,...snap.sections.map(x=>plain(x.name))])].map(esc).join('|')
   if(new RegExp('^(?:(?:i|gli|le)\\s+)?(?:'+secW+')(?:\\s+\\w+){0,3}?\\s+(?:sono|costano|costa|vanno|stanno|erano)\\s+\\S').test(ps)||/^(?:sono|e|sembrano)\s+(?:perfett\w*|buon\w*|ok|giust\w*|bell\w*|tutti|quattro|tre|due|cinque|pochi|troppi)$/.test(ps))return rule({kind:'other',text:raw})}

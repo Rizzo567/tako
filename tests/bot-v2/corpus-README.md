@@ -14,16 +14,16 @@ npx vitest run tests/bot-v2/corpus.test.ts                    # tutte le convers
 | file | casi | contenuto |
 |---|---|---|
 | `corpus/svuota-elenco.json` | 145 | svuota Menu/sottomenu, «i primi sono…», «inserisci…», contesto del sottomenu appena svuotato, liste senza virgole |
-| `corpus/dubbi.json` | 144 | «1 piatto o 2?», risposte, correzioni («… sono due piatti»), lessico imparato, batteria «e ambigue» |
+| `corpus/dubbi.json` | 146 | «1 piatto o 2?», risposte, correzioni («… sono due piatti»), lessico imparato, batteria «e ambigue» |
 | `corpus/proposte.json` | 16 | proposta in sospeso: mai persa, unita, ripetuta; «sì»/«no» |
 | `corpus/pdf.json` | 125 | richiesta di menu = PDF, «quale?», Menu vuoto, frasi che NON sono richieste |
 | `corpus/sostituzioni.json` | 32 | «togli X metti Y», refusi («Intendi *X*?»), omonimi |
-| `corpus/sessione-stasera.json` | 38 | «stasera a cena contorni …», sostituzione del giorno, sessione «cambiamo il menu cena» |
+| `corpus/sessione-stasera.json` | 40 | «stasera a cena contorni …», sostituzione del giorno, sessione «cambiamo il menu cena» |
 | `corpus/chat-vere.json` | 28 | le 28 sessioni vere (164 messaggi, `replay-real-1030.json`), una sessione = un caso |
 | `corpus/altro.json` | 115 | disponibilità, prezzi, annulla a più passi, togli/rimetti, eliminare un Menu, carta con articoli, casi «revisione 30/10» e «revisione2 31/10» (SPEC §7.18–28) |
 | `corpus/_fixtures.json` | — | menu di partenza diversi da Victoria (non è un gruppo) |
 
-Totale 643 casi. Gli attesi seguono anche SPEC §7 (decisioni del 30/10 notte): ogni incertezza decisa è diventata una nota «Deciso in SPEC §7.x»; dove §7 cambia l'atteso v1 il caso ha `changedFromV1` che comincia con «§7.x».
+Totale 647 casi. Gli attesi seguono anche SPEC §7 (decisioni del 30/10 notte): ogni incertezza decisa è diventata una nota «Deciso in SPEC §7.x»; dove §7 cambia l'atteso v1 il caso ha `changedFromV1` che comincia con «§7.x».
 
 ## Formato di un caso
 

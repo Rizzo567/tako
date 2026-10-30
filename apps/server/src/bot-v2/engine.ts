@@ -259,7 +259,8 @@ function answerPropose(st:Propose,intent:Intent,snap:Snapshot):Cmd|null{
  switch(intent.kind){
   case 'yes':return doubts.length?res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st):writeProposal(st,snap)
   case 'no':return res(R.PROPOSAL_DROPPED,st.ctxSec?{kind:'names_ctx',menuId:st.menuId,secId:st.ctxSec}:IDLE)
-  case 'number':{if(!doubts.length)return null;const d=doubts[0]!
+  case 'number':{if(!doubts.length)return res(R.join([R.NUMBER_NO_DOUBT,proposalText(st,snap,'pending')]),st) // mai svuotare la proposta per un numero
+   const d=doubts[0]!
    if(intent.n===1)return answerDoubt(st,'one',snap);if(intent.n===d.parts.length)return answerDoubt(st,'split',snap)
    return res(R.join([R.DOUBT_AGAIN,R.doubtLine(d)]),st)}
   case 'join':return doubts.length?answerDoubt(st,'one',snap):res(R.join([R.WHICH_JOIN,proposalText(st,snap,'pending')]),st)

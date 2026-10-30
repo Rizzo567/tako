@@ -4553,6 +4553,83 @@
     "ordered": true
    },
    "note": "confini certi: scritto subito o proposta; il «sì» aggiunto chiude il caso proposta"
+  },
+  {
+   "id": "QA-cardi",
+   "source": "QA dal vivo 31/10 cardi e cime",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono cardi e cime, spinaci lessi",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Cardi e cime\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Cardi",
+      "Cime",
+      "Spinaci lessi"
+     ]
+    }
+   }
+  },
+  {
+   "id": "QA-verza",
+   "source": "QA dal vivo 31/10 verza e cavolo nero",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I contorni sono verza e cavolo nero, piselli in umido",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Verza e cavolo nero\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Verza e cavolo nero",
+      "Piselli in umido"
+     ]
+    }
+   }
   }
  ]
 }

@@ -282,4 +282,13 @@ describe('bot v2 motore',()=>{
   c.say('ciao',{kind:'other',text:'ciao'})
   const r2=c.say('rimetti whisky a 6',{kind:'restore',menu:null,names:['whisky a 6']})
   expect(r2.actions).toEqual([{kind:'create',sectionId:wh.sectionId,name:'Whisky',price:6,description:null}]);expect(r2.reply).toContain('Whisky (rimesso)');expect(r2.reply).toContain('Rimesso: *Whisky*.')})
+
+ it('proposta senza dubbi: «1», «insieme», «separati» non la chiudono mai',()=>{
+  const c=conv()
+  c.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'primi',names:['carbonara','lasagne']}]})
+  const st=c.state
+  const n=c.say('1',{kind:'number',n:1});expect(n.actions).toEqual([]);expect(n.state).toEqual(st);expect(n.reply).toMatch(/^Non ho capito il numero: rispondi \*sì\*/);expect(n.reply).toContain('• Carbonara')
+  const j=c.say('insieme',{kind:'join'});expect(j.actions).toEqual([]);expect(j.state).toEqual(st);expect(j.reply).toMatch(/^Quali piatti unisco\?/)
+  const p=c.say('separati',{kind:'split'});expect(p.actions).toEqual([]);expect(p.state).toEqual(st);expect(p.reply).toMatch(/^Quale piatto divido\?/)
+  const y=c.say('sì',{kind:'yes'});expect(y.actions.length).toBe(2)})
 })

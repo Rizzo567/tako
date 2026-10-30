@@ -1761,6 +1761,110 @@
     }
    },
    "changedFromV1": "v1 sostituiva subito il sottomenu; v2 (SPEC §4 replace=true): sottomenu con piatti → proposta con «Tolgo …», scritta al «sì»; nel v1 il modello sostituiva con un piatto solo e il server aggiungeva quello mancante"
+  },
+  {
+   "id": "QA-cicoria",
+   "source": "QA dal vivo 31/10 stasera a cena contorni cicoria e broccoletti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "stasera a cena contorni cicoria e broccoletti, piselli in umido",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "piatto solo o sono (?:due|\\d) piatti separati",
+       "\\*Cicoria e broccoletti\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "note": "§7.8: la proposta toglie piatti, serve ancora il «sì»",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Contorni": [
+      "Cicoria",
+      "Broccoletti",
+      "Piselli in umido"
+     ]
+    },
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   }
+  },
+  {
+   "id": "QA-finocchi",
+   "source": "QA dal vivo 31/10 sessione cena: finocchi e carciofi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambiamo il menu cena di stasera",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*",
+       "(?i)i primi sono"
+      ]
+     }
+    },
+    {
+     "m": "contorni finocchi e carciofi, piselli in umido",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "separati",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto|Tolgo"
+      ]
+     }
+    },
+    {
+     "m": "il resto resta uguale",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Finocchi",
+        "Carciofi",
+        "Piselli in umido"
+       ]
+      }
+     }
+    }
+   ],
+   "final": {
+    "keep": [
+     "Menu Cena › Primi",
+     "Menu Cena › Secondi"
+    ]
+   }
   }
  ]
 }

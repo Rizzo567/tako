@@ -398,3 +398,24 @@ describe('seconda revisione (§7.25–27)',()=>{
   expect(body(parseHaikuIntent(card({kind:'pdf',menu:null}),'x',S))).toEqual({kind:'pdf',menu:null})
   const b=haikuRequestBody('sì ma togli la coppa',S,IDLE) as any;expect(b.system[0].text).toMatch(/«sì ma togli…»/)})
 })
+
+describe('dal vivo QA v211: nomi che la lista di parole non conosce',()=>{
+ it.each([
+  ['I contorni sono cardi e cime, spinaci lessi',null,['spinaci lessi'],'cardi e cime',['cardi','cime']],
+  ['I contorni sono verza e cavolo nero, piselli in umido',null,['piselli in umido'],'verza e cavolo nero',['verza','cavolo nero']],
+  ['stasera a cena contorni cicoria e broccoletti, piselli in umido','CENA',['piselli in umido'],'cicoria e broccoletti',['cicoria','broccoletti']],
+ ] as const)('%s',(t,m,names,one,parts)=>{
+  const r=read(t) as any;expect(r?.kind,t).toBe('list');expect(r.replace).toBe(true);expect(r.menu).toEqual(m?{id:CENA}:null)
+  expect(r.lists).toHaveLength(1);expect(r.lists[0].section).toBe('Contorni');expect(r.lists[0].names).toEqual(names)
+  expect(r.lists[0].doubts.map((d:any)=>[d.one,d.parts])).toEqual([[one,parts]])})
+ it('nomi sconosciuti con le virgole o col verbo: list',()=>{
+  expectRead('inserisci cardi gratinati, puntarelle',{kind:'list',menu:null,lists:[{section:'',names:['cardi gratinati','puntarelle']}],replace:false})
+  expectRead('contorni: puntarelle, catalogna ripassata',{kind:'list',menu:null,lists:[{section:'Contorni',names:['puntarelle','catalogna ripassata']}],replace:true})})
+ it('i giudizi e le chiacchiere restano other / null',()=>{
+  for(const t of ['i contorni sono buoni','i secondi costano 15','i contorni sono quattro','sono perfetti'])expectRead(t,{kind:'other',text:t})
+  const sec=S.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Secondi')!.id
+  expectRead('il pesce lo decido dopo',{kind:'other',text:'il pesce lo decido dopo'},{kind:'names_ctx',menuId:CENA,secId:sec})
+  expect(read('il pesce lo decido dopo')?.kind??null).not.toBe('list')
+  // §7.26: senza verbo né virgole dal contesto vale ancora «ogni nome è cibo»
+  expect(read('zxqwe plorf',{kind:'names_ctx',menuId:CENA,secId:sec})?.kind??null).not.toBe('list')})
+})
