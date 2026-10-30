@@ -757,6 +757,17 @@
     {
      "m": "fuori menù: panino con porchetta e friarielli a 10",
      "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
       "sections": {
        "Menu › Fuori menù": [
         "Panino con porchetta e friarielli"
@@ -768,33 +779,18 @@
      }
     }
    ],
-   "note": "Deciso in SPEC §7.4."
+   "note": "Deciso in SPEC §7.4.",
+   "changedFromV1": "§7.25: la scheda `list` di Haiku non scrive: proposta, scritta al «sì» (v1: creazione diretta)"
   },
   {
    "id": "RL9-2",
    "source": "bot-rl-1029 RL9 nel fuori menù aggiungi panino con porchetta e friarielli a 10",
    "start": "street",
-   "script": {
-    "nel fuori menù aggiungi panino con porchetta e friarielli a 10": {
-     "kind": "list",
-     "menu": null,
-     "lists": [
-      {
-       "section": "Fuori menù",
-       "names": [
-        "panino con porchetta e friarielli a 10"
-       ]
-      }
-     ],
-     "replace": false,
-     "confidence": 0.95,
-     "source": "haiku"
-    }
-   },
    "steps": [
     {
      "m": "nel fuori menù aggiungi panino con porchetta e friarielli a 10",
      "expect": {
+      "noModel": true,
       "sections": {
        "Menu › Fuori menù": [
         "Panino con porchetta e friarielli"
@@ -806,33 +802,17 @@
      }
     }
    ],
-   "note": "Deciso in SPEC §7.4."
+   "note": "Letto dal lettore deterministico: «la e dopo con» = ingrediente, scrittura diretta col prezzo (decisione orchestratore 31/10)"
   },
   {
    "id": "RL9-3",
    "source": "bot-rl-1029 RL9 aggiungi nei fuori menu panino con porchetta e friarielli 10 euro",
    "start": "street",
-   "script": {
-    "aggiungi nei fuori menu panino con porchetta e friarielli 10 euro": {
-     "kind": "list",
-     "menu": null,
-     "lists": [
-      {
-       "section": "Fuori menù",
-       "names": [
-        "panino con porchetta e friarielli 10 euro"
-       ]
-      }
-     ],
-     "replace": false,
-     "confidence": 0.95,
-     "source": "haiku"
-    }
-   },
    "steps": [
     {
      "m": "aggiungi nei fuori menu panino con porchetta e friarielli 10 euro",
      "expect": {
+      "noModel": true,
       "sections": {
        "Menu › Fuori menù": [
         "Panino con porchetta e friarielli"
@@ -844,7 +824,7 @@
      }
     }
    ],
-   "note": "Deciso in SPEC §7.4."
+   "note": "Letto dal lettore deterministico: «la e dopo con» = ingrediente, scrittura diretta col prezzo (decisione orchestratore 31/10)"
   },
   {
    "id": "RL10-1",
@@ -2786,6 +2766,606 @@
       "pdf": true,
       "reply": [
        "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-26a1",
+   "source": "revisione2 31/10 §7.26 dopo «svuota i primi»: il pesce lo decido dopo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "il pesce lo decido dopo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non ho capito|scrivimi"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "R2-26a2",
+   "source": "revisione2 31/10 §7.26 dopo «svuota i primi»: la pasta la fa mia madre",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "la pasta la fa mia madre",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non ho capito|scrivimi"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "R2-26a3",
+   "source": "revisione2 31/10 §7.26 dopo «svuota i primi»: carbonara come ieri",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    },
+    {
+     "m": "carbonara come ieri",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non ho capito|scrivimi"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "R2-26b",
+   "source": "revisione2 31/10 §7.26 elenco senza virgole dopo lo svuota",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena"
+    },
+    {
+     "m": "Linguine vongole Gnocchi sorrentina",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "R2-26c",
+   "source": "revisione2 31/10 §7.26 swap con coda «nei secondi»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo e metti le polpette nei secondi"
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Secondi": [
+      "Polpette"
+     ]
+    },
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Merluzzo in umido",
+      "Polpette nei secondi",
+      "Le polpette nei secondi"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-26d",
+   "source": "revisione2 31/10 §7.26 swap con «e» dubbia",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo metti la gricia e le lasagne",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)piatto solo o sono (?:due|\\d) piatti separati|non li ho ancora scritti|ho capito così|non ho ancora scritto|\\?"
+      ],
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Gricia e le lasagne"
+       ],
+       "Menu Giorno › Primi": [
+        "Gricia e le lasagne"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-26e",
+   "source": "revisione2 31/10 §7.26 swap con due piatti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo metti polpette e salsiccia",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)piatto solo o sono (?:due|\\d) piatti separati|non li ho ancora scritti|ho capito così|non ho ancora scritto|\\?"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "added": true
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Secondi": [
+      "Polpette",
+      "Salsiccia"
+     ]
+    },
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Polpette e salsiccia",
+      "Merluzzo in umido"
+     ]
+    }
+   },
+   "note": "«2» se il motore chiede il dubbio, «sì» per la conferma: alla fine 2 piatti, mai uno"
+  },
+  {
+   "id": "R2-27a",
+   "source": "revisione2 31/10 §7.27 prezzo su un Menu a prezzo fisso",
+   "start": "victoria",
+   "script": {
+    "il nodino 12": {
+     "kind": "price",
+     "name": "nodino",
+     "price": 12,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "il nodino 12",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)prezzo fisso"
+      ],
+      "prices": {
+       "Menu Cena › Secondi › Nodino alla griglia": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-27b",
+   "source": "revisione2 31/10 §7.27 prezzo su un Menu a prezzo fisso (lonza)",
+   "start": "victoria",
+   "script": {
+    "la lonza 14": {
+     "kind": "price",
+     "name": "lonza",
+     "price": 14,
+     "menu": null,
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "la lonza 14",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)prezzo fisso"
+      ],
+      "prices": {
+       "Menu Giorno › Secondi › Lonza alla griglia con rucola e pomodori": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-27c",
+   "source": "revisione2 31/10 §7.27 «Contorni» da solo non sposta la proposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono linguine al tonno gnocchi ai formaggi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "Contorni",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto",
+       "\\*Primi\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Linguine al tonno",
+      "Gnocchi ai formaggi"
+     ],
+     "Menu Giorno › Contorni": []
+    }
+   }
+  },
+  {
+   "id": "R2-25a",
+   "source": "revisione2 31/10 §7.25 swap da Haiku = proposta",
+   "start": "victoria",
+   "script": {
+    "oggi niente cotoletta di nodino, facciamo la tagliata": {
+     "kind": "swap",
+     "menu": {
+      "alias": "giorno"
+     },
+     "out": [
+      "cotoletta di nodino"
+     ],
+     "in": [
+      "tagliata"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "oggi niente cotoletta di nodino, facciamo la tagliata",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)\\?|non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Giorno › Secondi": [
+      "Tagliata"
+     ]
+    },
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Cotoletta di nodino"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-25b",
+   "source": "revisione2 31/10 §7.25 clear da Haiku = domanda",
+   "start": "victoria",
+   "script": {
+    "via tutta la pasta di stasera": {
+     "kind": "clear",
+     "menu": {
+      "alias": "cena"
+     },
+     "sections": [
+      "Primi"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "via tutta la pasta di stasera",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-25c",
+   "source": "revisione2 31/10 §7.25 remove da Haiku = «Tolgo X?»",
+   "start": "victoria",
+   "script": {
+    "la lonza oggi non la facciamo più": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "lonza alla griglia con rucola e pomodori"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "la lonza oggi non la facciamo più",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Lonza alla griglia con rucola e pomodori"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R2-25d",
+   "source": "revisione2 31/10 §7.25 «sì però togli la gricia» non è un sì",
+   "start": "victoria",
+   "script": {
+    "sì però togli la gricia": {
+     "kind": "remove",
+     "menu": null,
+     "names": [
+      "gricia"
+     ],
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono gricia carbonara amatriciana",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì però togli la gricia",
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "hasNot": {
+     "Menu Giorno › Primi": [
+      "Gricia"
+     ]
+    }
+   },
+   "note": "lo script dà la scheda giusta (remove): la proposta non si scrive con la gricia dentro"
+  },
+  {
+   "id": "R2-25e",
+   "source": "revisione2 31/10 §7.25 sì puro da Haiku scrive la proposta",
+   "start": "victoria",
+   "script": {
+    "va benissimo così": {
+     "kind": "yes",
+     "confidence": 0.95,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono gricia carbonara amatriciana",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "va benissimo così"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": [
+      "Gricia",
+      "Carbonara",
+      "Amatriciana"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R2-28a",
+   "source": "revisione2 31/10 §7.28 proposta scaduta (31 min)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo"
+    },
+    {
+     "m": "I primi sono gricia carbonara amatriciana",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "wait": 31,
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)scaduta"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Primi": []
+    }
+   }
+  },
+  {
+   "id": "R2-28b",
+   "source": "revisione2 31/10 §7.28 domanda «Quale…?» scaduta (25 min)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli l'insalata mista",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\?"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "wait": 25,
+     "expect": {
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "R2-28c",
+   "source": "revisione2 31/10 §7.28 «rimettilo» col prezzo di prima",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli le penne alla corsara",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Primi piatti": [
+        "Penne alla corsara"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimettilo",
+     "expect": {
+      "has": {
+       "Alla carta › Primi piatti": [
+        "Penne alla corsara"
+       ]
+      },
+      "prices": {
+       "Alla carta › Primi piatti › Penne alla corsara": 14
+      },
+      "notReply": [
+       "(?i)prezzo"
       ]
      }
     }

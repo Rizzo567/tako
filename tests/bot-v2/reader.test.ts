@@ -265,6 +265,8 @@ describe('SPEC §7',()=>{
  it('proposta aperta: «il resto resta uguale» = sì, «sono contorni» = sposta la proposta',()=>{
   const st:State={kind:'propose',menuId:CENA,lists:[{secId:'x',names:['Coppa']}],clearIds:[],doubts:[]}
   for(const t of ['il resto resta uguale','gli altri restano così','gli altri restano uguali','le altre restano come prima','basta così','va bene così'])expectRead(t,{kind:'yes'},st)
+  // §7.27: la parola della portata da sola non sposta la proposta
+  expectRead('Contorni',{kind:'other',text:'Contorni'},st);expectRead('nei contorni',{kind:'other',text:'nei contorni'},st)
   expectRead('sono contorni',{kind:'list',menu:null,lists:[{section:'Contorni',names:[]}],replace:false},st)
   expectRead('vanno nei contorni',{kind:'list',menu:null,lists:[{section:'Contorni',names:[]}],replace:false},st)
   expectRead('mettili nei secondi',{kind:'list',menu:null,lists:[{section:'Secondi',names:[]}],replace:false},st)
@@ -335,9 +337,12 @@ describe('residui del corpus (lettore)',()=>{
  const PIZ:Snapshot={menus:[{id:'mp',name:'MENÙ',pricing:'carta',formulas:[]}],sections:[{id:'s1',name:'Antipasti',menu:'MENÙ'},{id:'s2',name:'La Special',menu:'MENÙ'},{id:'s3',name:'Le Classiche',menu:'MENÙ'}],
   items:[{id:'i1',name:'ZUCCA MATTA',price:17,available:true,hidden:false,menu:'MENÙ',sectionId:'s2'},{id:'i2',name:'MARGHERITA',price:7,available:true,hidden:false,menu:'MENÙ',sectionId:'s3'}],history:[],now:S.now,lexicon:null}
  it('RL4: «rimettilo» = il piatto tolto per ultimo; «rimetti whisky a 6» = restore col prezzo nel nome',()=>{
-  const h={...S,history:[{role:'owner' as const,text:'togli il whisky',at:S.now-60_000},{role:'bot' as const,text:'*Drinks aggiornato*\n\nTolto: *Whisky*.\n\nPer tornare come prima scrivi *annulla* entro 10 minuti.',at:S.now-59_000}]}
+  const h:Snapshot={...S,recent:{removed:[{name:'Whisky',secId:'s',menuId:'m',price:5}],created:[],at:S.now-60_000}}
   expect(body(readRules('rimettilo',h,IDLE))).toEqual({kind:'restore',menu:null,names:['Whisky']})
-  expect(readRules('rimettilo',{...h,history:[]},IDLE)).toBeNull()
+  expect(body(readRules('rimetti whisky a 6',h,IDLE))).toEqual({kind:'restore',menu:null,names:['Whisky a 6']})
+  // il testo delle risposte del bot non conta: solo snap.recent (e scade in 10 minuti)
+  expect(readRules('rimettilo',{...S,history:[{role:'bot',text:'Tolto: *Whisky*.',at:S.now-1000}]},IDLE)).toBeNull()
+  expect(readRules('rimettilo',{...h,recent:{...h.recent!,at:S.now-11*60_000}},IDLE)).toBeNull()
   expect(readRules('rimettilo',h,{kind:'ask_dish',text:'x',word:'w',options:[],forced:{}})).toBeNull()
   expectRead('rimetti whisky a 6',{kind:'restore',menu:null,names:['whisky a 6']})})
  it('RL8: sottomenu della carta con l\'articolo («Le Classiche», «La Special»)',()=>{
@@ -372,4 +377,24 @@ describe('residui del corpus (lettore)',()=>{
   const one={...S,menus:S.menus.filter(m=>m.name!=='Menu Giorno')}
   expect(pickMenu('oggi primi carbonara',one.menus)).toEqual({alias:'giorno'})
   expectRead('oggi primi carbonara e pasta e fagioli',{kind:'list',menu:{alias:'giorno'},lists:[{section:'Primi',names:['carbonara','pasta e fagioli']}],replace:true})})
+})
+
+describe('seconda revisione (§7.25–27)',()=>{
+ it('swap: il piatto nuovo diviso come un elenco; coda «nei secondi» = sottomenu; dubbio → guessed',()=>{
+  expectRead('togli la lasagna metti la gricia, le lasagne',{kind:'swap',menu:null,out:['lasagna'],in:['Gricia','Lasagne']})
+  expectRead('togli il nodino alla griglia metti le polpette nei secondi',{kind:'swap',menu:null,out:['nodino alla griglia'],in:['Polpette']})
+  const r=read('togli il nodino alla griglia metti la gricia e le lasagne') as any
+  expect(r.kind).toBe('swap');expect(r.out).toEqual(['nodino alla griglia'])
+  if(r.in.length===1)expect(r.guessed).toBe(true);else expect(r.in).toEqual(['Gricia','Lasagne'])
+  expectRead('menu cena togli fagiolini metti tagliatelle al ragù',{kind:'swap',menu:{id:CENA},out:['fagiolini'],in:['Tagliatelle al ragù']})})
+ it('elenco senza verbo né virgole nel contesto: sempre guessed; chiacchiere → other',()=>{
+  const sec=S.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Secondi')!.id,st:State={kind:'names_ctx',menuId:CENA,secId:sec}
+  for(const t of ['il pesce lo decido dopo','la pasta la fa mia madre','carbonara come ieri'])expectRead(t,{kind:'other',text:t},st)
+  const r=read('tagliata orata al forno',st) as any;expect(r.kind).toBe('list');expect(r.guessed).toBe(true)
+  const c=read('tagliata, orata al forno',st) as any;expect(c.kind).toBe('list');expect(c.guessed).toBeUndefined()})
+ it('haiku: Menu sconosciuto = scheda non valida; prompt: «sì ma…» non è yes',()=>{
+  expect(parseHaikuIntent(card({kind:'pdf',menu:'Menu Brunch'}),'x',S)).toBeNull()
+  expect(parseHaikuIntent(card({kind:'remove',menu:'Menu Brunch',names:['x']}),'x',S)).toBeNull()
+  expect(body(parseHaikuIntent(card({kind:'pdf',menu:null}),'x',S))).toEqual({kind:'pdf',menu:null})
+  const b=haikuRequestBody('sì ma togli la coppa',S,IDLE) as any;expect(b.system[0].text).toMatch(/«sì ma togli…»/)})
 })

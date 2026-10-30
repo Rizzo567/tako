@@ -1604,8 +1604,8 @@ async function jobMessageCore(kind:'audio'|'text'|'image',ctx:Ctx,body:string,fo
    }if(budget.expired)return ''
    // 28/10 sera (vocali di Luisa «mandami menù cena da stampare»): testo scritto e trascrizione passano dalla STESSA richiesta di PDF,
    // prima del percorso che modifica i piatti (che con un PDF non deve mai partire).
-   // 30/10 (docs/bot-v2/SPEC.md): vocale del titolare v2 → la trascrizione va a bot-v2/route.ts come un messaggio scritto (motore già letto in `bs`).
-   const v2Voice=kind==='audio'&&bs.engine==='v2'?await (async()=>{const {v2Turn}=await import('../bot-v2/route.js');return db.transaction(async tx=>{await lock(tx,ctx.phone);const live=await linkedContext(tx,ctx.phone);return live?v2Turn(live,text,{tx,meter:recordUsage,...(brainOn?{}:{working:()=>{if(!quietPhones.has(ctx.phone))void inBackground(sendWhatsApp(accountSid,token,process.env.TWILIO_WHATSAPP_NUMBER||'',ctx.phone,copy.working).catch(()=>{}))}})}):''})})():null
+   // 30/10 (docs/bot-v2/SPEC.md): titolare v2 → vocale (trascrizione) o testo messo in fila vanno a bot-v2/route.ts (motore già letto in `bs`).
+   const v2Voice=bs.engine==='v2'?await (async()=>{const {v2Turn}=await import('../bot-v2/route.js');return db.transaction(async tx=>{await lock(tx,ctx.phone);const live=await linkedContext(tx,ctx.phone);return live?v2Turn(live,text,{tx,meter:recordUsage,...(brainOn?{}:{working:()=>{if(!quietPhones.has(ctx.phone))void inBackground(sendWhatsApp(accountSid,token,process.env.TWILIO_WHATSAPP_NUMBER||'',ctx.phone,copy.working).catch(()=>{}))}})}):''})})():null
    const pdf=v2Voice!==null?null:await db.transaction(tx=>pdfTurn(tx,ctx,text))
    if(v2Voice!==null)response=v2Voice
    else if(pdf)response=pdf
@@ -1756,7 +1756,7 @@ export async function twilioMenuRoutes(app:FastifyInstance){
  // AI Act (17/10): al primo messaggio di un numero già collegato, una riga «assistente automatico», una volta sola.
  const disclose=await discloseOnce(tx,phone),say=async(t:string)=>{t=await resolveLinks(tx,ctx,t);return answer(disclose&&t?copy.aiDisclosure+'\n\n'+t:t)},prefix=disclose?copy.aiDisclosure+'\n\n':''
  // 30/10 (docs/bot-v2/SPEC.md): motore v2 per locale (settings.botEngine='v2'): TUTTI i messaggi scritti del titolare passano da bot-v2/route.ts.
- if(media===0){const settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`))[0]?.settings;if(botEngineOf(settings)==='v2'){const {v2Turn}=await import('../bot-v2/route.js');return say(await v2Turn(ctx,body,{tx,settings,meter:recordUsage,working:()=>{if(!quietPhones.has(phone))void inBackground(sendWhatsApp(process.env.TWILIO_ACCOUNT_SID||'',process.env.TWILIO_AUTH_TOKEN||'',process.env.TWILIO_WHATSAPP_NUMBER||'',phone,copy.working).catch(()=>{}))}}))}}
+ if(media===0){const settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`))[0]?.settings;if(botEngineOf(settings)==='v2'){if(await turnsBusy(tx,phone)){await reserve(tx,sid);await enqueueTurn(tx,phone,sid);return{job:'text' as const,ctx,ack:'',prefix}}/* in fila dietro ai messaggi (vocali) ancora in lavorazione, come v1 */const {v2Turn}=await import('../bot-v2/route.js');return say(await v2Turn(ctx,body,{tx,settings,meter:recordUsage,working:()=>{if(!quietPhones.has(phone))void inBackground(sendWhatsApp(process.env.TWILIO_ACCOUNT_SID||'',process.env.TWILIO_AUTH_TOKEN||'',process.env.TWILIO_WHATSAPP_NUMBER||'',phone,copy.working).catch(()=>{}))}}))}}
  // 19/10 (richiesta Manuel): «sei un bot?» / «sei una persona?» → la riga «assistente automatico», una volta sola anche al primo messaggio.
  if(media===0&&botQuestion(body))return answer(copy.aiDisclosure)
  // 19/10: link della dashboard / del menu digitale. Le credenziali (account creato ora) partono a parte (REST), mai nel TwiML in cache.

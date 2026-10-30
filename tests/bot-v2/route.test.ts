@@ -7,16 +7,19 @@ vi.mock('../../apps/server/src/lib/onboarding-chat.js',async()=>(await import('.
 vi.mock('../../packages/db/src/index.ts',async()=>(await import('../eval/route-harness.js')).dbMock)
 vi.mock('../../apps/server/src/lib/menu-workspace-store.ts',async()=>(await import('../eval/route-harness.js')).storeMock)
 // motore vero, con un ritocco per test (`hook.step`) dove il contratto esteso non è ancora nel motore
-const hook=vi.hoisted(()=>({step:null as null|((real:(...a:any[])=>any,...a:any[])=>any)}))
+const hook=vi.hoisted(()=>({step:null as null|((real:(...a:any[])=>any,...a:any[])=>any),busy:false,queued:0}))
+// fila dei messaggi per numero: `hook.busy` simula un vocale ancora in lavorazione; `hook.queued` conta i messaggi messi in fila
+vi.mock('../../apps/server/src/lib/whatsapp-turn-queue.ts',async(orig)=>{const m:any=await orig();return{...m,turnsBusy:async(...a:any[])=>hook.busy||m.turnsBusy(...a),enqueueTurn:async(...a:any[])=>{hook.queued++;return m.enqueueTurn(...a)}}})
 vi.mock('../../apps/server/src/bot-v2/engine.ts',async(orig)=>{const m:any=await orig();return{...m,step:(...a:any[])=>hook.step?hook.step(m.step,...a):m.step(...a)}})
 import {closeHarness,S,phone} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v2/harness.js'
-import {V2_FAILED,pdfFailedIn} from '../../apps/server/src/bot-v2/route.js'
+import {V2_FAILED,pdfFailedIn,budgetedFetch,wantsLexicon,v2Limits} from '../../apps/server/src/bot-v2/route.js'
+import {HaikuReader} from '../../apps/server/src/bot-v2/haiku.js'
 import {copy} from '../../apps/server/src/lib/twilio-menu-copy.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
 afterAll(()=>closeHarness())
-afterEach(()=>{hook.step=null})
+afterEach(()=>{hook.step=null;hook.busy=false;hook.queued=0;v2Limits.budgetMs=11_000;v2Limits.retryAfterMs=3_000})
 
 type Script=Record<string,(snap:Snapshot,state:State)=>Omit<Intent,'confidence'|'source'>|Promise<never>>
 /** Lettore finto: frase → scheda costruita a mano (con gli id veri dello snapshot). Registra lo stato ricevuto a ogni messaggio. */
@@ -123,3 +126,60 @@ describe('v2 route: contratto esteso (revisione)',()=>{
   expect(r.replies[0]).not.toMatch(/whatsapp-pdf/)
   expect(pdfFailedIn('Ecco il PDF da stampare: *Menu Cena*.')).toBe(copy.pdfFailed)
   expect(pdfFailedIn('ALTRO')).toBe(copy.pdfFailed+'\n\nALTRO')})})
+
+/** lettore che registra lo snapshot ricevuto e risponde con lo script */
+function recorder(){const snaps:Snapshot[]=[];const reader:Reader={async read(text,snap,state){snaps.push(structuredClone(snap));const f=script[text];return f?{...(await f(snap,state)),confidence:1,source:'rules'} as Intent:{kind:'other',text,confidence:1,source:'rules'}}};return{reader,snaps}}
+
+describe('v2 route: seconda revisione (SPEC §7.28)',()=>{
+ it('6) Haiku: niente secondo tentativo dopo ~3 s; tentativi falliti contati (429 → limited)',async()=>{let t=0;const calls:any[]=[],meter:any[]=[]
+  const slow429=async(u:string,i:RequestInit)=>{calls.push(u);t+=4000;return new Response('{}',{status:429})}
+  const fetch=budgetedFetch(slow429,(e:any)=>{meter.push(e)},{now:()=>t})
+  const r=new HaikuReader({key:'k',fetch,sleep:async()=>{},meter:(e:any)=>{meter.push(e)}})
+  const snap:any={menus:[],sections:[],items:[],history:[],now:0,lexicon:null}
+  const out=await r.read('boh',snap,{kind:'idle'})
+  expect(out.kind).toBe('other');expect(out.confidence).toBe(0)
+  expect(calls.length).toBe(1)
+  expect(meter).toEqual([expect.objectContaining({limited:true,prompt:0,completion:0})])
+  // primo tentativo rapido (500) → il secondo parte, e anche lui si conta
+  t=0;calls.length=0;meter.length=0
+  const fast500=async(u:string)=>{calls.push(u);t+=200;return new Response('{}',{status:500})}
+  await new HaikuReader({key:'k',fetch:budgetedFetch(fast500,(e:any)=>{meter.push(e)},{now:()=>t}),sleep:async()=>{}}).read('boh',snap,{kind:'idle'})
+  expect(calls.length).toBe(2);expect(meter.map(m=>m.limited)).toEqual([false,false])})
+ it('6) tetto complessivo del lettore: scaduto → «other» (nessuna azione), non l’errore fisso',async()=>{v2Limits.budgetMs=30
+  const reader:Reader={read:()=>new Promise(()=>{})}
+  const r=await runConversation(['svuota i primi della cena'],'victoria',{reader})
+  expect(r.replies[0]).not.toBe(V2_FAILED);expect(r.replies[0]!.length).toBeGreaterThan(0)
+  expect(all(r.menus[1])).toBe(all(r.menus[0]))})
+ it('7) con turni in coda per il numero anche il testo v2 va in fila (e passa comunque da v2)',async()=>{const {reader,seen}=scripted(script);hook.busy=true
+  const r=await runConversation(['svuota i primi della cena'],'victoria',{reader})
+  expect(hook.queued).toBe(1)
+  expect(seen.map(x=>x.text)).toEqual(['svuota i primi della cena'])
+  expect(visible(r.menus[1],'Menu Cena','Primi')).toEqual([])
+  expect(r.replies[0]).toMatch(/Menu Cena/)})
+ it('12) lessico solo con una «e» fra due parole di cibo o una risposta a un dubbio, letto nella transazione',async()=>{
+  expect(wantsLexicon('i contorni sono fagiolini e patate',{kind:'idle'})).toBe(true)
+  expect(wantsLexicon('svuota il menu cena e mandami il pdf',{kind:'idle'})).toBe(false)
+  expect(wantsLexicon('togli la carbonara e metti la gricia',{kind:'idle'})).toBe(false)
+  expect(wantsLexicon('sono separati',{kind:'idle'})).toBe(true)
+  expect(wantsLexicon('2',{kind:'propose',menuId:'m',lists:[],clearIds:[],doubts:[{secId:'s',one:'a e b',parts:['a','b']}]})).toBe(true)
+  const {reader,snaps}=recorder()
+  await runConversation(['i contorni sono fagiolini e patate','mandami il menu cena'],'victoria',{reader})
+  expect(snaps[0]!.lexicon?.names).toContain('Zucchine trifolate')
+  expect(snaps[1]!.lexicon).toBeNull()})
+ it('8) res.recent salvato con `at` e passato al motore per 10 minuti',async()=>{const {reader,snaps}=recorder()
+  const removed=[{name:'Tagliolini cozze e pomodori',secId:'s',menuId:'m',price:0}]
+  hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);return intent.kind==='clear'?{...r,recent:{removed,created:[]}}:r}
+  await runConversation(['svuota i primi della cena','ciao',{wait:11},'ciao'],'victoria',{reader})
+  expect(snaps[0]!.recent).toBeUndefined()
+  expect(snaps[1]!.recent).toEqual({removed,created:[],at:expect.any(Number)})
+  expect(snaps[2]!.recent).toBeUndefined()})
+ it('10) proposta scaduta (31 min) → Snapshot.expiredProposal=true una volta; lo stato è idle',async()=>{const {snaps,reader}=recorder()
+  const prop:State={kind:'propose',menuId:'m',lists:[{secId:'s',names:['Carbonara']}],clearIds:[],doubts:[]}
+  hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);return intent.kind==='clear'?{...r,state:prop}:r}
+  await runConversation(['svuota i primi della cena',{wait:31},'ciao','ciao'],'victoria',{reader})
+  expect(snaps[1]!.expiredProposal).toBe(true)
+  expect(snaps[2]!.expiredProposal).toBeUndefined()
+  // senza scadenza: niente avviso
+  const b=recorder();hook.step=(real,state,intent,snap)=>{const r=real(state,intent,snap);return intent.kind==='clear'?{...r,state:prop}:r}
+  await runConversation(['svuota i primi della cena',{wait:5},'ciao'],'victoria',{reader:b.reader})
+  expect(b.snaps[1]!.expiredProposal).toBeUndefined()})})

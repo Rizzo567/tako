@@ -150,3 +150,15 @@ pulito; test con vitest solo sui propri file.
     **«Menù mezzogiorno da 12 euro»** da solo = solo il nome del Menu → PDF (§7.19).
 24. **«(nei contorni) le carote no» / «senza le carote»** = `remove`: nome parziale che individua un solo piatto del sottomenu → tolto subito con «annulla»
     (§7.11); più piatti → «Quale?».
+25. **Niente scritture dirette da Haiku.** Ogni scheda con `source:'haiku'` che scriverebbe (`list`, `swap`, `remove`, `clear` di sottomenu/Menu, `price`,
+    `availability`, `correction`, `restore`) diventa una proposta/domanda da confermare; `yes` da Haiku solo per conferme pure (nel prompt: «sì però…»,
+    «sì ma togli…» NON sono `yes`). Un Menu non riconosciuto nella scheda di Haiku = scheda non valida → «Non trovo questo Menu».
+26. **Elenchi senza verbo né virgole** (dopo uno svuota, o con `names_ctx`): sempre `guessed:true` (proposta), e scartati se contengono verbi coniugati,
+    pronomi o avverbi di tempo («il pesce lo decido dopo», «la pasta la fa mia madre», «carbonara come ieri» → `other`). Il piatto nuovo di uno `swap`
+    passa da `dish-split` come un elenco (dubbi → domanda; coda «nei secondi» = sottomenu, non parte del nome).
+27. **Prezzi mai sui Menu a prezzo fisso** (§1.11): «il nodino 12» con il Nodino solo in un Menu fisso → riga fissa, nessuna azione. «Contorni» da solo
+    (una parola) con proposta aperta NON sposta la proposta: §7.15 vale solo con un verbo («sono/vanno/mettili nei…»).
+28. **Scadenze**: le domande `ask_*` valgono 10 minuti; la proposta 30. Una proposta scaduta si dice («La proposta di prima è scaduta: non ho scritto
+    niente.») alla prima risposta dopo. I piatti appena tolti/creati stanno in `Saved.recent` (mai riletti dal testo delle risposte, che è troncato).
+    Tempo massimo complessivo per Haiku nel webhook: 11 s (niente secondo tentativo se non c'è tempo); con turni in coda per quel numero, anche il
+    testo v2 va in coda (ordine vocale/testo). Lessico e regole imparate dentro la transazione.

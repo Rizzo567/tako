@@ -4,8 +4,11 @@ import {plain} from '../lib/twilio-menu-ai.js'
 import {exampleFor} from '../lib/owner-brain-svuota.js'
 
 /** «Menu Giorno» resta così; «Drinks» → «Menu Drinks». */
-export const menuTitle=(name:string)=>{const n=name.trim();return /^men[uù]\b/i.test(n)?'Menu'+n.slice(4):'Menu '+n}
-export const menuLabel=(name:string)=>'*'+menuTitle(name)+'*'
+/** Nome del Menu come si scrive in una lista o in un esempio («Menu Giorno», «Alla carta»): mai «Menu» doppio. */
+export const menuTitle=(name:string)=>{const n=name.trim();return /^men[uù]\b/i.test(n)?'Menu'+n.slice(4):n}
+const hasMenuWord=(name:string)=>/^men[uù]\b/i.test(name.trim())
+/** Come v1 `mLabel`: «*Menu Cena*» se il nome comincia con «Menu», altrimenti «Menu *Alla carta*». */
+export const menuLabel=(name:string)=>hasMenuWord(name)?'*'+menuTitle(name)+'*':'Menu *'+name.trim()+'*'
 export const andList=(xs:string[])=>xs.length<=1?xs.join(''):xs.slice(0,-1).join(', ')+' e '+xs[xs.length-1]
 export const orList=(xs:string[])=>xs.length<=1?xs.join(''):xs.slice(0,-1).join(', ')+' o '+xs[xs.length-1]
 const star=(x:string)=>'*'+x+'*'
@@ -18,9 +21,9 @@ export const sectionHint=(sec:string)=>'Ora scrivimi i piatti nuovi, per esempio
 // ---------- blocchi ----------
 export type BlockItem={name:string,isNew:boolean}
 export const sectionBlock=(name:string,items:BlockItem[])=>star(name)+'\n'+(items.length?items.map(i=>'• '+i.name+(i.isNew?' (nuovo)':'')).join('\n'):'• nessun piatto')
-export const updatedTitle=(menu:string)=>'*'+menuTitle(menu)+' aggiornato*'
-export const clearedTitle=(menu:string)=>'*'+menuTitle(menu)+' svuotato*'
-export const deletedLine=(names:string[])=>'Eliminati: '+names.join(', ')+'.'
+export const updatedTitle=(menu:string)=>hasMenuWord(menu)?'*'+menuTitle(menu)+' aggiornato*':'Menu *'+menu.trim()+'* aggiornato'
+export const clearedTitle=(menu:string)=>hasMenuWord(menu)?'*'+menuTitle(menu)+' svuotato*':'Menu *'+menu.trim()+'* svuotato'
+export const deletedLine=(names:string[])=>(names.length===1?'Eliminato: ':'Eliminati: ')+names.map(star).join(', ')+'.'
 export const removedLine=(names:string[])=>(names.length===1?'Tolto: ':'Tolti: ')+names.map(star).join(', ')+'.'
 export const join=(parts:(string|null|undefined|false)[])=>parts.filter((x):x is string=>!!x&&!!x.trim()).join('\n\n')
 
@@ -90,7 +93,7 @@ export const availabilitySet=(names:string[],available:boolean)=>andList(names.m
 // ---------- risposte fisse ----------
 export const NO_IDLE='Ok, non ho cambiato niente. Se vuoi tornare indietro sull’ultima modifica scrivi *annulla*.'
 /** Esempi con il nome di un Menu VERO del locale (mai un Menu inventato: la cronologia non deve leggerci un Menu). */
-const pdfEx=(menu?:string)=>'«mandami il '+(menu?plain(menuTitle(menu)):'menu')+'»'
+const pdfEx=(menu?:string)=>'«mandami il '+(menu?(hasMenuWord(menu)?'':'menu ')+plain(menuTitle(menu)):'menu')+'»'
 export const greeting=(menu?:string)=>'Ciao! Dimmi cosa cambio nel menu, per esempio «i primi sono carbonara, lasagne» oppure '+pdfEx(menu)+'.'
 export const THANKS='Prego! Se ti serve altro scrivimi pure.'
 export const notUnderstood=(menu?:string)=>'Non ho capito. Scrivimi per esempio «i primi sono carbonara, lasagne» oppure '+pdfEx(menu)+'.'
@@ -107,7 +110,7 @@ export function deleteMenuQuestion(menu:string,items:number,sections:string[],fi
   +'*svuota* = tolgo '+(items===1?'il piatto':'tutti i '+piatti)+(sections.length?', restano i sottomenu '+andList(sections.map(star)):'')+(fixed?(sections.length?' e i prezzi fissi':', restano i prezzi fissi'):'')+'.\n'
   +'*elimina* = sparisce il Menu intero'+(sections.length||items?', con '+[sections.length?'sottomenu':'',items?piatti:''].filter(Boolean).join(' e '):'')+'.\n\n'
   +'Rispondi *svuota* oppure *elimina*. Se non vuoi cambiare niente scrivi *no*.'}
-export const menuDeleted=(menu:string,items:number,sections:string[])=>'*'+menuTitle(menu)+' eliminato*\n\nHo eliminato il Menu intero'+(sections.length?' con i sottomenu ('+andList(sections)+')':'')+(items?(sections.length?' e ':' con ')+(items===1?'1 piatto':items+' piatti'):'')+'.'
+export const menuDeleted=(menu:string,items:number,sections:string[])=>(hasMenuWord(menu)?'*'+menuTitle(menu)+' eliminato*':'Menu *'+menu.trim()+'* eliminato')+'\n\nHo eliminato il Menu intero'+(sections.length?' con i sottomenu ('+andList(sections)+')':'')+(items?(sections.length?' e ':' con ')+(items===1?'1 piatto':items+' piatti'):'')+'.'
 export const ALL_NOT_POSSIBLE='Questo non lo faccio su tutti i Menu insieme: scrivimi prima per uno, poi per l’altro. Non ho cambiato nulla.'
 
 // ---------- §7 (30/10 notte) ----------
@@ -124,3 +127,13 @@ export const availabilityWhere=(items:{name:string,menu:string,section?:string}[
 export const WHICH_SPLIT='Quale piatto divido? Scrivimi per esempio «fagiolini e patate sono due piatti».'
 export const WHICH_JOIN='Quali piatti unisco? Scrivimi per esempio «fagiolini e patate è un piatto solo».'
 export const whatToInsert=(sec:string,menu:string)=>'Cosa inserisco nei '+star(sec)+' del '+menuLabel(menu)+'? Scrivimi i piatti, per esempio «'+exampleFor(sec)+'».'
+
+// ---------- §7.25–28 ----------
+export const PROPOSAL_EXPIRED='La proposta di prima è scaduta: non ho scritto niente.'
+export const CONFIRM_TAIL='Rispondi *sì* per farlo, *no* per lasciare stare. Non ho ancora cambiato niente.'
+export const confirmRemove=(items:{name:string,section?:string,menu:string}[])=>'Tolgo '+andList(items.map(i=>star(i.name)+(i.section?' dai '+star(i.section):'')+' del '+menuLabel(i.menu)))+'? Rispondi *sì* per toglierl'+(items.length>1?'i':'o')+', *no* per lasciare stare.'
+export const confirmClearSecs=(secs:string[],menu:string,names:string[])=>'Svuoto i '+andList(secs.map(star))+' del '+menuLabel(menu)+' (tolgo '+andList(names)+')? '+CONFIRM_TAIL
+export const confirmPrice=(name:string,price:number)=>'Metto '+star(name)+' a '+price.toFixed(2).replace('.',',')+' €? '+CONFIRM_TAIL
+export const confirmAvailability=(names:string[],available:boolean)=>(available?'Segno '+andList(names.map(star))+' di nuovo disponibil'+(names.length>1?'i':'e'):'Segno '+andList(names.map(star))+' finit'+(names.length>1?'i':'o'))+'? '+CONFIRM_TAIL
+export const confirmGeneric=(preview:string)=>'Ho capito così:\n\n'+preview+'\n\n'+CONFIRM_TAIL
+export const restoredLine=(names:string[])=>(names.length===1?'Rimesso: ':'Rimessi: ')+names.map(star).join(', ')+'.'

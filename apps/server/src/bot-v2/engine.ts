@@ -21,6 +21,7 @@ type Lists={secId:string,names:string[]}[]
 /** Risultato di un comando: `wrote` = sottomenu scritti/svuotati per intero (la parte della proposta su di essi decade). */
 type Cmd=StepResult&{wrote?:{menuId:string,secIds:string[]}}
 const IDLE:State={kind:'idle'}
+const ctxName=(snap:Snapshot)=>(snap.menus.find(m=>m.id===(snap.ctxMenuId??SNAP_CTX))??snap.menus[0])?.name
 const EMPTY_SNAP:Snapshot={menus:[],sections:[],items:[],history:[],now:0,lexicon:null}
 const res=(reply:string,state:State=IDLE,more:Partial<Cmd>={}):Cmd=>({actions:[],reply,state,learn:[],...more})
 
@@ -28,8 +29,8 @@ const res=(reply:string,state:State=IDLE,more:Partial<Cmd>={}):Cmd=>({actions:[]
 /** Stato valido adesso: scaduto (30 min dall'ultimo aggiornamento) o assente → idle. */
 export function expireState(saved:Saved|null|undefined,now:number):State{
  if(!saved||!saved.state||typeof saved.at!=='number'||now-saved.at>STATE_TTL_MS)return IDLE
- // il sottomenu appena svuotato vale 10 minuti (poi un elenco senza sottomenu non va più lì)
- if(now-saved.at>HISTORY_MS){if(saved.state.kind==='names_ctx')return IDLE
+ // il sottomenu appena svuotato e le domande valgono 10 minuti (§7.28); la proposta 30
+ if(now-saved.at>HISTORY_MS){if(saved.state.kind==='names_ctx'||saved.state.kind.startsWith('ask_'))return IDLE
   if(saved.state.kind==='propose'&&saved.state.ctxSec){const {ctxSec:_c,...st}=saved.state;return st}}
  return saved.state}
 type Parked={v2:1,intent:Intent,prev:State|null,mode?:'delete_menu'}
@@ -261,8 +262,11 @@ function answerPropose(st:Propose,intent:Intent,snap:Snapshot):Cmd|null{
   case 'number':{if(!doubts.length)return null;const d=doubts[0]!
    if(intent.n===1)return answerDoubt(st,'one',snap);if(intent.n===d.parts.length)return answerDoubt(st,'split',snap)
    return res(R.join([R.DOUBT_AGAIN,R.doubtLine(d)]),st)}
-  case 'join':return doubts.length?answerDoubt(st,'one',snap):null
-  case 'split':return doubts.length?answerDoubt(st,'split',snap):null
+  case 'join':return doubts.length?answerDoubt(st,'one',snap):res(R.join([R.WHICH_JOIN,proposalText(st,snap,'pending')]),st)
+  case 'split':{if(doubts.length)return answerDoubt(st,'split',snap)
+   const c=st.lists.flatMap(l=>l.names).filter(n=>/\s(?:e|ed)\s/i.test(n))
+   if(c.length===1){const r=correctProposal(st,{kind:'correction',phrase:c[0]!,how:'split',confidence:1,source:'rules'},snap);if(r)return r}
+   return res(R.join([R.WHICH_SPLIT,proposalText(st,snap,'pending')]),st)}
   case 'correction':{const ans=intent.how==='join'?'one':'split'
    const d=doubts.find(x=>sameName(x.one,intent.phrase)||lexKey(x.one)===lexKey(intent.phrase))
    if(d&&d===doubts[0])return answerDoubt(st,ans,snap)
@@ -331,7 +335,8 @@ function cmdList(intent:Extract<Intent,{kind:'list'}>,snap:Snapshot,keep:Keep):C
   const sec=secOf(intent.lists[0]!.section,secsOf(snap,mr.menu))
   if(sec)return res(R.whatToInsert(sec.name,mr.menu.name),{kind:'names_ctx',menuId:mr.menu.id,secId:sec.id})}
  const menu=mr.menu,r=resolveLists(intent.lists,menu,snap,ctxMenu(keep)===menu.id?ctxSecOf(keep):undefined),notes=listNotes(r,menu,snap)
- if(!r.lists.length&&r.notPlaced.length&&!r.unknown.length&&r.notPlaced.every(n=>recentRemoval(n,snap)?.secId))return cmdRestore(r.notPlaced,intent.menu,snap,keep)
+ const justRemoved=(n:string)=>{const x=recentRemoval(n,snap),at=snap.recent?.at??0;return !!x?.secId&&x.last&&!snap.history.some(t=>t.role==='owner'&&t.at>at)}
+ if(!r.lists.length&&r.notPlaced.length&&!r.unknown.length&&r.notPlaced.every(justRemoved))return cmdRestore(r.notPlaced,intent.menu,snap,keep)
  if(!r.lists.length&&!r.notPlaced.length&&r.without?.length){const w=r.without[0]!,its=itemsOf(snap,menu).filter(x=>!x.hidden&&(!w.secId||x.sectionId===w.secId)),hs=findDish(w.name,its)
   // «senza le carote»: un solo piatto per nome (non per refuso) → tolto subito, con «annulla»
   if(hs.length===1&&!typoOnly(hs[0]!,w.name))return cmdSwap({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},snap,keep,{[plain(w.name)]:hs[0]!.id})
@@ -383,7 +388,7 @@ function resolveOuts(intent:Extract<Intent,{kind:'swap'|'remove'}>,said:string[]
  return{hits,notFound}}
 function cmdSwap(intent:Extract<Intent,{kind:'swap'|'remove'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>):Cmd{
  const outs=intent.kind==='swap'?intent.out:intent.names,ins=intent.kind==='swap'?intent.in.filter(n=>plain(n)):[]
- if(!outs.some(n=>plain(n)))return res(R.notUnderstood(snap.menus[0]?.name))
+ if(!outs.some(n=>plain(n)))return res(R.notUnderstood(ctxName(snap)))
  const scope0=dishScopes(intent.menu,snap,keep),found=(n:string)=>scope0.some(sc=>findDish(n,sc).length>0)
  const outs2=outs.filter(n=>plain(n)).flatMap(n=>{if(found(n)||!/\s(?:e|ed)\s/i.test(n))return[n];const ps=n.split(/\s+(?:e|ed)\s+/i).map(x=>x.replace(/^(?:(?:il|lo|la|i|gli|le)\s+|l['’]\s*)/i,'').trim()).filter(Boolean);return ps.length>1?ps:[n]})
  const r=resolveOuts(intent,outs2,snap,keep,forced);if('ask' in r)return r.ask
@@ -396,12 +401,15 @@ function cmdSwap(intent:Extract<Intent,{kind:'swap'|'remove'}>,snap:Snapshot,kee
   for(const mn of menus){const m=snap.menus.find(x=>x.name===mn);if(!m)continue;out.push(R.updatedTitle(m.name),...blocks(snap,m,actions,new Set(r.hits.filter(h=>h.menu===mn).map(h=>h.sectionId??''))))}
   return res(R.join([...out,R.eliminatedLine([...new Set(r.hits.map(h=>h.name))]),R.UNDO_TAIL]),IDLE,{actions})}
  if(menus.length>1)return res(R.oneMenuAtATime(menus))
- const menu=snap.menus.find(m=>m.name===menus[0]);if(!menu)return res(R.notUnderstood(snap.menus[0]?.name))
+ const menu=snap.menus.find(m=>m.name===menus[0]);if(!menu)return res(R.notUnderstood(ctxName(snap)))
  const outs1=[...new Map(r.hits.map(h=>[h.id,h])).values()],outIds=new Set(outs1.map(h=>h.id)),vb=vocabOf(snap)
  if(ins.length&&ins.length===outs1.length&&ins.every((n,k)=>sameName(n,outs1[k]!.name)))return res(R.sameDish(outs1.map(h=>h.name)))
  if(ins.length&&!isFixed(menu)&&!ins.every(n=>PRICE_TAIL.test(n)))return res(R.swapNeedsPrice(menu.name))
  const lists:Lists=[]
  ins.forEach((n,k)=>{const o=outs1[ins.length===outs1.length?k:Math.min(k,outs1.length-1)]!;if(o.sectionId)addNames(lists,o.sectionId,[dishName(n,vb)])})
+ if((intent as {guessed?:boolean}).guessed||(intent.kind==='swap'&&intent.source==='haiku')){// §7.25/§7.26: si propone (Tolgo X + piatti nuovi), un «sì» scrive
+  const doubts:Doubt[]=lists.flatMap(l=>l.names.filter(n=>/\s(?:e|ed)\s/i.test(n)).map(n=>({secId:l.secId,one:n,parts:n.split(/\s+(?:e|ed)\s+/i).map(x=>dishName(x,vb))})))
+  const st:Propose={kind:'propose',menuId:menu.id,lists,clearIds:[...outIds],doubts,confirm:true};return res(proposalText(st,snap,'new',{guessed:true}),tidy(st))}
  const b=buildWrite(menu,lists,[],snap,outIds)
  const at=(a:MenuAction):MenuAction=>{if(a.kind!=='create'||ins.length!==outs1.length)return a;const k=ins.findIndex(n=>plain(dishName(n,vb))===plain(a.name));const o=k>=0?outs1[k]:undefined;return o&&o.sectionId===a.sectionId?{...a,afterId:o.id}:a}
  const actions=[...b.actions.map(at),...outs1.map(h=>({kind:'delete',id:h.id,soft:true}) as MenuAction)]
@@ -430,10 +438,11 @@ function dishHits(name:string,pick:MenuPick,snap:Snapshot,pref:(m:RuleMenu)=>boo
  return[]}
 const sameAll=(hs:MenuRef[])=>hs.length>0&&hs.every(h=>plain(h.name)===plain(hs[0]!.name))
 function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot):Cmd{
- const hs=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m)),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
+ const hs0=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m)),hs=hs0.filter(h=>snap.menus.some(m=>m.name===h.menu&&!isFixed(m))),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
+ if(!use.length&&hs0.length)return res(R.FIXED_NO_PRICE) // §1.11 / §7.27: il prezzo è delle opzioni, non dei piatti
  if(!use.length)return res(R.dishNotFound([intent.name],null))
  if(use.length>1)return res(R.priceWhich(intent.name,use.slice(0,4)))
- if(!(intent.price>=0)||!Number.isFinite(intent.price))return res(R.notUnderstood(snap.menus[0]?.name))
+ if(!(intent.price>=0)||!Number.isFinite(intent.price))return res(R.notUnderstood(ctxName(snap)))
  return res(R.join([R.priceSet(use[0]!.name,intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'price',id:use[0]!.id,price:intent.price}]})}
 function cmdAvailability(intent:Extract<Intent,{kind:'availability'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>={}):Cmd{
  const k=plain(intent.name),f=(forced[k]??'').split(',').map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
@@ -463,47 +472,44 @@ function execDeleteMenu(m:RuleMenu,snap:Snapshot):Cmd{
  return res(R.join([R.menuDeleted(m.name,n,secs.map(s=>s.name)),R.UNDO_TAIL]),IDLE,{actions:[{kind:'delete_menu',menuId:m.id,name:m.name,withItems:true,items:n}],wrote:{menuId:m.id,secIds:secs.map(s=>s.id)}})}
 /** «separati» / «insieme» senza un dubbio aperto: correzione dei piatti appena scritti (ultima risposta del bot), altrimenti domanda. */
 function cmdSplitJoin(kind:'split'|'join',snap:Snapshot,keep:Keep):Cmd{
- const last=[...snap.history].filter(t=>t.role==='bot'&&snap.now-t.at<=HISTORY_MS).sort((a,b)=>b.at-a.at)[0]
- const news=last?[...last.text.matchAll(/^• (.+) \(nuovo\)$/gm)].map(m=>m[1]!):[]
+ const rc=snap.recent,news=rc&&snap.now-rc.at<=HISTORY_MS?rc.created.map(c=>c.name):[]
  const corr=(phrase:string)=>cmdCorrection({kind:'correction',phrase,how:kind,confidence:1,source:'rules'},snap,keep)
  if(kind==='split'){const c=news.filter(n=>/\s(?:e|ed)\s/i.test(n));if(c.length===1)return corr(c[0]!);return res(R.WHICH_SPLIT)}
  const keys=news.map(lexKey),rule=(snap.lexicon?.rules??[]).find(r=>r.kind==='split'&&r.parts.length>1&&r.parts.every(p=>keys.includes(p)))
  if(rule)return corr(rule.phrase)
  return res(R.WHICH_JOIN)}
 /** «rimetti X»: piatto nascosto → visibile; tolto con l'ultima scrittura → «annulla» di quella; tolto da poco → ricreato nel suo sottomenu. */
-function recentRemoval(name:string,snap:Snapshot):{menu:RuleMenu,secId:string|null,last:boolean,names:string[]}|null{
- const bots=[...snap.history].filter(t=>t.role==='bot'&&snap.now-t.at<=HISTORY_MS).sort((a,b)=>b.at-a.at)
- for(let k=0;k<bots.length;k++){const t=bots[k]!.text,line=t.split('\n').find(l=>/^(?:Tolt[oi]|Eliminat[oi]): /.test(l));if(!line)continue
-  const body=line.replace(/^[^:]+: /,'').replace(/\.$/,''),names=body.includes('*')?[...body.matchAll(/\*([^*]+)\*/g)].map(m=>m[1]!):body.split(/, /)
-  if(!names.some(n=>sameName(n,name)||plain(n).startsWith(plain(name)+' ')))continue
-  const title=t.match(/^\*(.+?) (?:aggiornato|svuotato)\*/m)?.[1]??'',menu=snap.menus.find(m=>R.menuTitle(m.name)===title);if(!menu)continue
-  const heads=[...t.matchAll(/^\*([^*\n]+)\*\n•/gm)].map(m=>m[1]!),secs=secsOf(snap,menu),hs=heads.map(h=>secs.find(s=>s.name===h)).filter((s):s is SectionRef=>!!s)
-  const full=names.find(n=>sameName(n,name)||plain(n).startsWith(plain(name)+' '))!
-  const sec=hs.length===1?hs[0]!:courseSection(full,secs)
-  return{menu,secId:sec?.id??null,last:k===0,names:[full,...names.filter(n=>n!==full)]}}
- return null}
+/** Piatto tolto dalle ultime scritture (`snap.recent`, mai riletto dal testo delle risposte). `last` = tolto con l'ultima scrittura. */
+function recentRemoval(name:string,snap:Snapshot):{menu:RuleMenu,secId:string|null,last:boolean,names:string[],price:number}|null{
+ const rc=snap.recent;if(!rc||snap.now-rc.at>HISTORY_MS)return null
+ const hit=(n:string)=>sameName(n,name)||plain(n).startsWith(plain(name)+' ')
+ const x=rc.removed.find(r=>hit(r.name));if(!x)return null
+ const menu=menuById(snap,x.menuId);if(!menu)return null
+ return{menu,secId:snap.sections.some(s=>s.id===x.secId)?x.secId:null,last:snap.lastWriteAt===undefined||Math.abs(snap.lastWriteAt-rc.at)<1000,names:[x.name,...rc.removed.filter(r=>r!==x).map(r=>r.name)],price:x.price}}
 function cmdRestore(names0:string[],pick:MenuPick,snap:Snapshot,keep:Keep):Cmd{
  const prices=new Map<string,string>()
  const names=names0.filter(n=>plain(n)).map(n=>{const m=n.trim().match(PRICE_TAIL);if(m&&plain(m[1]!)){prices.set(m[1]!.trim(),m[2]!);return m[1]!.trim()}return n})
- if(!names.length)return res(R.notUnderstood(snap.menus[0]?.name))
+ if(!names.length)return res(R.notUnderstood(ctxName(snap)))
  const scope=pick?dishScopes(pick,snap,keep)[0]!:snap.items
  const hidden=names.map(n=>scope.find(r=>r.hidden&&(sameName(r.name,n)||findDish(n,[r]).length>0))),rest=names.filter((_,i)=>!hidden[i])
  const recs=rest.map(n=>({n,r:recentRemoval(n,snap)}))
  const undoOk=snap.lastWriteAt===undefined||snap.now-snap.lastWriteAt<=HISTORY_MS
- if(!prices.size&&!hidden.some(Boolean)&&recs.length&&recs.every(x=>x.r?.last)&&undoOk&&recs[0]!.r!.names.every(n=>rest.some(x=>sameName(x,n)||plain(n).startsWith(plain(x)))))return res('',IDLE,{undo:true})
+ if(!prices.size&&!hidden.some(Boolean)&&recs.length&&recs.every(x=>x.r?.last)&&undoOk&&!(snap.recent?.created.length)&&recs[0]!.r!.names.every(n=>rest.some(x=>sameName(x,n)||plain(n).startsWith(plain(x)))))return res('',IDLE,{undo:true})
  const missing=recs.filter(x=>!x.r||!x.r.secId)
  if(missing.length&&!hidden.some(Boolean)&&missing.length===recs.length){const m=historyMenu(snap)??snap.menus[0];const sec=m?secsOf(snap,m)[0]?.name??'primi':'primi';return res(R.restoreNotFound(missing[0]!.n,sec))}
- const h=hidden.filter((x):x is MenuRef=>!!x),menuName=h[0]?.menu??recs.find(x=>x.r?.secId)?.r!.menu.name,menu=snap.menus.find(m=>m.name===menuName);if(!menu)return res(R.notUnderstood(snap.menus[0]?.name))
- const lists:Lists=[];for(const x of recs)if(x.r?.secId&&x.r.menu.id===menu.id){const pr=prices.get(x.n);addNames(lists,x.r.secId,[x.r.names[0]!+(pr&&!isFixed(menu)?' '+pr:'')])}
+ const h=hidden.filter((x):x is MenuRef=>!!x),menuName=h[0]?.menu??recs.find(x=>x.r?.secId)?.r!.menu.name,menu=snap.menus.find(m=>m.name===menuName);if(!menu)return res(R.notUnderstood(ctxName(snap)))
+ const lists:Lists=[];for(const x of recs)if(x.r?.secId&&x.r.menu.id===menu.id){const pr=prices.get(x.n)??(x.r.price>0?String(x.r.price):'');addNames(lists,x.r.secId,[x.r.names[0]!+(pr&&!isFixed(menu)?' '+pr:'')])}
  const b=buildWrite(menu,lists,[],snap)
  for(const r of h.filter(r=>r.menu===menu.name)){b.actions.push({kind:'hidden',id:r.id,value:false});if(r.sectionId)b.secIds.add(r.sectionId)}
- return writeResult(menu,b,snap,missing.length?[R.restoreNotFound(missing[0]!.n,secsOf(snap,menu)[0]?.name??'primi')]:[],keep)}
+ const w=writeResult(menu,b,snap,missing.length?[R.restoreNotFound(missing[0]!.n,secsOf(snap,menu)[0]?.name??'primi')]:[],keep)
+ const back=[...b.actions.filter(a=>a.kind==='create').map(a=>(a as any).name as string),...h.filter(r=>r.menu===menu.name).map(r=>r.name)]
+ return back.length?{...w,reply:w.reply.replace(/ \(nuovo\)$/gm,' (rimesso)').replace(R.UNDO_TAIL,R.restoredLine(back)+'\n\n'+R.UNDO_TAIL)}:w}
 /** «cambiamo il menu cena di stasera» e simili (`other` che nomina un Menu): guida fissa (§7.7), nessuna azione. */
 function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP):Cmd{const p=plain(text)
  {const ms=menusIn(text,snap.menus);if(ms.length===1&&/\b(?:cambi\w*|modific\w*|aggiorn\w*|rifacciamo|rifare|facciamo|sistem\w*|prepar\w*)\b/.test(p))return res(R.sessionGuide(ms[0]!.name),IDLE,{ctxMenuId:ms[0]!.id})}
  if(/\bgrazie\b|^(?:ok|okay|perfetto|ottimo|va bene|bene|benissimo|gentilissim\w*|bravo|brava)\b/.test(p))return res(R.THANKS)
- if(/^(?:ciao|buongiorno|buon giorno|buonasera|buona sera|salve|ehi|hey|eccomi)\b/.test(p))return res(R.greeting(snap.menus[0]?.name))
- return res(R.notUnderstood(snap.menus[0]?.name))}
+ if(/^(?:ciao|buongiorno|buon giorno|buonasera|buona sera|salve|ehi|hey|eccomi)\b/.test(p))return res(R.greeting(ctxName(snap)))
+ return res(R.notUnderstood(ctxName(snap)))}
 function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,string>={}):Cmd{
  switch(intent.kind){
   case 'clear':return cmdClear(intent,snap,keep)
@@ -520,14 +526,14 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'restore':return cmdRestore(intent.names,intent.menu,snap,keep)
   case 'split':case 'join':return cmdSplitJoin(intent.kind,snap,keep)
   case 'other':return cmdOther(intent.text,snap)
-  default:return res(R.notUnderstood(snap.menus[0]?.name))}}
+  default:return res(R.notUnderstood(ctxName(snap)))}}
 /** Dopo un comando: la proposta in sospeso resta (la parte sui sottomenu appena scritti/svuotati decade) e si ripete in coda;
  * `names_ctx` resta finché non si scrive. */
 function finish(r:Cmd,keep:Keep,snap:Snapshot):StepResult{
  const {wrote,...out}=r
  if(!keep)return out
  if(keep.kind==='names_ctx')return out.state.kind==='idle'&&!out.actions.length&&!out.undo?{...out,state:keep}:out
- if(out.state.kind==='ask_menu'||out.state.kind==='ask_dish'||out.state.kind==='ask_section'||out.state.kind==='ask_price')return out
+ if(out.state.kind==='ask_menu'||out.state.kind==='ask_dish'||out.state.kind==='ask_section'||out.state.kind==='ask_price'||out.state.kind==='ask_confirm')return out
  if(out.state.kind==='propose')return{...out,reply:R.join([R.ONE_PROPOSAL,proposalText(keep,snap,'pending')]),state:keep}
  let pend=keep
  if(wrote&&wrote.menuId===keep.menuId){const gone=new Set(wrote.secIds),sec=(id:string)=>snap.items.find(x=>x.id===id)?.sectionId??''
@@ -608,9 +614,9 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
    if((intent.kind==='delete_menu'&&same(intent.menu))||(intent.kind==='remove'&&/\bdefinitiv/.test(p))||/\b(?:elimin\w*|cancell\w*|definitiv\w*)\b|^(?:la seconda|seconda|2|tutto il menu)$/.test(p))return finish(execDeleteMenu(m,snap),keep,snap)
    if(intent.kind==='yes'||(intent.kind==='other'&&!/\p{L}/u.test(intent.text)))return res(R.deleteMenuAgain,state)
    return null}
-  if(isAll(intent)){if(!parked)return res(R.notUnderstood(snap.menus[0]?.name));const r=runAll(parked,state.options,snap,keep);return r?finish(r,keep,snap):res(R.ALL_NOT_POSSIBLE,state)}
+  if(isAll(intent)){if(!parked)return res(R.notUnderstood(ctxName(snap)));const r=runAll(parked,state.options,snap,keep);return r?finish(r,keep,snap):res(R.ALL_NOT_POSSIBLE,state)}
   const id=chosenMenu(state.options,intent,snap);if(!id)return null
-  if(!parked)return res(R.notUnderstood(snap.menus[0]?.name))
+  if(!parked)return res(R.notUnderstood(ctxName(snap)))
   return step(prev,withMenu(parked.intent,id),snap)}
  // ask_dish: «sì» (una opzione), numero, «tutti», o il nome di uno dei piatti proposti / di un piatto con quel nome esatto
  let pick:string|null=null
@@ -621,11 +627,38 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   const o=opts.filter(r=>sameName(r.name,intent.text));if(o.length===1)pick=o[0]!.id
   else{const ex=snap.items.filter(r=>sameName(r.name,intent.text)&&!r.hidden);if(ex.length===1)pick=ex[0]!.id}}
  if(!pick)return null
- if(!parked||(parked.intent.kind!=='swap'&&parked.intent.kind!=='remove'&&parked.intent.kind!=='availability'))return res(R.notUnderstood(snap.menus[0]?.name))
+ if(!parked||(parked.intent.kind!=='swap'&&parked.intent.kind!=='remove'&&parked.intent.kind!=='availability'))return res(R.notUnderstood(ctxName(snap)))
  return finish(command(parked.intent,snap,keep,{...state.forced,[state.word]:pick}),keep,snap)}
 
 // ---------- passo ----------
 /** Un messaggio: prima RISPOSTA allo stato in sospeso, altrimenti COMANDO nuovo. Puro: nessun I/O. */
+// ---------- §7.25: niente scritture dirette da Haiku ----------
+const WRITES=new Set(['list','swap','remove','clear','price','availability','correction','restore'])
+const asRules=(i:Intent):Intent=>({...i,source:'rules',confidence:1})
+/** Una scheda di Haiku che scriverebbe: l'elenco e la sostituzione diventano proposta; il resto una domanda «…? Rispondi *sì*». */
+function gated(intent:Intent,snap:Snapshot,keep:Keep):Cmd{
+ if(intent.kind==='list')return command({...intent,guessed:true},snap,keep)
+ const r=command(intent,snap,keep)
+ if(!r.actions.length&&!r.undo)return r
+ if(intent.kind==='clear'&&(intent.sections==='all'||!intent.sections.some(w=>plain(w)))){const m=menuById(snap,ctxOf(r,snap));if(m)return cmdDeleteMenu({kind:'delete_menu',menu:{id:m.id},confidence:1,source:'rules'},snap,keep)}
+ const fixed=(intent.kind==='clear'||intent.kind==='swap')&&!('menu' in intent&&intent.menu&&'id' in intent.menu)?withMenu(intent,ctxOf(r,snap)??''):intent
+ const items=(kind:string)=>r.actions.filter(a=>a.kind===kind).map(a=>snap.items.find(x=>x.id===(a as any).id)).filter((x):x is MenuRef=>!!x)
+ let q:string
+ if(intent.kind==='remove')q=R.confirmRemove(items('delete'))
+ else if(intent.kind==='price'){const it=items('price')[0];q=it?R.confirmPrice(it.name,intent.price):R.confirmGeneric(r.reply)}
+ else if(intent.kind==='availability')q=R.confirmAvailability(items('available').map(x=>x.name),intent.available)
+ else if(intent.kind==='clear'){const del=items('delete'),secs=[...new Set(del.map(x=>x.section??''))].filter(Boolean),m=del[0]?.menu??'';q=R.confirmClearSecs(secs,m,del.map(x=>x.name))}
+ else q=R.confirmGeneric(r.reply.split('\n\n').filter(x=>x!==R.UNDO_TAIL).join('\n\n'))
+ const st:State={kind:'ask_confirm',intent:asRules(fixed),question:q};if(keep)st.prev=keep
+ return res(q,st)}
+/** Piatti tolti/creati da questa scrittura (il route li salva in `Saved.recent`). */
+function recentOf(actions:MenuAction[],snap:Snapshot):StepResult['recent']{
+ const removed:NonNullable<StepResult['recent']>['removed']=[],created:NonNullable<StepResult['recent']>['created']=[]
+ const menuIdOf=(menuName:string)=>snap.menus.find(m=>m.name===menuName)?.id??''
+ for(const a of actions){const x=a as any
+  if(a.kind==='delete'){const it=snap.items.find(i=>i.id===x.id);if(it&&it.sectionId)removed.push({name:it.name,secId:it.sectionId,menuId:menuIdOf(it.menu),price:it.price})}
+  else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(sec)created.push({name:a.name,secId:sec.id,menuId:menuIdOf(sec.menu)})}}
+ return removed.length||created.length?{removed,created}:undefined}
 /** Testo della domanda aperta (per ripeterla). */
 function askText(st:Ask,snap:Snapshot):string{
  if(st.kind==='ask_pdf')return R.askPdf(st.options.map(id=>menuById(snap,id)?.name??''))
@@ -648,11 +681,18 @@ function ctxOf(r:StepResult,snap:Snapshot):string|undefined{
 /** Un messaggio: prima RISPOSTA allo stato in sospeso, altrimenti COMANDO nuovo. Puro: nessun I/O. */
 export function step(state:State,intent0:Intent,snap:Snapshot):StepResult{
  const prevCtx=SNAP_CTX;SNAP_CTX=snap.ctxMenuId??null
- try{const r=stepInner(state,intent0,snap),c=ctxOf(r,snap);return c?{...r,ctxMenuId:c}:r}finally{SNAP_CTX=prevCtx}}
+ try{let r=stepInner(state,intent0,snap);const c=ctxOf(r,snap);if(c)r={...r,ctxMenuId:c}
+  const rc=r.actions.length?recentOf(r.actions,snap):undefined;if(rc)r={...r,recent:rc}
+  if(snap.expiredProposal)r={...r,reply:R.join([R.PROPOSAL_EXPIRED,r.reply])}
+  return r}finally{SNAP_CTX=prevCtx}}
 function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
  // la scheda del modello sotto 0.8 non vale: nessuna azione indovinata (il testo resta, per la risposta fissa)
  const intent:Intent=intent0.source==='haiku'&&!(intent0.confidence>=0.8)?{kind:'other',text:String((intent0 as any).text??''),confidence:0,source:'haiku'}:intent0
  if(state.kind==='propose'){const r=answerPropose(state,intent,snap);if(r){const {wrote:_w,...o}=r;return o}}
+ if(state.kind==='ask_confirm'){const prev=state.prev??IDLE,keep=asKeep(prev)
+  if(intent.kind==='yes')return finish(command(state.intent,snap,keep),keep,snap)
+  if(intent.kind==='no')return finish(res(R.NO_CHANGE),keep,snap)
+  return stepInner(prev,intent,snap)}
  if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'){
   const r=answerAsk(state,intent,snap);if(r){const {wrote:_w,...o}=r as Cmd;return o}
   // un «sì» che non risponde alla domanda la ripete (§7.22)
@@ -666,4 +706,5 @@ function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
   // non è una risposta: la domanda decade, torna lo stato di prima (proposta / sottomenu appena svuotato) e il messaggio è un comando
   return stepInner(prev,intent,snap)}
  const keep:Keep=asKeep(state)
- return finish(command(intent,snap,keep),keep,snap)}
+ const cmd=intent.source==='haiku'&&WRITES.has(intent.kind)?gated(intent,snap,keep):command(intent,snap,keep)
+ return finish(cmd,keep,snap)}

@@ -20,7 +20,7 @@ function conv(snap0=victoria()){let snap=snap0,state:State={kind:'idle'};const l
  return{
   say(text:string,intent:any){snap={...snap,history:[...snap.history,{role:'owner',text,at:snap.now}]}
    const r=step(state,I(intent),snap);log.push(r);state=r.state
-   snap={...snap,items:afterItems(snap,r.actions),history:[...snap.history,{role:'bot',text:r.reply,at:snap.now}],now:snap.now+20_000};return r},
+   snap={...snap,items:afterItems(snap,r.actions),...(r.recent?{recent:{...r.recent,at:snap.now}}:{}),...(r.actions.length?{lastWriteAt:snap.now}:{}),...(r.ctxMenuId?{ctxMenuId:r.ctxMenuId}:{}),history:[...snap.history,{role:'bot',text:r.reply,at:snap.now}],now:snap.now+20_000};return r},
   get state(){return state},get snap(){return snap},log}}
 const vis=(snap:Snapshot,menu:string,sec:string)=>snap.items.filter(r=>r.menu===menu&&r.section===sec&&!r.hidden).map(r=>r.name)
 const menuId=(snap:Snapshot,name:string)=>snap.menus.find(m=>m.name===name)!.id
@@ -73,7 +73,7 @@ describe('bot v2 motore',()=>{
   expect(r2.reply).toContain('*Primi*\n• Pasta e fagioli\n• Carbonara');expect(r2.reply).toContain('*Secondi*\n• Tagliata\n• Orata al forno')
   const r3=c.say('svuota i contorni',{kind:'clear',menu:null,sections:['contorni']})
   expect(r3.actions.length).toBe(3);expect(vis(c.snap,'Menu Cena','Contorni')).toEqual([]);expect(vis(c.snap,'Menu Giorno','Contorni').length).toBe(3)
-  expect(r3.reply).toMatch(/^\*Menu Cena aggiornato\*\n\n\*Contorni\*\n• nessun piatto\n\nEliminati: Zucchine trifolate, Insalata mista, Patate al forno\./)
+  expect(r3.reply).toMatch(/^\*Menu Cena aggiornato\*\n\n\*Contorni\*\n• nessun piatto\n\nEliminati: \*Zucchine trifolate\*, \*Insalata mista\*, \*Patate al forno\*\./)
   expect(r3.reply).toContain('*Attenzione*: questi piatti che mi hai mandato prima NON li ho ancora scritti:')
   expect(r3.reply).toContain('*Primi* del *Menu Cena*\n• Pasta e fagioli\n• Carbonara')
   expect(r3.state.kind).toBe('propose');expect((r3.state as any).ctxSec).toBe(c.snap.sections.find(s=>s.menu==='Menu Cena'&&s.name==='Contorni')!.id)
@@ -251,4 +251,35 @@ describe('bot v2 motore',()=>{
   expect((mv.state as any).lists[0].secId).toBe(e.snap.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Contorni')!.id)
   const sw=e.say('togli spinaci metti fagiolini',{kind:'swap',menu:null,out:['spinaci'],in:['fagiolini']});expect(sw.actions).toEqual([]);expect((sw.state as any).lists[0].names).toEqual(['Patate al forno','Fagiolini'])
   const ok=e.say('il resto resta uguale',{kind:'other',text:'il resto resta uguale'});expect(ok.actions.length).toBe(1);expect(vis(e.snap,'Menu Cena','Contorni')).toContain('Fagiolini')})
+
+ it('§7.25: le schede di Haiku non scrivono mai direttamente',()=>{
+  const s=victoria(),H=(x:any):Intent=>({confidence:0.95,source:'haiku',...x})
+  const r=step({kind:'idle'},H({kind:'remove',menu:{alias:'cena'},names:['nodino alla griglia']}),s)
+  expect(r.actions).toEqual([]);expect(r.state.kind).toBe('ask_confirm');expect(r.reply).toBe('Tolgo *Nodino alla griglia* dai *Secondi* del *Menu Cena*? Rispondi *sì* per toglierlo, *no* per lasciare stare.')
+  const y=step(r.state,I({kind:'yes'}),s);expect(y.actions).toEqual([{kind:'delete',id:s.items.find(x=>x.name==='Nodino alla griglia')!.id,soft:true}])
+  expect(step(r.state,I({kind:'no'}),s).actions).toEqual([])
+  const l=step({kind:'idle'},H({kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['lasagne']}]}),s);expect(l.actions).toEqual([]);expect(l.state.kind).toBe('propose')
+  const c=step({kind:'idle'},H({kind:'clear',menu:{alias:'cena'},sections:'all'}),s);expect(c.actions).toEqual([]);expect(c.reply).toMatch(/^Vuoi \*svuotare\* il \*Menu Cena\*/)
+  const a=step({kind:'idle'},H({kind:'availability',name:'nodino alla griglia',available:false}),s);expect(a.actions).toEqual([]);expect(a.reply).toMatch(/^Segno \*Nodino alla griglia\* finito\?/)
+  const sw=step({kind:'idle'},I({kind:'swap',menu:{alias:'cena'},out:['nodino alla griglia'],in:['tagliata e salsiccia'],guessed:true}),s)
+  expect(sw.actions).toEqual([]);expect(sw.state.kind).toBe('propose');expect(sw.reply).toContain('Tolgo Nodino alla griglia.')})
+
+ it('§7.27/§7.28: prezzo mai nei Menu fissi; scadenze; proposta scaduta detta; testi',()=>{
+  const s=victoria()
+  const p=step({kind:'idle'},I({kind:'price',name:'nodino alla griglia',price:12,menu:null}),s);expect(p.actions).toEqual([]);expect(p.reply).toBe('I piatti del Menu a prezzo fisso non hanno un prezzo: il prezzo è delle opzioni.')
+  const ask:State={kind:'ask_menu',text:'{}',options:['m-1']}
+  expect(expireState({state:ask,at:NOW-11*60_000},NOW)).toEqual({kind:'idle'})
+  expect(expireState({state:{kind:'propose',menuId:'m-1',lists:[],clearIds:['x'],doubts:[]},at:NOW-20*60_000},NOW).kind).toBe('propose')
+  const e=step({kind:'idle'},I({kind:'other',text:'xyz'}),{...s,expiredProposal:true});expect(e.reply).toMatch(/^La proposta di prima è scaduta: non ho scritto niente\.\n\nNon ho capito/)
+  expect(step({kind:'idle'},I({kind:'other',text:'xyz'}),{...s,ctxMenuId:menuId(s,'Menu Cena')}).reply).toContain('«mandami il menu cena»')
+  const it0=s.items.find(r=>r.menu==='Alla carta')!
+  const t=step({kind:'idle'},I({kind:'remove',menu:{alias:'alla carta'},names:[it0.name]}),s);expect(t.reply).toMatch(/^Menu \*Alla carta\* aggiornato/);expect(t.reply).not.toContain('*Menu Alla carta')})
+
+ it('§7.28: tolti/creati in `recent`; «rimetti X» riprende nome, prezzo e sottomenu',()=>{
+  const c=conv(),wh=c.snap.items.find(r=>r.name==='Whisky')!
+  const r1=c.say('togli il whisky',{kind:'remove',menu:null,names:['whisky']})
+  expect(r1.recent).toEqual({removed:[{name:'Whisky',secId:wh.sectionId,menuId:menuId(c.snap,'Drinks'),price:wh.price}],created:[]})
+  c.say('ciao',{kind:'other',text:'ciao'})
+  const r2=c.say('rimetti whisky a 6',{kind:'restore',menu:null,names:['whisky a 6']})
+  expect(r2.actions).toEqual([{kind:'create',sectionId:wh.sectionId,name:'Whisky',price:6,description:null}]);expect(r2.reply).toContain('Whisky (rimesso)');expect(r2.reply).toContain('Rimesso: *Whisky*.')})
 })

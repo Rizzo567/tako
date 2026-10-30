@@ -11,7 +11,7 @@ export type ListPart={section:string,names:string[],doubts?:{one:string,parts:st
 export type Intent=(
  |{kind:'clear',menu:MenuPick,sections:string[]|'all',/** «tutto tranne X, Y»: piatti da tenere */keep?:string[]}
  |{kind:'list',menu:MenuPick,lists:ListPart[],replace:boolean,guessed?:boolean}
- |{kind:'swap',menu:MenuPick,out:string[],in:string[]}
+ |{kind:'swap',menu:MenuPick,out:string[],in:string[],/** piatto nuovo con confini indovinati o dubbio («la gricia e le lasagne»): il motore propone invece di scrivere (§7.26) */guessed?:boolean}
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
@@ -37,13 +37,18 @@ export type State=
  |{kind:'ask_section',menuId:string,names:string[],options:string[],prev?:State}
  /** alla carta: «A che prezzo metto X nei Y?» */
  |{kind:'ask_price',menuId:string,secId:string,name:string,prev?:State}
+ /** §7.25 (engine): scheda di Haiku che scriverebbe → si chiede conferma; «sì» esegue `intent`, «no» lo scarta */
+ |{kind:'ask_confirm',intent:Intent,question:string,prev?:State}
  |{kind:'names_ctx',menuId:string,secId:string}
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
-export type Saved={state:State,at:number,lastWriteAt?:number,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number}
+/** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */
+export type Recent={removed:{name:string,secId:string,menuId:string,price:number}[],created:{name:string,secId:string,menuId:string}[],at:number}
+export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number}
 
-export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string}
+export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean}
 export type StepResult={actions:MenuAction[],reply:string,state:State,learn:SplitRule[],/** origine delle regole imparate (default 'clarify') */learnOrigin?:'correction'|'clarify',
  /** richiesta di PDF da soddisfare dal route (il motore non firma link) */pdf?:{menuIds:string[]},
  /** «annulla»: il route ripristina l'ultima scrittura e antepone le sue righe a `reply` (che può contenere la proposta ripetuta) */undo?:true,
- /** Menu su cui si è agito o chiesto: il route lo salva come `Saved.ctxMenuId` */ctxMenuId?:string}
+ /** Menu su cui si è agito o chiesto: il route lo salva come `Saved.ctxMenuId` */ctxMenuId?:string,
+ /** piatti tolti/creati da QUESTA scrittura: il route li salva in `Saved.recent` */recent?:Omit<Recent,'at'>}
 export type Reader={read(text:string,snap:Snapshot,state:State):Promise<Intent>}

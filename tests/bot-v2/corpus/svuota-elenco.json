@@ -1276,7 +1276,20 @@
      }
     },
     {
-     "m": "carbonara e lasagne"
+     "m": "carbonara e lasagne",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
     }
    ],
    "final": {
@@ -1286,7 +1299,8 @@
       "Lasagne"
      ]
     }
-   }
+   },
+   "changedFromV1": "§7.26: elenco senza virgole («carbonara e lasagne») = proposta, scritta al «sì» (v1: scrittura diretta)"
   },
   {
    "id": "SV-i14",

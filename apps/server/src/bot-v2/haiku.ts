@@ -60,7 +60,9 @@ kind:
 - "pdf": il titolare chiede il menu (mandami/stampa/fammi vedere il menu, pdf, la carta). menu = il Menu chiesto, "tutti", o null se non detto;
   più Menu detti ("menu giorno e menu cena") → menus=[nomi] e menu=null.
 - "undo": annulla l'ultima modifica ("annulla", "torna come prima"). Un "no" da solo NON è undo.
-- "yes" / "no": conferma o rifiuto di quello che il bot ha appena proposto.
+- "yes": SOLO una conferma pura di quello che il bot ha appena proposto («sì», «ok», «va bene», «esatto»). «sì però…», «sì ma togli…»,
+  «ok ma metti anche…» NON sono "yes": sono la richiesta che contengono (list/remove/…) oppure "other".
+- "no": rifiuto di quello che il bot ha appena proposto.
 - "number": risposta con un numero (n) a una domanda con opzioni o «1 piatto o 2?».
 - "join" / "split": risposta a «è un piatto solo o sono due?» (insieme/uniti → join; separati/divisi → split).
 - "all": "tutti/entrambi" come risposta a una domanda con opzioni.
@@ -116,7 +118,8 @@ export function haikuRequestBody(text:string,snap:Snapshot,state:State,o:HaikuBo
   messages:[{role:'user',content:user}]}}
 
 const ALIASES=new Set(['pranzo','cena','sera','stasera','giorno','mezzogiorno'])
-/** Menu della scheda → `MenuPick`: nome esatto → id; nome riconosciuto da menusIn → id; parola del pasto → alias; altro → null. */
+/** Menu della scheda → `MenuPick`: nome esatto → id; nome riconosciuto da menusIn → id; parola del pasto → alias; null/"" → null;
+ * un nome che non è un Menu del locale → undefined = scheda NON valida (SPEC §7.25: «Non trovo questo Menu», mai un Menu indovinato). */
 function menuPick(v:unknown,menus:RuleMenu[],allowAll:boolean):MenuPick|'all'|undefined{
  if(v===null||v===undefined||v==='')return null
  if(typeof v!=='string')return undefined
@@ -124,7 +127,7 @@ function menuPick(v:unknown,menus:RuleMenu[],allowAll:boolean):MenuPick|'all'|un
  const exact=menus.filter(m=>plain(m.name)===p||plain(m.name).replace(/^menu /,'')===p.replace(/^menu /,''));if(exact.length===1)return{id:exact[0]!.id}
  const ms=menusIn(v,menus);if(ms.length===1)return{id:ms[0]!.id}
  const a=p.replace(/^menu (?:del |di )?/,'');if(ALIASES.has(a))return{alias:a==='stasera'?'sera':a==='mezzogiorno'?'pranzo':a}
- return null}
+ return undefined}
 const strList=(v:unknown):string[]|null=>Array.isArray(v)&&v.every(x=>typeof x==='string')?v.map(x=>x.trim()).filter(Boolean):null
 
 /** Scheda di Haiku (già JSON) → Intent valido, oppure null se incoerente. Esportata per i test. */

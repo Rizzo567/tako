@@ -20,10 +20,10 @@ npx vitest run tests/bot-v2/corpus.test.ts                    # tutte le convers
 | `corpus/sostituzioni.json` | 32 | «togli X metti Y», refusi («Intendi *X*?»), omonimi |
 | `corpus/sessione-stasera.json` | 38 | «stasera a cena contorni …», sostituzione del giorno, sessione «cambiamo il menu cena» |
 | `corpus/chat-vere.json` | 28 | le 28 sessioni vere (164 messaggi, `replay-real-1030.json`), una sessione = un caso |
-| `corpus/altro.json` | 97 | disponibilità, prezzi, annulla a più passi, togli/rimetti, eliminare un Menu, carta con articoli, casi «revisione 30/10» (SPEC §7.18–22) |
+| `corpus/altro.json` | 115 | disponibilità, prezzi, annulla a più passi, togli/rimetti, eliminare un Menu, carta con articoli, casi «revisione 30/10» e «revisione2 31/10» (SPEC §7.18–28) |
 | `corpus/_fixtures.json` | — | menu di partenza diversi da Victoria (non è un gruppo) |
 
-Totale 625 casi. Gli attesi seguono anche SPEC §7 (decisioni del 30/10 notte): ogni incertezza decisa è diventata una nota «Deciso in SPEC §7.x»; dove §7 cambia l'atteso v1 il caso ha `changedFromV1` che comincia con «§7.x».
+Totale 643 casi. Gli attesi seguono anche SPEC §7 (decisioni del 30/10 notte): ogni incertezza decisa è diventata una nota «Deciso in SPEC §7.x»; dove §7 cambia l'atteso v1 il caso ha `changedFromV1` che comincia con «§7.x».
 
 ## Formato di un caso
 
