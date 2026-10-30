@@ -280,7 +280,8 @@ export function linkIntent(raw:string,dishNames:readonly string[]=[]):LinkIntent
 export type PdfIntent={menuIds:string[]}|{ask:string[]}
 const pdfKey=(name:string)=>{const k=plainText(name).replace(/[,.]/g,' ').replace(/^menu\s+(?:del\s+|di\s+|della\s+|delle\s+|dei\s+)?/,'').replace(/\s+/g,' ').trim();return k==='menu'?'':k}
 // Revisione 28/10: solo richieste rivolte al bot («mandami», «mi mandi», «puoi inviarmi»), mai «ti mando / ho mandato / ai clienti».
-const pdfAsk=/\b(?:mandami|mandamelo|mandameli|mandarmi|mandarmelo|inviami|inviamelo|inviameli|inviarmi|inviarmelo|girami|giramelo|girarmi|passami|passamelo|passarmi|dammi|dammelo|stampami|stampamelo|fammi avere|mi (?:mandi|manderesti|mandate|invii|invieresti|giri|passi|dai)|me (?:lo|li|la) (?:mandi|manderesti|invii|giri|passi|dai))\b/
+// 30/10 sera (Manuel: «quando chiede il menu, tipo mandami menu pranzo, deve sempre mandare il pdf»; chat vera «manda menu giorno» → menu scritto in chat)
+const pdfAsk=/\b(?:manda|mandalo|mandali|mandala|mandaci|mandacelo|invia|invialo|inviala|inviaci|stampa|stampalo|stampala|stampali|stampare|mostrami|mostramelo|mostra|fammi vedere|fammelo vedere|fammeli vedere|fai vedere|voglio vedere|vorrei vedere|posso avere|potrei avere|mandami|mandamelo|mandameli|mandarmi|mandarmelo|inviami|inviamelo|inviameli|inviarmi|inviarmelo|girami|giramelo|girarmi|passami|passamelo|passarmi|dammi|dammelo|stampami|stampamelo|fammi avere|mi (?:mandi|manderesti|mandate|invii|invieresti|giri|passi|dai)|me (?:lo|li|la) (?:mandi|manderesti|invii|giri|passi|dai))\b/
 const pdfWord=/\b(?:pdf|da stampare|stampabile|stampami|stampamelo)\b/
 const pdfWant=/\b(?:voglio|vorrei|mi serve|mi servirebbe|ho bisogno)\b/
 const pdfFiller=new Set('il lo la i gli le l un una uno del dello della dei degli delle di da a al allo alla ai agli alle in per con me mi ce ci ne lo e anche pure oggi adesso ora subito gia appena per favore piacere grazie ciao tako puoi potresti riesci riusciresti si quello quella nuovo nuova aggiornato aggiornata ultimo ultima definitivo come ha hai chiesto detto che cosi stampo stampare stamparlo stamparla appendere tavoli tavolo cucina sala'.split(' '))
@@ -294,11 +295,12 @@ const pdfPreview=/\banteprim\w*\b/
 export function pdfIntent(raw:string,menus:readonly {id:string,name:string}[],dishNames:readonly string[]=[],o:PdfOptions={}):PdfIntent|null{
  // «manda mi», «invia mi» (dettatura vocale) = «mandami», «inviami»
  let t=plainText(raw).replace(/[,.]/g,' ').replace(/\b(manda|invia|gira|passa) mi\b/g,'$1mi').replace(/\bfoto (?:del|di|dei) menu\b/g,'menu pdf').replace(/\s+/g,' ').trim() // 28/10 sera: «la foto del menu» = il PDF
- if(!t||!/\b(?:menu|pdf|stamp\w*|anteprim\w*)\b/.test(t)||t.split(' ').length>16||!menus.length)return null
+ const namedM=menus.some(m=>{const k=pdfKey(m.name),k2=k.replace(/^(?:alla|al|allo|alle|ai)\s+/,'');return !!k&&((' '+t+' ').includes(' '+k+' ')||(k2!==k&&(' '+t+' ').includes(' la '+k2+' ')))})||(!!o.alias&&o.alias(raw).length>0)
+ if(!t||!(/\b(?:menu|pdf|stamp\w*|anteprim\w*)\b/.test(t)||(namedM&&pdfAsk.test(t)))||t.split(' ').length>16||!menus.length)return null
  // «che ho appena cambiato / modificato»: racconta una modifica già fatta, non ne chiede una.
  t=t.replace(/\b(?:che |quello che |come )?(?:ho|abbiamo|hai|avete|ha) (?:appena |gia |ora |adesso )?\w+(?:at|ut|it)[oaie]\b/g,' ').replace(/\s+/g,' ').trim()
  const w=t.split(' ').filter(Boolean),pad=' '+t+' '
- const change=/\b(mett\w*|aggiung\w*|togli\w*|tolg\w*|cambi\w*|elimin\w*|spost\w*|nascond\w*|rimett\w*|cancell\w*|inserisc\w*|lev\w*|modific\w*|aggiorn[aio]|aggiornare|pubblic\w*|rinomin\w*|scriv\w*|carica\w*|svuot\w*|finit\w*|esaurit\w*|prezz(?:o|i|ario|ari)|rimuov\w*|sostitu\w*|disattiv\w*|attiv\w*|crea\w*|rifa\w*|rifar\w*|traduc\w*|tradur\w*|tradott\w*|duplic\w*|chiud\w*|ordin\w*|sistem\w*|ripristin\w*|copi\w*|foto\w*|immagin\w*|ricevut\w*|clienti|lista|elenco|testo|scritto|vedere|sapere|visibil\w*)\b/
+ const change=/\b(mett\w*|aggiung\w*|togli\w*|tolg\w*|cambi\w*|elimin\w*|spost\w*|nascond\w*|rimett\w*|cancell\w*|inserisc\w*|lev\w*|modific\w*|aggiorn[aio]|aggiornare|pubblic\w*|rinomin\w*|scriv\w*|carica\w*|svuot\w*|finit\w*|esaurit\w*|prezz(?:o|i|ario|ari)|rimuov\w*|sostitu\w*|disattiv\w*|attiv\w*|crea\w*|rifa\w*|rifar\w*|traduc\w*|tradur\w*|tradott\w*|duplic\w*|chiud\w*|ordin\w*|sistem\w*|ripristin\w*|copi\w*|foto\w*|immagin\w*|ricevut\w*|clienti|sapere|visibil\w*)\b/
  const complaint=/\b(lent\w*|non (?:si )?(?:apre|funziona|va|carica|vede|parte|entra|stampa|riesco|esce|arriva)|blocc\w*|error\w*|rott\w*|sbagliat\w*|problem\w*|manca\w*|bianc\w*|vuot\w*|brutt\w*|piccol\w*)\b/
  if(change.test(t)||complaint.test(t))return null
  // 28/10 sera (audit): richieste che il PDF non soddisfa («senza i primi», «di ieri», «per email», «in inglese», «a mia figlia», «più grande»,
@@ -314,6 +316,8 @@ export function pdfIntent(raw:string,menus:readonly {id:string,name:string}[],di
  if(dishNames.length){const dishes=dishWords(dishNames);if(w.some(x=>dishes.has(x)&&!menuWords.has(x)))return null}
  const hits=menus.filter(m=>{const k=pdfKey(m.name);if(!k)return false
   if(pad.includes(' '+k+' '))return true
+  // 30/10 sera: «mandami la carta» = il Menu «Alla carta»
+  {const k2=k.replace(/^(?:alla|al|allo|alle|ai)\s+/,'');if(k2!==k&&pad.includes(' la '+k2+' '))return true}
   // «menu del giorno» / «di oggi» / «giornaliero» per il Menu che si chiama Giorno.
   return /\bgiorn\w*\b/.test(k)&&/\b(?:del giorno|di oggi|giornaliero|giornata)\b/.test(t)})
  // la parola del pasto risolta come nelle modifiche («menù sera» → Menu Cena), insieme ai nomi interi
@@ -324,7 +328,7 @@ export function pdfIntent(raw:string,menus:readonly {id:string,name:string}[],di
  // Tolti verbo, Menu, parole da stampa e riempitivi non deve restare altro: altrimenti è un messaggio di lavoro sul menu.
  const g=(r:RegExp)=>new RegExp(r.source,'g'),rest=t.replace(g(pdfAsk),' ').replace(g(pdfWord),' ').replace(g(pdfWant),' ').split(' ').filter(x=>x&&x!=='menu'&&x!=='e'&&!menuWords.has(x)&&!pdfFiller.has(x)&&!pdfMeal.test(x)&&!pdfPreview.test(x)&&!/^(?:tutti|entrambi|due)$/.test(x)&&!/^(?:giorno|giornaliero|giornata|stampa\w*|mandar\w*|inviar\w*)$/.test(x))
  if(rest.length>3||/\d/.test(rest.join(' ')))return null
- if(!/\bmenu\b/.test(t)&&!paper)return null
+ if(!/\bmenu\b/.test(t)&&!paper&&!(ask&&namedM))return null
  // «Cena» e «Cena di Natale»: con «menu cena di natale» vale solo il nome più lungo.
  const best=hits.filter(m=>{const k=pdfKey(m.name);return !hits.some(o=>o!==m&&pdfKey(o.name)!==k&&(' '+pdfKey(o.name)+' ').includes(' '+k+' '))})
  if(best.length)return {menuIds:best.map(m=>m.id)}

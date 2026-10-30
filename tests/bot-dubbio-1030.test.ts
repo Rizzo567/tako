@@ -77,9 +77,10 @@ describe('D1) «fagiolini e patate» nei Contorni: chiede, non divide',()=>{
  it('«Inserisci … fagiolini e patate …» dopo «svuota i contorni» → domanda',async()=>{const r=await play(['Svuota menù pranzo','svuota i contorni del menu pranzo','Inserisci piselli in umido, fagiolini e patate, melanzane fritte con aglio'])
   expect(r.replies[2]).toMatch(ASK);expect(G(r.menus[3],'Contorni')).not.toContain('Patate')})})
 describe('D2) virgole scritte: il pezzo fra due virgole è un piatto',()=>{
- it('«penne pomodoro salsiccia e melanzane» → domanda (mai «Penne pomodoro» + «Salsiccia» + «Melanzane» scritti a indovinare); «1» = un piatto',async()=>{const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane','1'])
-  expect(r.replies[1]).toMatch(ASK);expect(G(r.menus[2],'Primi')).toEqual([])
-  expect(G(r.menus[3],'Primi')).toEqual(['Linguine al tonno','Gnocchi ai formaggi con rucola e zafferano','Penne pomodoro salsiccia e melanzane'])})
+ // 30/10 sera: Luisa ha risposto «1» a questa domanda; formato di pasta + soli ingredienti = un piatto, nessuna domanda
+ it('«penne pomodoro salsiccia e melanzane» → un piatto, scritto senza domanda (mai «Penne pomodoro» + «Salsiccia» + «Melanzane»)',async()=>{const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane'])
+  expect(r.replies[1]).not.toMatch(ASK)
+  expect(G(r.menus[2],'Primi')).toEqual(['Linguine al tonno','Gnocchi ai formaggi con rucola e zafferano','Penne pomodoro salsiccia e melanzane'])})
  it('con «con» → scritto subito, un piatto',async()=>{const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, penne pomodoro con salsiccia e melanzane, gnocchi ai formaggi con rucola e zafferano'])
   expect(G(r.menus[2],'Primi')).toEqual(['Linguine al tonno','Penne pomodoro con salsiccia e melanzane','Gnocchi ai formaggi con rucola e zafferano'])})
  it('virgola dimenticata davanti a un piatto «da solo» → si chiede, niente scritto',async()=>{const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, gnocchi ai formaggi lasagne alla bolognese'])
@@ -91,10 +92,10 @@ describe('D3) un altro elenco mentre un dubbio aspetta la risposta',()=>{
  it('risposta «3» a una domanda «1 o 2» → si richiede, niente scritto',async()=>{const r=await play(['Svuota menù pranzo','I contorni sono fagiolini e patate, piselli in umido','3'])
   expect(r.replies[2]).toMatch(ASK);expect(G(r.menus[3],'Contorni')).toEqual([])})})
 describe('D4) mattina vera di Luisa 30/10, rigiocata',()=>{
- it('svuota → primi (dubbio) → secondi (uniti) → 1 → contorni (dubbio) → insieme: menu giusto, nulla scritto a indovinare',async()=>{
-  const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane','I secondi sono cotoletta di nodino, merluzzo gratinato, scaloppine pomodoro olive e capperi','1','I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio','insieme'])
+ it('svuota → primi → secondi → contorni (dubbio) → insieme: menu giusto, nulla scritto a indovinare',async()=>{
+  const r=await play(['Svuota menù pranzo','I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane','I secondi sono cotoletta di nodino, merluzzo gratinato, scaloppine pomodoro olive e capperi','I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio','insieme'])
   if(process.env.SHOW)r.replies.forEach((x,i)=>console.log('--- '+i+'\n'+x))
-  expect(G(r.menus[3],'Primi')).toEqual([]);expect(G(r.menus[3],'Secondi')).toEqual([]);expect(r.replies[2]).toMatch(/Ho unito tutto/);expect(G(r.menus[5],'Contorni')).toEqual([])
+  expect(r.replies[3]).toMatch(ASK);expect(G(r.menus[4],'Contorni')).toEqual([])
   const w=last(r)
   expect(G(w,'Primi')).toEqual(['Linguine al tonno','Gnocchi ai formaggi con rucola e zafferano','Penne pomodoro salsiccia e melanzane'])
   expect(G(w,'Secondi')).toEqual(['Cotoletta di nodino','Merluzzo gratinato','Scaloppine pomodoro olive e capperi'])

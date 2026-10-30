@@ -79,8 +79,8 @@ export function namedMenus<T extends {name:string}>(text:string,menus:T[]):T[]{
   const ws=k.replace(/^(?:del|della|di|dei)\s+/,'').split(' ');return ws.length>1&&ws[0]!.length>=4&&new RegExp(' menu (?:del |della |di |dei )?'+ws[0]+' ').test(p)})
  return hits.filter(m=>!hits.some(o=>o!==m&&menuKey(o.name).length>menuKey(m.name).length&&menuKey(o.name).includes(menuKey(m.name))))}
 const COURSE:[RegExp,string][]=[[/\b(?:past[ae]|spaghett\w*|lasagn\w*|gnocch\w*|risott\w*|riso|tagliatell\w*|penne|ravioli|tortell\w*|fettuccin\w*|carbonara|amatriciana|gricia|minestr\w*|zupp\w*|vellutat\w*|orecchiette|paccheri|rigatoni|linguine|bucatini|trofie|cannelloni|strozzapreti|cavatelli|pici|tonnarelli|maltagliati|garganelli|casarecce|caserecce|farfalle|ziti|calamarata|conchiglie|gnocchetti|agnolotti|cappelletti|fregola|malloreddus|passatelli|tagliolini|spaghettoni|vermicelli|sedanini|scialatielli|mezzemaniche|tortiglioni|pappardelle|fusilli|maccheroni|crespelle|primi|primo)\b/,'Primi'],
- [/\b(?:cotolett\w*|poll\w*|manzo|tagliata|filetto|polpett\w*|salsicc\w*|arrost\w*|frittat\w*|salmone|branzino|orata|bistecc\w*|hamburger|burger|scaloppin\w*|spezzatino|grigliata|braciol\w*|involtin\w*|secondi|secondo)\b/,'Secondi'],
- [/\b(?:patat\w*|insalat\w*|verdur\w*|spinaci|cicoria|friarielli|contorn\w*)\b/,'Contorni'],
+ [/\b(?:cotolett\w*|poll\w*|manzo|tagliata|filetto|polpett\w*|salsicc\w*|arrost\w*|frittat\w*|salmone|branzino|orata|bistecc\w*|hamburger|burger|scaloppin\w*|spezzatino|grigliata|braciol\w*|involtin\w*|nodin\w*|lonza|arista|costata|costolett\w*|fiorentina|entrecote|merluzz\w*|baccala|sogliola|trota|impepata|fritto|frittura|calamar\w*|gamber\w*|seppi\w*|polpo|ossobuco|saltimbocca|stinco|conigli\w*|agnello|maiale|vitello|tartare|parmigiana|coppa|secondi|secondo)\b/,'Secondi'],
+ [/\b(?:patat\w*|insalat\w*|verdur\w*|spinaci|cicoria|friarielli|zucchin\w*|melanzan\w*|peperon\w*|carot\w*|fagiolin\w*|piselli|broccol\w*|cavolfior\w*|funghi|bietol\w*|cime di rapa|asparag\w*|carciof\w*|contorn\w*)\b/,'Contorni'],
  [/\b(?:tiramisu|torta|panna cotta|pannacotta|gelat\w*|cannol\w*|crostat\w*|semifredd\w*|sorbett\w*|babà|baba|dolc\w*|cheesecake|profiterol\w*)\b/,'Dolci'],
  [/\b(?:pizz\w*|margherita|diavola|marinara|capricciosa|calzone)\b/,'Pizze'],
  [/\b(?:bruschett\w*|tagliere|caprese|antipast\w*|crocchett\w*|suppl\w*|arancin\w*|olive ascolane)\b/,'Antipasti']]
@@ -315,7 +315,8 @@ export function sessionName(said:string,inSec:MenuRef[],vocab:string[]):{name:st
  const m=said.match(/^(.*?)\s+(?:a\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?$/),base=(m?m[1]!:said).trim(),price=m?Number(m[2]!.replace(',','.')):null
  const hit=dishInSection(base,inSec);if(hit)return{name:hit.name,existing:hit,price}
  // Accenti come nei nomi del locale («ragu» → «ragù» se c'è un piatto con «ragù»).
- const acc=new Map(vocab.flatMap(v=>v.split(/\s+/)).filter(w=>plain(w)!==w.toLowerCase()).map(w=>[plain(w),w.toLowerCase()] as const))
+ // 30/10 sera (replay: «tagliata di manzo con rucola e grana» → «rucola, e grana», la virgola presa da un altro piatto): solo parole intere
+ const acc=new Map(vocab.flatMap(v=>v.split(/[^\p{L}']+/u)).filter(w=>!!w&&plain(w)!==w.toLowerCase()).map(w=>[plain(w),w.toLowerCase()] as const))
  // 28/10 sera (chat di Luisa «tagliolini» → «Fagiolini»): il nome NUOVO resta quello scritto (solo iniziale maiuscola e accenti del
  // locale); i refusi servono solo a ritrovare un piatto che c'è già (dishInSection sopra), mai a rinominare quello detto.
  const b0=/[a-zà-ù]/.test(base)?base:base.toLowerCase() // 28/10 sera (audit): tutto MAIUSCOLO → forma normale

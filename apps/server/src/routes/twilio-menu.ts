@@ -127,6 +127,7 @@ async function linkTurn(tx:Tx,ctx:Ctx,body:string):Promise<{say:string,secret?:s
  * messaggio. Si guarda il pubblicato perché è quello che vedono i clienti e che il bot modifica. null = il messaggio va avanti.
  * Revisione 28/10: il PDF parte in un messaggio a sé dopo il testo (se Twilio non riesce a scaricarlo, il testo arriva comunque) e
  * solo se il locale lo può servire (la route darebbe 404 a locale spento, in prova o rimosso). */
+const menuWordOf=(n:string)=>n.replace(/^men[uù]\s+/i,'').toLowerCase()
 async function pdfTurn(tx:Tx,ctx:Ctx,body:string):Promise<string|null>{
  // 28/10 sera (chat di Luisa): «Mandami menù giorno» non passava: in JS «ù» non è una lettera per \b. Si filtra sul testo senza accenti.
  const nb0=normalizeMenuText(body);if(!/\b(?:menu|pdf|stamp\w*|anteprim\w*|foto)\b/.test(nb0)&&nb0.split(' ').filter(Boolean).length>5)return null
@@ -161,17 +162,24 @@ async function pdfTurn(tx:Tx,ctx:Ctx,body:string):Promise<string|null>{
    const keys=new Set(menus.flatMap(m=>normalizeMenuText(m.name).split(' ')))
    const rest=nb.split(' ').filter(w=>w&&!keys.has(w)&&!/^(?:menu|il|la|lo|quello|quella|del|della|di|da|per|sera|stasera|cena|pranzo|mezzogiorno|giorno|oggi|e|ed|grazie|ok|si|allora|mandami|quello|carta|alla)$/.test(w))
    if(ids.size&&!rest.length)intent={menuIds:[...ids]}}}
- if(!intent){if(!/\b(?:menu|pdf|stamp\w*|anteprim\w*|foto)\b/.test(nb))return null;intent=pdfIntent(body,menus,pub?catalogOf(pub).refs.map(r=>r.name):[],{alias,current})}
+ if(!intent){if(!/\b(?:menu|pdf|stamp\w*|anteprim\w*|foto)\b/.test(nb)&&!/\b(?:mand\w*|invi\w*|stamp\w*|mostr\w*|vedere|avere|dammi)\b/.test(nb))return null;intent=pdfIntent(body,menus,pub?catalogOf(pub).refs.map(r=>r.name):[],{alias,current})}
  // 28/10 sera (verifica: «elimina il menu cena» → «mandami il pdf» → «sì» eliminava il Menu): dopo un turno PDF una conferma di
  // eliminazione ancora aperta decade (il «sì» seguente non deve mai riferirsi a lei)
  if(intent){try{const pend=(await tx.execute(sql`SELECT command FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now()`))[0]?.command as any
   if(pend&&pend.kind==='batch'&&pend.why==='delete')await tx.execute(sql`DELETE FROM tako_whatsapp_proposals WHERE phone=${ctx.phone}`)}catch{/* nessuna attesa */}}
  if(!intent)return null
+ // 30/10 sera (Manuel: «deve sempre mandare il pdf e non deve mai mandare la lista»; chat vera: Luisa cambia il Menu Cena e poi «Mandami pdf da
+ // stampare»): senza il nome, il Menu di cui si è appena parlato (ultimi 10 minuti) si manda subito, dicendo quale; altrimenti si chiede.
+ if(intent&&'ask' in intent){if(!hist.length){try{hist=await sqlBrainStore(tx).readHistory(ctx.tenant,ctx.phone,Date.now())}catch{/* senza cronologia */}}
+  const cm=contextMenu(hist,full as any[],6) as any,pick=cm?menus.find(m=>m.id===String(cm.id)):undefined
+  if(pick)intent={menuIds:[pick.id],ctx:true} as any
+  else{const ce=contextMenu(hist,(pub?.menus??[]) as any[],6) as any;if(ce&&!full.some(f=>f.id===ce.id))return 'Il *'+safe(String(ce.name))+'* adesso è vuoto: non ha piatti da stampare.'+(pendNote||' Scrivimi i piatti, per esempio «i primi sono carbonara, lasagne».')}}
+ if(!intent)return null
  if('ask' in intent){const list=shown.map(m=>m.name);return fill(copy.pdfWhich,{menu:list.map((n,k)=>(k+1)+'. '+safe(n)).join('\n'),esempio:safe(list[0]!)})+pendShort}
  if(!await chatPdfAvailable(ctx.tenant,tx))return copy.pdfFailed
  const chosen=intent.menuIds.map(id=>menus.find(m=>m.id===id)!).filter(Boolean),label=chosen.map(m=>m.name).join(' + ')
  let url:string;try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),label)}catch(error){await reportFailure({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+(error instanceof Error?error.message:'Error')});return copy.pdfFailed}
- return fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')})+pendNote+nextMessage+withMedia('',url)}
+ return fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')})+((intent as any).ctx?' Se ti serve un altro Menu scrivimi il nome, per esempio «mandami il menu '+safe(menuWordOf(shown.find(m=>m.id!==chosen[0]?.id)?.name??'pranzo'))+'».':'')+pendNote+nextMessage+withMedia('',url)}
 // 19/10 sera: un invio fallito non ferma i messaggi successivi (il link del menu parte comunque); la password del primo messaggio
 // si segna consegnata solo se Twilio l'ha accettata, altrimenti al prossimo «dashboard» il bot la rigenera e la rimanda.
 async function sendSecrets(ctx:Ctx,out:FollowUps,afterReply:boolean){const accountSid=process.env.TWILIO_ACCOUNT_SID||'',token=process.env.TWILIO_AUTH_TOKEN||'',from=process.env.TWILIO_WHATSAPP_NUMBER||''

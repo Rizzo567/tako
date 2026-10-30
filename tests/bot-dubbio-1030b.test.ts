@@ -141,13 +141,28 @@ describe('R7) dopo «svuota i contorni» (attesa dei piatti nuovi) la sostituzio
 describe('L) chat vera di Luisa 30/10 18:41–18:52',()=>{
  it('«penne salsiccia con melanzane» fra virgole: scritto, nessun dubbio inventato',async()=>{const r=await play(['Svuota menù cena','I primi sono  penne salsiccia con melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola e zafferano'])
   expect(r.replies[1]).not.toMatch(ASK);expect(CENA(last(r),'Primi')).toEqual(['Penne salsiccia con melanzane','Tagliatelle al tonno','Gnocchi ai formaggi con rucola e zafferano'])})
- it('«penne pomodoro salsiccia e melanzane» resta un dubbio (1 o 3)',async()=>{const r=await play(['Svuota menù cena','I primi sono linguine al tonno, penne pomodoro salsiccia e melanzane'])
+ it('«penne salsiccia e melanzane» (seconda volta, senza «con») = un piatto',async()=>{const r=await play(['Svuota menù cena','I primi sono penne salsiccia e melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola'])
+  expect(r.replies[1]).not.toMatch(ASK);expect(CENA(last(r),'Primi')).toEqual(['Penne salsiccia e melanzane','Tagliatelle al tonno','Gnocchi ai formaggi con rucola'])})
+ it('due piatti con la virgola dimenticata restano un dubbio («pici cacio e pepe tonnarelli alla gricia»)',async()=>{const r=await play(['Svuota menù cena','I primi sono linguine al tonno, pici cacio e pepe tonnarelli alla gricia'])
   expect(r.replies[1]).toMatch(ASK)})
  const T=['Svuota menù cena','I contorni sono fagiolini e patate, spinaci lessi']
  it('PDF con la proposta in attesa: l’avviso; Menu Cena chiesto per nome → «è vuoto» + la domanda; «Menù cena» non perde la proposta; «2» scrive',async()=>{
-  const r=await play([...T,'Mandami pdf','1','Mandami pdf menù cena','Menù cena','2'])
-  expect(r.replies[2]).toMatch(/non li ho ancora scritti/);expect(r.replies[2]).not.toMatch(ASK)
+  const r=await play([...T,'Mandami pdf','Mandami pdf menù giorno','Mandami pdf menù cena','Menù cena','2'])
+  expect(r.replies[2]).toMatch(/Menu Cena\* adesso è vuoto/);expect(r.replies[2]).toMatch(/non li ho ancora scritti/);expect(r.replies[2]).toMatch(ASK)
   expect(r.replies[3]).toMatch(/Ecco il PDF/);expect(r.replies[3]).toMatch(ASK)
   expect(r.replies[4]).toMatch(/Menu Cena\* adesso è vuoto/);expect(r.replies[4]).toMatch(ASK)
   expect(r.replies[5]).toMatch(ASK);expect(r.replies[5]).not.toMatch(LOST)
   expect([...CENA(last(r),'Contorni')].sort()).toEqual(['Fagiolini','Patate','Spinaci lessi'])})})
+describe('R8) replay mattina 30/10: «I primi sono …» dopo un messaggio in mezzo',()=>{
+ it('dopo «svuota» già vuoto: i Primi si scrivono nel Menu di cui si parla',async()=>{const r=await play(['Svuota menù pranzo','Svuota menù pranzo','I primi sono linguine al tonno, penne pomodoro con salsiccia e melanzane, gnocchi ai formaggi con rucola e zafferano'])
+  expect(G(last(r),'Primi')).toEqual(['Linguine al tonno','Penne pomodoro con salsiccia e melanzane','Gnocchi ai formaggi con rucola e zafferano'])})
+ it('senza Menu nella conversazione: chiede quale',async()=>{const r=await play(['I primi sono linguine al tonno, gnocchi ai formaggi'])
+  expect(r.replies[0]).toMatch(/Menu Giorno\* o nel \*Menu Cena|In quale Menu/)})
+ it('sottomenu con piatti: proposta di sostituzione, niente scritto',async()=>{const r=await play(['menu cena','I primi sono linguine al tonno, gnocchi ai formaggi'])
+  expect(r.replies[1]).toMatch(/Tolgo/);same(r,1,2)})})
+describe('R9) catena di Luisa 28/10: la proposta non si perde mai',()=>{
+ it('elimina/inserisci per tre portate senza «sì», poi «sì» → tutto scritto',async()=>{const r=await play(['Elimina  primi menù sera','Inserisci tagliolini cozze e pomodori  Gnocchi sorrentina orecchiette broccoli e pancetta','Elimina secondi menù sera','Inserisci impepata di cozze Fritto di anelli con verdure  Scaloppine al vino bianco Nodino alla griglia','Elimina tutti i contorni menù sera','Inserisci insalata mista zucchine trifolate patate al forno','Mandami menù sera','sì'])
+  expect(r.replies.slice(2,7).join('\n')).not.toMatch(LOST);expect(r.replies[6]).toMatch(/non li ho ancora scritti/)
+  expect(CENA(last(r),'Primi')).toEqual(['Tagliolini cozze e pomodori','Gnocchi sorrentina','Orecchiette broccoli e pancetta'])
+  expect(CENA(last(r),'Secondi')).toEqual(['Impepata di cozze','Fritto di anelli con verdure','Scaloppine al vino bianco','Nodino alla griglia'])
+  expect(CENA(last(r),'Contorni')).toEqual(['Insalata mista','Zucchine trifolate','Patate al forno'])})})

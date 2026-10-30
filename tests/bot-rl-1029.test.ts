@@ -203,7 +203,10 @@ describe('RL13) proposta lasciata cadere: avviso coi piatti',()=>{
  it('proposta Secondi → «Elimina tutti i contorni menu giorno»: Contorni svuotati + avviso, Secondi non scritti',async()=>{
   const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','Elimina tutti i contorni menu giorno'])
   expect(r.replies[1]).toMatch(/Ho capito così/);expect(secItems(r.menus[3],'Menu Giorno','Contorni')).toEqual([]);expect(secItems(r.menus[3],'Menu Giorno','Secondi')).toEqual([])
-  expect(r.replies[2]).toMatch(/NON l’ho inserito/);expect(r.replies[2]).toMatch(/Coppa alla griglia/)})
+  // 30/10 sera: la proposta non cade più: resta in attesa e si ripete (NON scritta), un «sì» dopo la scrive
+  expect(r.replies[2]).toMatch(/NON li ho ancora scritti/);expect(r.replies[2]).toMatch(/Coppa alla griglia/)})
+ it('…e il «sì» dopo la scrive',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','Elimina tutti i contorni menu giorno','sì'])
+  expect(secItems(r.menus[4],'Menu Giorno','Secondi').length).toBe(3);expect(secItems(r.menus[4],'Menu Giorno','Contorni')).toEqual([])})
  it('«sì» alla proposta: nessun avviso',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','sì'])
   expect(r.replies[2]).not.toMatch(/NON l’ho inserito/);expect(secItems(r.menus[3],'Menu Giorno','Secondi').length).toBe(3)})
  it('«no» alla proposta: nessun avviso',async()=>{const r=await play(['Elimina tutti I secondi menù pranzo','Inserisci coppa alla griglia parmigiana di melanzane fritto di anelli con verdure','no'])
