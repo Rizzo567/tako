@@ -49,6 +49,7 @@ pnpm --filter @tako/server exec tsc --noEmit && pnpm --filter @tako/web exec tsc
 - Prezzi ordini sempre dal DB (mai dal client)
 - Confine web in `apps/server/src/lib/web-runtime.ts`: origine pubblica unica, scritture solo dalla stessa origine, endpoint dell'ex appliance (`/internal`, `/api/setup`, `/api/print`, `/api/whatsapp`, PIN) → 404 `NOT_AVAILABLE_WEB`
 - Mai scrivere sul Supabase remoto dai test (niente migrazioni/seed): usare DB isolati o il tenant QA
+- Bot WhatsApp titolare: **qualsiasi dubbio → chiedere al ristoratore prima di scrivere, mai indovinare** (divisione piatti, sottomenu, prezzi, sostituzioni del giorno, a quale Menu, cosa eliminare). Valgono solo lessico del locale e risposte già date. Decisione Brain `decisioni/2026-10-30-takomenu-bot-nel-dubbio-chiede.md`
 - Stato e verifiche della webapp: `docs/webapp/` (FEATURE-MATRIX, controls-parity/VERIFICATION, cleanup/REPORT)
 
 ---
