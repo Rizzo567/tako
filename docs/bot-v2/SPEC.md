@@ -148,3 +148,5 @@ pulito; test con vitest solo sui propri file.
 23. **«è tornato» con nomi simili di cui uno solo è finito** → si rimette quello (come v1). **«metti X»** con X = piatto nascosto/tolto di recente con lo
     stesso nome → torna visibile (equivale a `restore`). **Accenti**: solo dal vocabolario del locale («ragu» resta «Ragu» se nessun piatto ha «ragù»).
     **«Menù mezzogiorno da 12 euro»** da solo = solo il nome del Menu → PDF (§7.19).
+24. **«(nei contorni) le carote no» / «senza le carote»** = `remove`: nome parziale che individua un solo piatto del sottomenu → tolto subito con «annulla»
+    (§7.11); più piatti → «Quale?».

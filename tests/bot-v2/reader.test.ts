@@ -330,3 +330,46 @@ describe('difetto 8: il sottomenu dello stato guida la divisione',()=>{
    if(!l.doubts?.length)expect(l.names).toEqual(['cavolfiore gratinato','broccoli lessi','peperoni fritti con aglio'])
    else expect(pieces).not.toBe(2)}})
 })
+
+describe('residui del corpus (lettore)',()=>{
+ const PIZ:Snapshot={menus:[{id:'mp',name:'MENÙ',pricing:'carta',formulas:[]}],sections:[{id:'s1',name:'Antipasti',menu:'MENÙ'},{id:'s2',name:'La Special',menu:'MENÙ'},{id:'s3',name:'Le Classiche',menu:'MENÙ'}],
+  items:[{id:'i1',name:'ZUCCA MATTA',price:17,available:true,hidden:false,menu:'MENÙ',sectionId:'s2'},{id:'i2',name:'MARGHERITA',price:7,available:true,hidden:false,menu:'MENÙ',sectionId:'s3'}],history:[],now:S.now,lexicon:null}
+ it('RL4: «rimettilo» = il piatto tolto per ultimo; «rimetti whisky a 6» = restore col prezzo nel nome',()=>{
+  const h={...S,history:[{role:'owner' as const,text:'togli il whisky',at:S.now-60_000},{role:'bot' as const,text:'*Drinks aggiornato*\n\nTolto: *Whisky*.\n\nPer tornare come prima scrivi *annulla* entro 10 minuti.',at:S.now-59_000}]}
+  expect(body(readRules('rimettilo',h,IDLE))).toEqual({kind:'restore',menu:null,names:['Whisky']})
+  expect(readRules('rimettilo',{...h,history:[]},IDLE)).toBeNull()
+  expect(readRules('rimettilo',h,{kind:'ask_dish',text:'x',word:'w',options:[],forced:{}})).toBeNull()
+  expectRead('rimetti whisky a 6',{kind:'restore',menu:null,names:['whisky a 6']})})
+ it('RL8: sottomenu della carta con l\'articolo («Le Classiche», «La Special»)',()=>{
+  expect(body(readRules('aggiungi nelle classiche la boscaiola a 9',PIZ,IDLE))).toEqual({kind:'list',menu:null,lists:[{section:'Le Classiche',names:['boscaiola a 9']}],replace:false})
+  expect(body(readRules('aggiungi nella special la zucca piccante a 15',PIZ,IDLE))).toEqual({kind:'list',menu:null,lists:[{section:'La Special',names:['zucca piccante a 15']}],replace:false})})
+ it('R2: «fagiolini e patate insieme» col dubbio aperto = join',()=>{
+  const st:State={kind:'propose',menuId:GIORNO,lists:[{secId:'c',names:['Fagiolini e patate']}],clearIds:[],doubts:[{secId:'c',one:'Fagiolini e patate',parts:['Fagiolini','Patate']}]}
+  expectRead('fagiolini e patate insieme',{kind:'join'},st);expectRead('fagiolini e patate separati',{kind:'split'},st);expectRead('fagiolini e patate sono due',{kind:'number',n:2},st)})
+ it('R3/R5: «anche» = aggiunta, «al posto del nodino la tagliata», «le carote no»',()=>{
+  expectRead('i contorni anche zucchine trifolate',{kind:'list',menu:null,lists:[{section:'Contorni',names:['zucchine trifolate']}],replace:false})
+  expectRead('nei secondi al posto del nodino la tagliata',{kind:'swap',menu:null,out:['nodino'],in:['Tagliata']})
+  expectRead('nei contorni le carote no',{kind:'remove',menu:null,names:['carote']})
+  expectRead('ok no',{kind:'no'})})
+ it('SO: «con» giusto, Menu dal prezzo, più sostituzioni, refuso del pasto',()=>{
+  expectRead('sostituisci orecchiette con zucca con gnocchi al pomodoro',{kind:'swap',menu:null,out:['orecchiette'],in:['Zucca con gnocchi al pomodoro']}) // senza le orecchiette in carta: il primo «con»
+  const sn={...S,items:[...S.items,{id:'oz',name:'Orecchiette con zucca',price:0,available:true,hidden:false,menu:'Menu Giorno',sectionId:S.sections[0]!.id}]}
+  expect(body(readRules('sostituisci orecchiette con zucca con gnocchi al pomodoro',sn,IDLE))).toEqual({kind:'swap',menu:null,out:['orecchiette con zucca'],in:['Gnocchi al pomodoro']})
+  expectRead('da 12 togli spinaci metti insalata',{kind:'swap',menu:{id:GIORNO},out:['spinaci'],in:['Insalata']})
+  expectRead('x pranzo togli cotoletta metti polpette  contorni togli spinaci metti fagiolini',{kind:'swap',menu:{id:GIORNO},out:['cotoletta','spinaci'],in:['Polpette','Fagiolini']})
+  expectRead('pranzzo togli strozzapreti metti pasta e fagioli',{kind:'swap',menu:{id:GIORNO},out:['strozzapreti'],in:['Pasta e fagioli']})})
+ it('SV: «come secondo metti …», «nei primi inserisci» senza piatti',()=>{
+  expectRead('come secondo metti orata al forno',{kind:'list',menu:null,lists:[{section:'Secondi',names:['orata al forno']}],replace:false})
+  expectRead('nei primi inserisci',{kind:'list',menu:null,lists:[{section:'Primi',names:[]}],replace:false})
+  expectRead('come faccio a inserire i dolci',null)})
+ it('LU-7d: «no sono 3: a, b, c» con la proposta aperta = l\'elenco giusto per quel sottomenu',()=>{
+  const sec=S.sections.find(x=>x.menu==='Menu Cena'&&x.name==='Primi')!.id,st:State={kind:'propose',menuId:CENA,lists:[{secId:sec,names:['Pasta al pesto','Rigatoni al sugo']}],clearIds:[],doubts:[]}
+  expectRead('no sono 3: pasta al pesto, rigatoni, sugo',{kind:'list',menu:{id:CENA},lists:[{section:'Primi',names:['pasta al pesto','rigatoni','sugo']}],replace:true},st)})
+ it('§7.5: svuota il Menu e nei primi inserisci … = sostituzione di tutto il Menu',()=>{
+  expectRead('svuota il menu cena e nei primi inserisci carbonara e lasagne',{kind:'list',menu:{id:CENA},lists:[{section:'Primi',names:['carbonara','lasagne']},{section:'Secondi',names:[]},{section:'Contorni',names:[]}],replace:true})
+  expectRead('togli tutti i piatti del pranzo, poi nei primi metti pasta al pomodoro e nei secondi polpette al sugo',{kind:'list',menu:{id:GIORNO},lists:[{section:'Primi',names:['pasta al pomodoro']},{section:'Secondi',names:['polpette al sugo']},{section:'Contorni',names:[]}],replace:true})})
+ it('SB-K2: «oggi …» = alias giorno',()=>{
+  const one={...S,menus:S.menus.filter(m=>m.name!=='Menu Giorno')}
+  expect(pickMenu('oggi primi carbonara',one.menus)).toEqual({alias:'giorno'})
+  expectRead('oggi primi carbonara e pasta e fagioli',{kind:'list',menu:{alias:'giorno'},lists:[{section:'Primi',names:['carbonara','pasta e fagioli']}],replace:true})})
+})
