@@ -219,6 +219,8 @@ export type SplitOpts={lexicon?:Lexicon|null,section?:string|null,ask?:boolean}
 export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:string[],doubts:Doubt[],guessed:boolean}{
  const W=seg.map(x=>x.w),R=seg.map(x=>x.raw),lex:Lexicon={names:[...new Set([...known,...(o.lexicon?.names??[])])],rules:o.lexicon?.rules??[]}
  const out:string[]=[],doubts:Doubt[]=[],txt=(ix:number[])=>ix.map(x=>R[x]).join(' ').replace(/' /g,"'");let guessed=false
+ // 30/10 (revisione): posizione del dubbio contata sui nomi che restano (i riempitivi «sono», «inserisci» poi spariscono)
+ const atNow=()=>out.map(clean).filter(n=>!!n&&!SKIP.has(plain(n))).length
  // nei Contorni anche un ortaggio/contorno semplice apre un piatto nuovo («insalata funghi misti e peperoni» detto a voce)
  const ctn=isContorniSection(o.section),hd=(k:number)=>isHead(W,k)||(ctn&&isContornoWord(W[k]!))
  // 28/10 sera (chat di Luisa «impepata di cozze Fritto di anelli…  Scaloppine al vino bianco Nodino alla griglia»): una maiuscola a metà
@@ -245,18 +247,19 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
  const typedSep=seg.some(x=>x.raw===','||x.raw===';') // solo virgole/punto e virgola scritti: l'a capo no
  const flushPart=(ix:number[])=>{if(!ix.length)return
   if(typedSep){const g0=guessed,rs0=cuts(ix);guessed=g0
-   // fra due virgole scritte un confine vale solo se il pezzo dopo comincia con un piatto «da solo» o con una maiuscola a metà
-   const rs:number[][]=[];for(const r of rs0){const k=r[0]!,prev=rs.length?rs[rs.length-1]![rs[rs.length-1]!.length-1]!:-1;const strong=isStandaloneWord(W[k]!)||(prev>=0&&/^\p{Lu}\p{Ll}/u.test(R[k]??'')&&/^\p{Ll}/u.test(R[prev]??''));if(rs.length&&!strong)rs[rs.length-1]!.push(...r);else rs.push([...r])}
+   // 30/10 (revisione: «pici cacio e pepe tonnarelli alla gricia» scritto come un piatto): un confine indovinato fra due virgole
+   // non si scrive mai da solo, né diviso né unito: si chiede (o, se non si può chiedere, diventa una proposta da confermare).
+   const rs=rs0
    if(rs.length>1){const one=clean(txt(ix)),parts=rs.flatMap(r=>{const Wr=r.map(k=>W[k]!);return splitPieces(Wr,{lexicon:lex,section:o.section??null},false).map(pc=>clean(txt(pc.ix.map(j=>r[j]!))))}).filter(Boolean)
-    if(o.ask&&one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:out.length});return}
-    if(one)out.push(one);return}
+    if(o.ask&&one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:atNow()});return}
+    guessed=true;for(const pt of rs)out.push(clean(txt(pt)));return}
    flushOne(ix,true);return}
   const rs=cuts(ix);if(rs.length>1){for(const r of rs)flushOne(r);return};flushOne(ix)}
  const ctxS=()=>({lexicon:lex,section:o.section??null,commas:typedSep})
  const flushOne=(ix:number[],noCut=false)=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
   for(const pc of splitPieces(Wp,ctxS(),!!o.ask)){const abs=pc.ix.map(j=>ix[j]!)
    if(pc.doubt&&o.ask){const rd=doubtReadings(Wp,pc),one=clean(txt(rd.one.map(j=>ix[j]!))),parts=rd.parts.map(x=>clean(txt(x.map(j=>ix[j]!)))).filter(Boolean)
-    if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:out.length});continue}}
+    if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:atNow()});continue}}
    if(noCut)out.push(txt(abs));else headCut(abs)}}
  let cur:number[]=[]
  for(let k=0;k<W.length;k++){if(W[k]===','||W[k]===';'||W[k]===':'){flushPart(cur);cur=[];continue}cur.push(k)}
@@ -432,15 +435,18 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
  if(o.wait?.kind==='propose'){const w=o.wait,m=o.menus.find(x=>x.id===w.menuId);if(!m)return null
   const info=infoOf(m,o.sections,o.refs),pp=plain(text),one=w.lists.length===1?info.secs.find(x=>x.id===w.lists[0]!.secId):undefined
   const namesOf=(t:string,sec:SectionRef)=>{const toks=tokens(t),sk=menuSpans(toks,o.menus);return splitNamesX(toks.filter((x,i)=>!sk.has(i)),vocab,{lexicon:o.lexicon,section:sec.name,ask:false})}
+  // 30/10 (revisione): un elenco riscritto mentre la proposta aspetta non indovina i pezzi dubbi: restano interi e si chiedono
+  const namesOfD=(t:string,sec:SectionRef)=>{const toks=tokens(t),sk=menuSpans(toks,o.menus),r=splitNamesX(toks.filter((x,i)=>!sk.has(i)),vocab,{lexicon:o.lexicon,section:sec.name,ask:true}),ds:PropDoubt[]=[]
+   const names=inOrder(r.names.map(n=>newName(n,vocab)),r.doubts.map(d=>{const one=newName(d.one,vocab),g=guessNames(d,sec.name,o.lexicon??null),parts=(g.length>1?g:d.parts).map(n=>newName(n,vocab));if(parts.length>1)ds.push({secId:sec.id,one,parts});return{at:d.at,names:[one]}}))
+   return{names,doubts:ds,guessed:r.guessed}}
   // 0) 30/10: dubbio aperto («Un dubbio: Fagiolini e patate è un piatto solo o sono due?»): «1/insieme» o «2/separati» lo risolve; finiti i
   // dubbi si scrive (la risposta vale come conferma dell'elenco mostrato). Si impara la risposta. «sì» da solo non basta: si richiede.
-  if(w.doubts?.length&&/^(?:sono\s+)?(\d|due|tre|quattro)(?:\s+piatti)?$/.test(pp)){const n=({due:2,tre:3,quattro:4} as Record<string,number>)[pp.replace(/^sono\s+|\s+piatti$/g,'')]??Number(pp.replace(/\D/g,''));if(n!==1&&n!==w.doubts[0]!.parts.length)return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')}
+  if(w.doubts?.length&&/^(?:no\s+)?(?:sono\s+)?(\d|due|tre|quattro)(?:\s+piatti)?$/.test(pp)){const n=({due:2,tre:3,quattro:4} as Record<string,number>)[pp.replace(/^no\s+|^sono\s+|\s+piatti$/g,'').replace(/^sono\s+/,'')]??Number(pp.replace(/\D/g,''));if(n!==1&&n!==w.doubts[0]!.parts.length)return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')}
   if(w.doubts?.length){const d=w.doubts[0]!,ans=doubtAnswer(text)??(/^(?:separat\w*|divis\w*|sono separati|sono due piatti|due piatti diversi)$/.test(pp)?'split':/^(?:insieme|e un piatto solo|un piatto|piatto solo|uno)$/.test(pp)?'one':null)
    if(ans){const lists=resolveDoubt(w.lists,d,ans),rest=w.doubts.slice(1),learn=[ruleFromAnswer(d.one,d.parts,ans)]
     if(rest.length)return{...reProposal(info,{...w,doubts:rest},lists,'Ok.'),learn} as RuleResult
     const r=applyProposal(info,w,lists,vocab);return{...r,learn} as RuleResult}
-   const yes0=isAffirmative(text)||/^(?:s[iì]+|ok|okay|va bene|esatto|giusto|perfetto|certo|confermo)$/.test(pp)
-   if(yes0)return reProposal(info,w,w.lists,'Non ho ancora scritto niente: prima dimmi questo.')}
+  }
   // 1) correzione della divisione («X e Y sono due piatti», «… è un piatto solo»), anche dopo un «no»
   const corr=parseCorrection(text)
   if(corr){const ph=plain(corr.phrase);let hit=false
@@ -450,10 +456,13 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
     // la proposta era già così (già divisa / già unita): vale come conferma, si applica com'è
     if(corr.kind==='split'&&!hit){const parts=corr.phrase.split(/\s+(?:e|ed)\s+/i).map(x=>plain(x));for(let i=0;i+parts.length<=names.length;i++)if(parts.every((x,k)=>plain(names[i+k]!)===x)){hit=true;break}}
     return{...l,names}})
+   // 30/10 (revisione): la correzione chiude solo il suo pezzo; un altro dubbio aperto si chiede ancora, niente scritto
+   const rem=(w.doubts??[]).filter(d=>plain(d.one)!==ph&&lists.some(l=>l.secId===d.secId&&l.names.some(n=>plain(n)===plain(d.one))))
+   if(hit&&rem.length){const parts=corr.phrase.split(/\s+(?:e|ed)\s+/i).map(x=>x.trim()).filter(Boolean);return{...reProposal(info,{...w,doubts:rem},lists,'Ok.'),learn:parts.length>1?[ruleFromAnswer(corr.phrase,parts,corr.kind==='split'?'split':'one')]:[]} as RuleResult}
    if(hit){const parts=corr.phrase.split(/\s+(?:e|ed)\s+/i).map(x=>x.trim()).filter(Boolean),r=applyProposal(info,w,lists,vocab),learn=parts.length>1?[ruleFromAnswer(corr.phrase,parts,corr.kind==='split'?'split':'one')]:[];return r.kind==='apply'?{...r,learn}:{...r,learn} as RuleResult}}
   // 2) «no sono 3: a, b, c» / «no, a, b, c» = l'elenco giusto
-  {const mm=text.match(/^\s*no\b[^,:]*?(?:sono\s+\w+\s*)?[:,]\s*(.+)$/i);if(mm&&/,/.test(mm[1]!)&&one){const r=namesOf(mm[1]!,one)
-   if(r.names.length&&!r.guessed&&!r.names.some(n=>NOT_DISH.test(plain(n))))return applyProposal(info,w,[{secId:one.id,names:r.names}],vocab)}}
+  {const mm=text.match(/^\s*no\b[^,:]*?(?:sono\s+\w+\s*)?[:,]\s*(.+)$/i);if(mm&&/,/.test(mm[1]!)&&one){const r=namesOfD(mm[1]!,one)
+   if(r.names.length&&!r.guessed&&!r.names.some(n=>NOT_DISH.test(plain(n))))return r.doubts.length?reProposal(info,{...w,doubts:r.doubts},[{secId:one.id,names:r.names}],'Ho capito così:'):applyProposal(info,w,[{secId:one.id,names:r.names}],vocab)}}
   // 3) «rigatoni al sugo no», «no i rigatoni», «senza i rigatoni», «togli i rigatoni»: tolti dalla proposta, nuova proposta
   {const mm=pp.match(/^(?:(?:no|senza|togli|leva|tranne)\s+(?:il |lo |la |l |i |gli |le )?(.+?)|(.+?)\s+no)$/);const said=(mm?.[1]??mm?.[2])?.trim()
    if(said&&!/^(?:grazie|aspetta|non|niente|nulla|tutto|va bene)$/.test(said)){let hit=false;const lists=w.lists.map(l=>({...l,names:l.names.filter(n=>{const x=sameName(n,said)||plain(n)===said||plain(n).startsWith(said+' ');if(x)hit=true;return !x})})).filter(l=>l.names.length)
@@ -462,34 +471,41 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
   // 4) «sì» = applica. «sì ma…», «sì, metti anche…» = non si indovina: niente scritto, la proposta resta
   const yes=isAffirmative(text)||/^(?:s[iì]+|ok|okay|va bene|esatto|esattamente|giusto|perfetto|certo|confermo|d accordo)\b/.test(pp)
   const pq=pp.replace(/^(?:s[iì]+|ok|okay)\b/,''),more=/\b(?:ma|pero|tranne|invece|anche|togli\w*|senza|manca|oltre|no|non)\b/.test(pq)||/\b(?:metti|aggiungi|inserisci|mettici)\s+(?:anche\s+)?(?:il|la|lo|l|i|gli|le|un|una|dei|delle)\b/.test(pq)
+  // 30/10 (revisione: «sì scrivi», «ok va bene così» col dubbio aperto scrivevano unito): col dubbio aperto il «sì» non basta
+  if(yes&&w.doubts?.length&&pp.split(' ').length<=6)return reProposal(info,w,w.lists,'Non ho ancora scritto niente: prima dimmi questo.')
   if(yes&&!more&&pp.split(' ').length<=6)return applyProposal(info,w,w.lists,vocab)
   if(yes&&more)return reProposal(info,w,w.lists,'Non ho ancora scritto niente: con un «sì» scrivo esattamente questi.')
   // 5) un nuovo «inserisci …» per lo stesso sottomenu mentre la proposta aspetta: si uniscono, nessuno si perde
   if(one&&INSERT_V.test(pp)&&!CLEAR_V.test(pp)){const said=menusIn(text0,o.menus),toks=tokens(text),ms=mentions(toks,info.secs,menuSpans(toks,o.menus))
-   if((!said.length||said.some(x=>x.id===m.id))&&!ms.some(x=>x.secId!==one.id)){const r=namesOf(text,one);if(r.names.length&&!r.names.some(n=>NOT_DISH.test(plain(n)))){const names=[...w.lists[0]!.names];for(const n of r.names.map(x=>newName(x,vocab)))if(!names.some(y=>plain(y)===plain(n)))names.push(n)
-     return reProposal(info,w,[{secId:one.id,names}],'Ho aggiunto alla proposta. Adesso è così:')}}}
+   if((!said.length||said.some(x=>x.id===m.id))&&!ms.some(x=>x.secId!==one.id)){const r=namesOfD(text,one);if(r.names.length&&!r.names.some(n=>NOT_DISH.test(plain(n)))){const names=[...w.lists[0]!.names];for(const n of r.names)if(!names.some(y=>plain(y)===plain(n)))names.push(n)
+     return reProposal(info,{...w,doubts:[...(w.doubts??[]),...r.doubts]},[{secId:one.id,names}],'Ho aggiunto alla proposta. Adesso è così:')}}}
   // 5b) 30/10 (chat vera di Luisa 10:32: «I secondi sono …» mentre i Primi aspettavano il «sì» → secondi ignorati): un elenco per un ALTRO
   // sottomenu dello stesso Menu, senza svuotare, si unisce alla proposta. Nessuno dei due si perde; una risposta conferma tutto.
   if(!CLEAR_V.test(pp)&&!hasDigits(pp)&&!/\?/.test(text)){const said=menusIn(text0,o.menus)
    if(!said.length||said.some(x=>x.id===m.id)){const ip=parseInsert(text,info.secs,o.menus,vocab,{lexicon:o.lexicon,ask:true})
     const add=ip.lists.filter(l=>l.secId&&(l.names.length||l.doubts?.length))
-    if(add.length&&!ip.loose.length&&ip.lists.every(l=>l.secId)&&add.some(l=>!w.lists.some(x=>x.secId===l.secId))&&![...add.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])].some(n=>NOT_DISH.test(plain(n)))){
-     const lists=w.lists.map(l=>({...l,names:[...l.names]})),doubts=[...(w.doubts??[])]
+    const sameOnly=add.every(l=>w.lists.some(x=>x.secId===l.secId)),also=/\banche\b/.test(pp)
+    // stesso sottomenu: solo «i contorni sono …» (elenco nuovo) o «… anche …» (si aggiunge); «inserisci» l'ha già visto il passo 5
+    if(add.length&&!ip.loose.length&&ip.lists.every(l=>l.secId)&&(!sameOnly||(/\bsono\b/.test(pp)&&!INSERT_V.test(pp)))&&![...add.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])].some(n=>NOT_DISH.test(plain(n)))){
+     const lists=w.lists.map(l=>({...l,names:[...l.names]})),repl=also?new Set<string>():new Set(add.map(l=>l.secId!).filter(id=>w.lists.some(x=>x.secId===id)))
+     for(const l of lists)if(repl.has(l.secId))l.names=[]
+     const doubts=(w.doubts??[]).filter(d=>!repl.has(d.secId))
      for(const l of add){const ds=(l.doubts??[]).map(d=>{const one=newName(d.one,vocab),g=guessNames(d,info.secs.find(x=>x.id===l.secId)?.name??null,o.lexicon??null),parts=(g.length>1?g:d.parts).map(n=>newName(n,vocab));if(parts.length>1)doubts.push({secId:l.secId!,one,parts});return{at:d.at,names:[one]}})
       const names=inOrder(l.names.map(n=>newName(n,vocab)),ds),ex=lists.find(x=>x.secId===l.secId)
       if(ex){for(const n of names)if(!ex.names.some(y=>plain(y)===plain(n)))ex.names.push(n)}else lists.push({secId:l.secId!,names})}
-     return reProposal(info,{...w,doubts},lists,'Non ho ancora scritto niente. Ho unito tutto in una proposta:')}}}
+     return reProposal(info,{...w,doubts},lists.filter(l=>l.names.length),repl.size?'Non ho ancora scritto niente. Ho aggiornato la proposta:':'Non ho ancora scritto niente. Ho unito tutto in una proposta:')}}}
   // 6) un altro comando: la proposta decade, il messaggio si legge come nuovo
   if(CLEAR_V.test(pp)||INSERT_V.test(pp)||sectionClearParse(text,o))return ruleTurn({...o,wait:null})
   // «nei secondi», «sono secondi»: la proposta va in quel sottomenu (si rimostra, niente scritto); più sottomenu detti = si rispiega
   if(one){const tk=tokens(text),sk=menuSpans(tk,o.menus),ms=mentions(tk,info.secs,sk).filter(x=>x.secId),ids=[...new Set(ms.map(x=>x.secId!))]
    const rest=tk.filter((x,i)=>!sk.has(i)&&!ms.some(m=>i>=m.i&&i<m.i+m.n)&&!PREP.has(x.w)&&!FILL.has(x.w)&&!/^(?:sono|e|in|nei|negli|nelle|mettili|mettile|spostali|vanno|va|no|non|ma|li|le|i|gli)$/.test(x.w))
-   if(ids.length===1&&ids[0]!==one.id&&!rest.length)return reProposal(info,w,[{secId:ids[0]!,names:w.lists[0]!.names}],'Ok, li sposto. Adesso è così:')
+   if(ids.length===1&&ids[0]!==one.id&&!rest.length)return reProposal(info,{...w,doubts:w.doubts?.map(d=>({...d,secId:ids[0]!}))},[{secId:ids[0]!,names:w.lists[0]!.names}],'Ok, li sposto. Adesso è così:')
    if(ids.length&&!INSERT_V.test(pp)&&!CLEAR_V.test(pp))return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')}
   // un numero da solo («due», «2») non è un piatto: si rispiega
   if(/^(?:sono\s+)?(?:uno|una|due|tre|quattro|cinque|sei|\d)(?:\s+piatti)?$/.test(pp)||/^\W*(?:ok|si|cosa|come)?\s*\?+\W*$/i.test(text.trim()))return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')
   // 7) un elenco nuovo con le virgole = quello giusto; senza virgole (confini indovinati) = nuova proposta
-  if(!OTHER.test(pp)&&!hasDigits(pp)&&!/\?/.test(text)&&one){const r=namesOf(text,one)
+  if(!OTHER.test(pp)&&!hasDigits(pp)&&!/\?/.test(text)&&one){const r=namesOfD(text,one)
+   if(r.names.length&&r.doubts.length&&!r.names.some(n=>NOT_DISH.test(plain(n))))return reProposal(info,{...w,doubts:r.doubts},[{secId:one.id,names:r.names}],'Ho capito così:')
    if(r.names.length&&!r.names.some(n=>NOT_DISH.test(plain(n)))){const fresh=r.names.filter(n=>!findExisting(n,null,info.items));if(fresh.length&&!fresh.some(n=>foodish(n,vocab)))return reProposal(info,w,w.lists,'Non ho ancora scritto niente.');if(fresh.some(n=>!foodish(n,vocab)))return reProposal(info,w,[{secId:one.id,names:r.names.map(n=>newName(n,vocab))}],'Ho capito così:');if(r.guessed)return reProposal(info,w,[{secId:one.id,names:r.names.map(n=>newName(n,vocab))}],'Ho capito così:');return applyProposal(info,w,[{secId:one.id,names:r.names}],vocab)}}
   // 8) risposte vaghe («non lo so», «boh», «?», «due»): la proposta resta, si rispiega
   if(!p||NOT_DISH.test(pp)&&pp.split(' ').length<=5||/^\?+$/.test(text.trim()))return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')

@@ -132,7 +132,7 @@ export function andVerdicts(W:string[],ctx:SplitCtx={}):Map<number,AndVerdict>{
    else if(INGREDIENT.has(r0)&&(R.length===1||!dishWord(r0)))v='keep'
    // 30/10 (banco liste con le virgole): fra due virgole scritte, un piatto («risotto», «gnocchi», «penne»…) seguito da «e» + una o due
    // parole è il suo condimento («risotto funghi porcini e castelmagno», «gnocchi di zucca … e salsiccia»), non un altro piatto.
-   else if(ctx.commas&&!contorni&&(STANDALONE.has(l0)||l0==='pasta'||l0==='riso')&&R.length<=2)v='keep'
+   else if(ctx.commas&&!contorni&&(STANDALONE.has(l0)||l0==='pasta'||l0==='riso')&&R.length<=2&&!CONTORNO.has(r0)&&!STANDALONE.has(r0))v='keep' // «risotto e insalata»: dubbio
    else v='doubt'
    // 5. un nome conosciuto che contiene proprio questa «e» la tiene (ma mai sopra un indizio certo di separazione)
    if((v==='doubt'||v==='keep')&&acrossKnown)v='keep'}
