@@ -79,3 +79,8 @@ a fine serata niente scritto. Corretto (v208 `3ea8deda`, v209 `cdf1bda1`): la pr
 richiesta di menu = sempre PDF (anche «manda», «stampa», «fammi vedere», «la carta», senza nome = Menu appena modificato); «i primi sono …» senza Menu
 usa quello del discorso; pasta + ingredienti = un piatto; «No» da solo non annulla più (il modello aveva tolto i Secondi); «Contorni» non è un piatto.
 Suite 4378, rossi = base. Dal vivo v209: 81/81 frasi vere senza errori, proposte mai perse. QA ripristinato, numero scollegato.
+
+## Notte 30→31/10 — motore v2 (vedi `docs/bot-v2/SPEC.md` e `docs/bot-v2/STATO.md`)
+Decisione Manuel: rifare il motore («a prova di rincoglionito»), Haiku resta. Orchestrazione: 4 agenti Opus 5.5 in parallelo (reader/engine/route/corpus) +
+2 revisioni indipendenti (12 + N difetti). Corpus 628/628, suite 5.177 test rossi = base. v210 online (v2 spento per tutti); QA acceso su v2 per il
+giro dal vivo (`qa-deploy-sql.mjs engine-v2-on/off`).
