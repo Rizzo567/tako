@@ -1,0 +1,109 @@
+/** Bot titolare v2 — tutti i testi fissi (formato v164). Il motore compone solo con queste funzioni: niente stringhe inline.
+ * Regole: niente emoji, mai la parola del lessico vietato (test v1), «Menu» con la maiuscola. Modulo puro. */
+import {plain} from '../lib/twilio-menu-ai.js'
+import {exampleFor} from '../lib/owner-brain-svuota.js'
+
+/** «Menu Giorno» resta così; «Drinks» → «Menu Drinks». */
+export const menuTitle=(name:string)=>{const n=name.trim();return /^men[uù]\b/i.test(n)?'Menu'+n.slice(4):'Menu '+n}
+export const menuLabel=(name:string)=>'*'+menuTitle(name)+'*'
+export const andList=(xs:string[])=>xs.length<=1?xs.join(''):xs.slice(0,-1).join(', ')+' e '+xs[xs.length-1]
+export const orList=(xs:string[])=>xs.length<=1?xs.join(''):xs.slice(0,-1).join(', ')+' o '+xs[xs.length-1]
+const star=(x:string)=>'*'+x+'*'
+const firstWord=(sec:string)=>plain(sec).split(' ')[0]||'primi'
+
+export const UNDO_TAIL='Per tornare come prima scrivi *annulla* entro 10 minuti.'
+export const NEW_DISHES_HINT='Ora scrivimi i piatti nuovi, per esempio «nei primi inserisci carbonara, lasagne».'
+export const sectionHint=(sec:string)=>'Ora scrivimi i piatti nuovi, per esempio «nei '+firstWord(sec)+' inserisci '+exampleFor(sec)+'».'
+
+// ---------- blocchi ----------
+export type BlockItem={name:string,isNew:boolean}
+export const sectionBlock=(name:string,items:BlockItem[])=>star(name)+'\n'+(items.length?items.map(i=>'• '+i.name+(i.isNew?' (nuovo)':'')).join('\n'):'• nessun piatto')
+export const updatedTitle=(menu:string)=>'*'+menuTitle(menu)+' aggiornato*'
+export const clearedTitle=(menu:string)=>'*'+menuTitle(menu)+' svuotato*'
+export const deletedLine=(names:string[])=>'Eliminati: '+names.join(', ')+'.'
+export const removedLine=(names:string[])=>(names.length===1?'Tolto: ':'Tolti: ')+names.map(star).join(', ')+'.'
+export const join=(parts:(string|null|undefined|false)[])=>parts.filter((x):x is string=>!!x&&!!x.trim()).join('\n\n')
+
+// ---------- svuota ----------
+export function menuClearedBody(n:number,sections:string[],fixed:boolean){
+ const what=n===1?'l’unico piatto':(/^(?:8|11)/.test(String(n))?'tutti gli ':'tutti i ')+n+' piatti'
+ return 'Ho eliminato '+what+'. '+(sections.length?'I sottomenu ('+andList(sections)+')':'I sottomenu')+(fixed?' e i prezzi fissi restano':' restano')+' come sono.'}
+export const menuAlreadyEmpty=(menu:string)=>'Il '+menuLabel(menu)+' è già vuoto: nessun piatto, non ho cambiato nulla. Scrivimi i piatti nuovi, per esempio «nei primi inserisci carbonara, lasagne».'
+export const sectionsAlreadyEmpty=(secs:string[],menu:string)=>'I '+(secs.length<=1?secs.map(star).join(''):secs.slice(0,-1).map(star).join(', ')+' e i '+star(secs[secs.length-1]!))+' del '+menuLabel(menu)+' sono già vuoti: non ho cambiato nulla. '+sectionHint(secs[0]??'primi')
+export const unknownSection=(words:string[],menu:string,secs:string[])=>'Nel '+menuLabel(menu)+' non c’è il sottomenu '+andList(words.map(w=>star(cap(w))))+(secs.length?' (ci sono '+andList(secs.map(star))+')':'')+'. Non ho cambiato nulla.'
+export const cap=(x:string)=>x.charAt(0).toLocaleUpperCase('it')+x.slice(1)
+
+// ---------- Menu ----------
+export const askMenu=(menus:string[])=>{const ls=menus.map(m=>'nel '+menuLabel(m));return cap(orList(ls))+'?'}
+export const menuNotFound=(menus:string[])=>'Non trovo questo Menu: ci sono '+andList(menus.map(menuLabel))+'. Scrivimi il nome, per esempio «svuota il '+plain(menuTitle(menus[0]??'Menu Giorno'))+'». Non ho cambiato nulla.'
+export const oneMenuAtATime=(menus:string[])=>'Una cosa alla volta: nello stesso messaggio ci sono il '+menus.slice(0,2).map(menuLabel).join(' e il ')+'. Non ho cambiato nulla. Scrivimi prima per uno, poi per l’altro.'
+
+// ---------- proposta ----------
+export const PENDING_HEAD='*Attenzione*: questi piatti che mi hai mandato prima NON li ho ancora scritti:'
+export const proposalHeadOne=(sec:string,menu:string)=>'Ho capito così, nei '+star(sec)+' del '+menuLabel(menu)+':'
+export const proposalHead=(menu:string)=>'Ho capito così, nel '+menuLabel(menu)+':'
+export const removeLine=(names:string[])=>'Tolgo '+andList(names)+'.'
+export const pendingBlock=(sec:string,menu:string,names:string[])=>star(sec)+' del '+menuLabel(menu)+'\n'+names.map(n=>'• '+n).join('\n')
+export const bulletList=(names:string[])=>names.map(n=>'• '+n).join('\n')
+export const CONFIRM_GUESSED='Va bene? *Non li ho ancora scritti*: rispondi *sì* e li scrivo, oppure riscrivimi i piatti separati da una virgola.'
+export const CONFIRM_REPLACE='Va bene? *Non li ho ancora scritti*: rispondi *sì* e li scrivo, oppure scrivimi cosa correggere.'
+export const CONFIRM_AGAIN='Rispondi *sì* per scriverli, *no* per lasciare stare, oppure riscrivimeli separati da una virgola.'
+export const CONFIRM_DELETE='Va bene? *Non li ho ancora eliminati*: rispondi *sì* e li elimino, *no* per lasciare stare.'
+export const deleteProposal=(menu:string,names:string[])=>'Vuoi eliminare '+(names.length===1?'questo piatto':'questi '+names.length+' piatti')+' del '+menuLabel(menu)+'?\n'+bulletList(names)
+export const doubtLine=(d:{one:string,parts:string[]})=>'Un dubbio: *'+d.one+'* è un piatto solo o sono '+(d.parts.length===2?'due':d.parts.length)+' piatti separati ('+d.parts.join(', ')+')?\nRispondi *1* se è un piatto solo, *'+d.parts.length+'* se sono separati.'
+export const DOUBT_FIRST='Non ho ancora scritto niente: prima dimmi questo.'
+export const DOUBT_AGAIN='Non ho capito la risposta.'
+export const DOUBT_OK='Ok.'
+export const PROPOSAL_DROPPED='Ok, lascio stare: non ho scritto niente.'
+export const droppedFromProposal=(names:string[])=>'Ok, tolgo '+andList(names.map(star))+' dalla proposta.'
+export const PROPOSAL_MERGED='Ok, l’ho aggiunto alla proposta.'
+export const ONE_PROPOSAL='Prima finiamo i piatti che mi hai già mandato, poi passiamo all’altro Menu. Non ho cambiato nulla.'
+export const PROPOSAL_EMPTY='Ok, nella proposta non resta niente: non ho scritto niente.'
+
+// ---------- scrittura ----------
+export const alreadyThere=(items:{name:string,sec:string}[],menu:string)=>{const xs=items.map(i=>star(i.name)+' ('+i.sec+')');return (xs.length===1?xs[0]+' è già nel ':andList(xs)+' sono già nel ')+menuLabel(menu)+': non ho cambiato nulla.'}
+export const notPlaced=(names:string[],secs:string[])=>'Non ho messo '+andList(names.map(star))+': dimmi in quale sottomenu'+(secs.length?' ('+orList(secs.map(star))+')':'')+', per esempio «nei '+firstWord(secs[0]??'primi')+' inserisci '+(names[0]??'').toLowerCase()+'».'
+export const unknownSecNames=(names:string[],word:string,menu:string,secs:string[])=>'Non ho messo '+andList(names.map(star))+': nel '+menuLabel(menu)+' non c’è il sottomenu *'+cap(word)+'*'+(secs.length?' (ci sono '+andList(secs.map(star))+')':'')+'. Dimmi in quale metterl'+(names.length>1?'i':'o')+'.'
+export const needPrice=(names:string[],menu:string)=>'Nel '+menuLabel(menu)+' i piatti nuovi vogliono il prezzo: non ho messo '+andList(names.map(star))+'. Scrivimeli col prezzo, per esempio «'+(names[0]??'carbonara').toLowerCase()+' 12 euro».'
+export const NOTHING_TO_DO='Non ho cambiato nulla.'
+
+// ---------- piatti (togli / sostituisci) ----------
+export const dishTypo=(name:string,menu:string,sec?:string)=>'Intendi *'+name+'* ('+menu+(sec?' › '+sec:'')+')? Rispondi *sì* per toglierlo, oppure riscrivimi il nome del piatto. Non ho ancora cambiato niente.'
+export const dishWhich=(said:string,opts:{name:string,menu:string,section?:string}[])=>'Quale *'+cap(said)+'* tolgo?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* ('+h.menu+(h.section?' › '+h.section:'')+')').join('\n')+'\n\nRispondi col numero.'
+export const dishNotFound=(names:string[],menu:string|null)=>'Non trovo '+(menu?'nel '+menuLabel(menu)+' ':'nel menu ')+andList(names.map(star))+': non ho cambiato niente. Scrivimi il nome come è in carta.'
+export const sameDish=(names:string[])=>'È già così: '+andList(names.map(star))+' resta com’è. Non ho cambiato nulla.'
+export const swapNeedsPrice=(menu:string)=>'Nel '+menuLabel(menu)+' il piatto nuovo vuole il prezzo: scrivimelo, per esempio «togli la carbonara e metti la gricia a 12 euro». Non ho cambiato nulla.'
+export const NO_CHANGE='Ok, non ho cambiato niente.'
+
+// ---------- PDF ----------
+export const pdfReady=(menus:string[])=>menus.length===1?'Ecco il PDF da stampare: '+menuLabel(menus[0]!)+'. Contiene il menu pubblicato in questo momento.':'Ecco i PDF da stampare: '+andList(menus.map(menuLabel))+'. Contengono il menu pubblicato in questo momento.'
+export const pdfOtherHint=(other:string)=>' Se ti serve un altro Menu scrivimi il nome, per esempio «mandami il '+plain(menuTitle(other))+'».'
+export const askPdf=(menus:string[])=>'Quale menu ti mando in PDF?\n'+menus.map((m,k)=>(k+1)+'. '+menuTitle(m)).join('\n')+'\n\nRispondi col numero o col nome, per esempio *'+menuTitle(menus[0]??'Menu Giorno')+'*. Per averli tutti scrivi *tutti*.'
+export const pdfEmpty=(menu:string)=>'Il '+menuLabel(menu)+' adesso è vuoto: non ha piatti da stampare.'
+export const ALL_EMPTY='I Menu adesso sono vuoti: non hanno piatti da stampare.'
+
+// ---------- alla carta ----------
+export const priceSet=(name:string,price:number)=>'*'+name+'*: ora costa '+price.toFixed(2).replace('.',',')+' €.'
+export const priceWhich=(said:string,opts:{name:string,menu:string,section?:string}[])=>'Quale *'+cap(said)+'*?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* ('+h.menu+(h.section?' › '+h.section:'')+')').join('\n')+'\n\nRiscrivimi il nome intero del piatto. Non ho cambiato niente.'
+export const availabilitySet=(names:string[],available:boolean)=>andList(names.map(star))+(available?(names.length===1?' è di nuovo disponibile.':' sono di nuovo disponibili.'):(names.length===1?' segnato finito.':' segnati finiti.'))
+
+// ---------- risposte fisse ----------
+export const NO_IDLE='Ok, non ho cambiato niente. Se vuoi tornare indietro sull’ultima modifica scrivi *annulla*.'
+export const GREETING='Ciao! Dimmi cosa cambio nel menu, per esempio «svuota il menu pranzo», «i primi sono carbonara, lasagne» oppure «mandami il menu cena».'
+export const THANKS='Prego! Se ti serve altro scrivimi pure.'
+export const NOT_UNDERSTOOD='Non ho capito. Scrivimi per esempio «svuota il menu pranzo», «i primi sono carbonara, lasagne» oppure «mandami il menu cena».'
+export const NOTHING_PENDING='Non ho niente da confermare in questo momento. '+'Dimmi cosa cambio nel menu, per esempio «i primi sono carbonara, lasagne».'
+
+// ---------- 30/10 sera: contratto esteso ----------
+export const UNDO_EXPIRED='Non c’è niente da annullare: l’ultima modifica è di più di 10 minuti fa.'
+export const askSection=(names:string[],secs:string[])=>'In quale sottomenu metto '+andList(names.map(star))+'?\n'+secs.map((s,k)=>(k+1)+'. '+s).join('\n')+'\n\nRispondi col numero o col nome del sottomenu.'
+export const askPrice=(name:string,sec:string)=>'A che prezzo metto '+star(name)+' nei '+star(sec)+'? Scrivimi per esempio «'+name.toLowerCase()+' 12».'
+/** v1 `deleteMenuQuestion` (decisione Manuel 29/10). */
+export function deleteMenuQuestion(menu:string,items:number,sections:string[],fixed:boolean){
+ const piatti=items===1?'1 piatto':items+' piatti'
+ return 'Vuoi *svuotare* il '+menuLabel(menu)+' o *eliminarlo* definitivamente?\n\n'
+  +'*svuota* = tolgo '+(items===1?'il piatto':'tutti i '+piatti)+(sections.length?', restano i sottomenu '+andList(sections.map(star)):'')+(fixed?(sections.length?' e i prezzi fissi':', restano i prezzi fissi'):'')+'.\n'
+  +'*elimina* = sparisce il Menu intero'+(sections.length||items?', con '+[sections.length?'sottomenu':'',items?piatti:''].filter(Boolean).join(' e '):'')+'.\n\n'
+  +'Rispondi *svuota* oppure *elimina*. Se non vuoi cambiare niente scrivi *no*.'}
+export const menuDeleted=(menu:string,items:number,sections:string[])=>'*'+menuTitle(menu)+' eliminato*\n\nHo eliminato il Menu intero'+(sections.length?' con i sottomenu ('+andList(sections)+')':'')+(items?(sections.length?' e ':' con ')+(items===1?'1 piatto':items+' piatti'):'')+'.'
+export const ALL_NOT_POSSIBLE='Questo non lo faccio su tutti i Menu insieme: scrivimi prima per uno, poi per l’altro. Non ho cambiato nulla.'

@@ -1,0 +1,292 @@
+/** Bot titolare v2 · lettore DETERMINISTICO (SPEC §1.3, §3): testo → `Intent` senza modello, oppure `null` (= non sono sicuro: passa a Haiku).
+ * Regola d'oro: mai indovinare. Ogni ramo riconosce una forma nota delle frasi vere dei titolari; tutto il resto torna null.
+ * Riusa i pezzi buoni del v1 (menusIn, sectionClearParse, parseInsert/splitNamesX, pdfIntent, parseCorrection, doubtAnswer) in sola lettura.
+ * Modulo puro: niente node:*, niente DB, niente rete.
+ *
+ * Scelte dove il capitolato lascia spazio (documentate anche nel resoconto):
+ * - «Menù cena» (solo il nome di un Menu, nessun verbo) → `{kind:'other'}` con confidence 1: NON è una richiesta di PDF e non si chiede a
+ *   Haiku di indovinare. Con `ask_pdf` / `ask_menu` aperti, invece, il nome del Menu è la risposta (vedi sotto).
+ * - Risposte a `ask_menu` / `ask_dish` / `ask_section` col nome (del Menu, del piatto, del sottomenu) → `{kind:'number',n}` = posizione (1…)
+ *   fra le `options` dello stato; «tutti/entrambi» → `{kind:'all'}`. Risposte a `ask_pdf` (nome, numero o «tutti») → direttamente
+ *   `{kind:'pdf',menu}`. `ask_price`: «8», «8 euro», «otto», «8,50» → `{kind:'price',name:<piatto dello stato>,price,menu:{id}}`.
+ * - Numeri: «1», «due», «sono due contorni», «sono due piatti», «2 grazie» → `{kind:'number'}` (anche quando c'è la parola «piatti»: il
+ *   numero è più preciso di `split`). «separati/divisi/a parte» → split; «insieme/uniti/è un piatto solo» → join.
+ * - `ListPart.section === ''` = sottomenu NON detto («Inserisci A, B, C»): decide il motore (names_ctx / portata dal nome / domanda).
+ * - Svuotamento + elenco nello stesso messaggio («elimina i primi e inserisci A, B») → `list` con `replace:true`; i sottomenu svuotati senza
+ *   nomi nuovi compaiono come `{section, names:[]}` (replace con elenco vuoto = svuota quel sottomenu).
+ * - «elimina il menu pranzo» (il Menu intero, deleteMenuIntent v1) → `{kind:'delete_menu'}`; «svuota/togli tutti i piatti» resta `clear`.
+ * - «Tutti» senza una domanda con opzioni aperta → null.
+ */
+import {plain,type SectionRef,type MenuRef} from '../lib/twilio-menu-ai.js'
+import {menusIn,politeStrip,fixMealWords,shorthand,clearIntent,deleteMenuIntent,parseInsert,sectionClearParse,stripMenuPrice,sameName,secMatch,type RuleMenu,type InsertParse} from '../lib/owner-brain-svuota.js'
+import {doubtAnswer,parseCorrection} from '../lib/dish-split.js'
+import {pdfIntent,wordNumber} from '../lib/twilio-menu-nlu.js'
+import {foodish} from '../lib/food-words.js'
+import type {Intent,MenuPick,ListPart,Snapshot,State} from './types.js'
+
+type Dist<T>=T extends unknown?Omit<T,'confidence'|'source'>:never
+/** Intent senza `confidence`/`source` (le aggiunge `rule`). */
+export type IntentBody=Dist<Intent>
+/** Confidenza degli Intent letti dalle regole: sempre 1 (il lettore deterministico o è sicuro o torna null). */
+export const readerConfidence=1
+const rule=(x:IntentBody):Intent=>({...x,confidence:readerConfidence,source:'rules'}) as Intent
+
+// ---------------- parole ----------------
+const KIND='(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi]|dolc[ei]|antipast[oi])'
+const NUMW:Record<string,number>={uno:1,due:2,tre:3,quattro:4,cinque:5}
+const COURSES=['primi','primo','secondi','secondo','contorni','contorno','dolci','dolce','dessert','antipasti','antipasto','pizze','insalate','panini','bevande','zuppe','minestre']
+const NEG=/\b(?:non|nun)\s+(?:(?:li|le|lo|la|ci|mi|piu)\s+)?(?:togli|lev|nascond|svuot|elimin|cancell|rimuov|mett|inser|aggiung)/
+const CLEAR_V=/\b(?:svuot\w*|togli\w*|toglie\w*|lev[ai]\w*|levare|nascond\w*|rimuov\w*|elimin\w*|elim[nu]\w*|cancell\w*|sgombr\w*)\b/
+const STRONG_INSERT=/\b(?:inser(?:isc|ic|is|isci|iamo|ire|ite)\w*|ag+iung\w*)\b/
+const INSERT_V=/\b(?:inser(?:isc|ic|is|isci|iamo|ire|ite)\w*|ag+iung\w*|metti|mettici|mettete|mettiamo|mettere|mettimi)\b/
+/** Altri comandi dentro un elenco: prezzi, esaurito, foto, aumenti… → non è un elenco (Haiku). */
+const OTHER=/\b(?:euro|prezz(?:o|i|ario|ari)|cost(?:a|ano|are|ava|avano|o|i|era|erebbe)|finit\w*|esaurit\w*|disponibil\w*|foto|rinomin\w*|spost\w*|evidenz\w*|promo\w*|scont\w*|alz\w*|abbass\w*|aument\w*|diminu\w*)\b|€/
+const QUESTION=/^(?:(?:ma|e|allora|senti|scusa|ok)\s+)*(?:cosa|che cosa|quali?|quant\w*|come|dove|perche|mi dici|dimmi|posso|si puo|si potrebbe|potrei|vorrei sapere|sai|sapresti|e possibile|c e|ci sono|hai|abbiamo)\b/
+const DAILY=/\b(?:oggi|stasera|stassera|stamattina|stamani|domani)\b/
+// 29/10 (v1): un numero DENTRO il nome non è un prezzo («strozzapreti ai 4 formaggi»)
+const NAME_NUM=/\b\d+\s+(?:formaggi|stagioni|gusti|cereali|salumi|sapori|carni|verdure|pomodori|pepi|pz|pezzi|cl|ml|gr|g)\b/g
+const hasDigits=(p:string)=>/\d/.test(p.replace(NAME_NUM,' '))
+/** Parole che non sono mai piatti (risposte, domande, parole dei Menu a prezzo fisso). */
+const NOT_DISH=/\b(?:completo|solo primo|solo secondo|solo contorno|formula|formule|capisc\w*|capit[oa]|senso|aiut\w*|grazie|ciao|tutto|niente|nulla|uguali|uguale|annull\w*|aspett\w*|scusa|sbagliat\w*|cosa|quale|quali|perche|mandami|manda|invia\w*|fammi|vedere|stamp\w*|pdf|link|anzi|volevo|boh|ok|okay|no|si|sono|giusti|giusto|buoni|buone|bene|perfett\w*|menu)\b/
+const esc=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+const cap=(s:string)=>s.charAt(0).toLocaleUpperCase('it')+s.slice(1)
+
+// ---------------- Menu ----------------
+const ALIAS:[RegExp,string][]=[[/\b(?:stasera|stassera|sera|serale)\b/,'sera'],[/\bcena\b/,'cena'],[/\b(?:pranzo|mezzogiorno|mezzo giorno)\b/,'pranzo'],[/\bgiorno\b/,'giorno']]
+/** Menu detto nel testo: uno solo (nome, pasto o prezzo del Completo, `menusIn`) → `{id}`; altrimenti la parola del pasto → `{alias}`;
+ * altrimenti null (decide il motore col contesto). */
+export function pickMenu(text:string,menus:RuleMenu[]):MenuPick{
+ const ms=menusIn(text,menus);if(ms.length===1)return{id:ms[0]!.id}
+ const p=plain(fixMealWords(text));for(const [re,a] of ALIAS)if(re.test(p))return{alias:a}
+ return null}
+const menuOf=(pick:MenuPick,menus:RuleMenu[])=>pick&&'id' in pick?menus.find(m=>m.id===pick.id)??null:null
+/** Sottomenu fra cui cercare: quelli del Menu detto; senza Menu detto quelli dei Menu a prezzo fisso (un nome per sottomenu), dove vanno gli
+ * elenchi del giorno — i sottomenu della carta («Formaggi») altrimenti spezzano i nomi («gnocchi ai formaggi»). Le portate comuni (primi,
+ * dolci…) restano riconosciute anche fuori da questi sottomenu (`section` = la parola detta). */
+function sectionsFor(pick:MenuPick,snap:Snapshot):SectionRef[]{
+ const m=menuOf(pick,snap.menus);if(m)return snap.sections.filter(s=>s.menu===m.name)
+ const fixed=snap.sections.filter(s=>snap.menus.find(x=>x.name===s.menu)?.pricing==='fisso'),pool=fixed.length?fixed:snap.sections
+ const seen=new Set<string>(),out:SectionRef[]=[]
+ for(const s of pool){const k=plain(s.name);if(seen.has(k))continue;seen.add(k);out.push(s)}
+ return out}
+const itemsFor=(pick:MenuPick,snap:Snapshot):MenuRef[]=>{const m=menuOf(pick,snap.menus);return m?snap.items.filter(r=>r.menu===m.name):snap.items}
+/** Il testo senza le parole che nominano un Menu («nel menù pranzo da 12», «menu cena», «a pranzo», «stasera»). */
+export function stripMenus(text:string,menus:RuleMenu[]):string{
+ let s=stripMenuPrice(fixMealWords(text),menus)
+ const keys=menus.map(m=>plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')).filter(k=>k.length>=3&&k!=='menu')
+ const MEAL='(?:pranzo|cena|sera|serale|stasera|mezzogiorno|giorno|del giorno'+(keys.length?'|'+keys.map(esc).join('|'):'')+')'
+ s=s.replace(new RegExp('(?:^|\\s)(?:(?:nel|del|dal|al|per|il|in|sul|nella|dalla|della)\\s+)?men[uù]\\s+(?:(?:del|di|della|dello|dei)\\s+)?'+MEAL+'(?=$|[\\s,.;:!])','gi'),' ')
+ s=s.replace(/(?:^|\s)(?:a|per|di|da|della|del)\s+(?:pranzo|cena|mezzogiorno)(?=$|[\s,.;:!])/gi,' ').replace(/(?:^|\s)(?:stasera|stassera|oggi)(?=$|[\s,.;:!])/gi,' ')
+ return s.replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:.]+$/g,'').trim()}
+
+// ---------------- risposte brevi ----------------
+const YES=/^(?:s[iì]+|si si|ok+|okay|okey|oki|va bene|va benissimo|benissimo|esatto|esattamente|giusto|perfetto|certo|confermo|conferma|confermato|procedi|vai|d accordo|fallo|scrivi|scrivili|tutto giusto|va bene cosi|(?:si|ok|okay) (?:grazie|va bene|va bene cosi|esatto|perfetto|confermo|certo|giusto|vai|scrivi|scrivili|procedi))$/
+const NO=/^(?:no+|nono|no no|no grazie|niente|no niente|lascia stare|lascia perdere|lascia|non fare niente|non farlo|anzi no|no lascia stare|no lascia perdere|non scrivere|no non scrivere|non scrivere niente)$/
+const NUM=new RegExp('^(?:no\\s+)?(?:sono\\s+)?(?:il\\s+|la\\s+|numero\\s+)?(\\d|uno|due|tre|quattro|cinque)(?:\\s+'+KIND+')?(?:\\s+(?:separat\\w*|divers\\w*|distint\\w*|divis\\w*))?(?:\\s+(?:grazie|per favore))?$')
+const JOIN=new RegExp('^(?:(?:e|sono)\\s+)?(?:insieme|uniti|unito|unite|unita|tutto insieme|stanno insieme|vanno insieme|un piatto solo|piatto unico|un unico piatto|(?:un|uno|una) (?:solo |unico )?'+KIND+'(?: solo| unico)?)$')
+const SPLIT=new RegExp('^(?:(?:(?:i|gli|le)\\s+)?'+KIND+'\\s+)?(?:(?:sono|vanno)\\s+)?(?:separat\\w*|divis\\w*|a parte|distint\\w*|piatti separati|due piatti diversi)$')
+/** Risposte di una parola o quasi: sì, no, numero, insieme, separati. */
+export function shortAnswer(p:string):IntentBody|null{
+ if(!p)return null
+ if(YES.test(p))return{kind:'yes'}
+ if(NO.test(p))return{kind:'no'}
+ const m=p.match(NUM);if(m){const n=NUMW[m[1]!]??Number(m[1]);if(n>=1&&n<=9)return{kind:'number',n}}
+ if(JOIN.test(p))return{kind:'join'}
+ if(SPLIT.test(p))return{kind:'split'}
+ const d=doubtAnswer(p);if(d==='one')return{kind:'join'};if(d==='split')return{kind:'split'}
+ return null}
+const UNDO=/^(?:no\s+)?(?:annull\w*(?:\s+(?:tutto|l ultima(?:\s+(?:modifica|cosa))?|quello che hai fatto|la modifica))?|torna(?:re)? indietro|torna come prima|rimetti (?:tutto )?come (?:prima|era)|ripristina(?: tutto)?|disfa\w*)$/
+
+// ---------------- risposte a uno stato in sospeso ----------------
+const MEAL_W=/^(?:pranzo|cena|sera|serale|stasera|mezzogiorno|giorno)$/
+const FILLER=new Set(['il','lo','la','l','i','gli','le','quello','quella','quelli','quelle','del','della','di','nel','per','e','ok','allora','si','menu','numero','grazie','va','bene','pure'])
+const ALL=/^(?:tutti|tutte|tutti e due|tutte e due|tutti e tre|entrambi|entrambe|tutti i menu|tutti quanti|tutte quante|tutti tutti)$/
+/** «8», «8 euro», «8,50 €», «otto», «otto euro», «a 8» → prezzo; null se non è solo un prezzo. */
+export function onlyPrice(p:string,raw:string):number|null{
+ const r=raw.trim().replace(/€/g,' euro ').replace(/\s+/g,' ').trim().toLowerCase()
+ const m=r.match(/^(?:(?:a|al prezzo di|costa|prezzo)\s+)?(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:euro|eur)?(?:\s+(?:grazie|per favore))?$/)
+ if(m){const v=Number(m[1]!.replace(',','.'));return v>0?v:null}
+ const w=p.match(/^(?:(?:a|costa)\s+)?([a-z]+)(?:\s+euro)?(?:\s+e\s+([a-z]+))?(?:\s+grazie)?$/);if(!w)return null
+ const a=wordNumber(w[1]!);if(!a)return null
+ if(!w[2])return a
+ const c=wordNumber(w[2]!);return c&&c<100?a+c/100:null}
+function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
+ if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})}
+ if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section')&&ALL.test(p))return rule({kind:'all'})
+ if(state.kind==='ask_section'){
+  const opts=state.options.map(id=>snap.sections.find(s=>s.id===id))
+  const said=p.replace(/^(?:(?:nei|negli|nelle|nel|nella|in|tra|fra|i|gli|le|il|la|sono|vanno|va|mettili|mettile|mettilo|mettila|ok|si)\s+)+/,'').trim()
+  if(said&&said.split(' ').length<=3){const hits=opts.map((s,i)=>s&&secMatch(s.name,said)?i:-1).filter(i=>i>=0);if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}
+ if(state.kind==='ask_pdf'||state.kind==='ask_menu'){
+  const opts=state.options.map(id=>snap.menus.find(m=>m.id===id)).filter((m):m is RuleMenu=>!!m)
+  if(state.kind==='ask_pdf'&&ALL.test(p))return rule({kind:'pdf',menu:'all'})
+  const num=p.match(/^(?:il |la |numero |nel |quello )?(\d)$/)
+  if(num&&state.kind==='ask_pdf'){const m=opts[Number(num[1])-1];if(m)return rule({kind:'pdf',menu:{id:m.id}})}
+  // breve: il nome del Menu (o la parola del pasto) e poco altro
+  const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w))
+  if(!rest.length||(rest.length<=2&&/^(?:pdf|mandamelo|mandami|manda|stampa|stampare|da)$/.test(rest[0]!))){
+   const hit=menusIn(t,opts);let m=hit.length===1?hit[0]:undefined
+   if(!m){const part=opts.filter(o=>plain(o.name).split(' ').some(x=>x.length>=4&&x!=='menu'&&p.split(' ').includes(x)));if(part.length===1)m=part[0]}
+   if(m)return state.kind==='ask_pdf'?rule({kind:'pdf',menu:{id:m.id}}):rule({kind:'number',n:opts.indexOf(m)+1})}}
+ if(state.kind==='ask_dish'){
+  const opts=state.options.map(id=>snap.items.find(r=>r.id===id))
+  if(p.split(' ').length<=8&&!CLEAR_V.test(p)&&!INSERT_V.test(p)){
+   const said=p.replace(/^(?:(?:intendevo|volevo dire|si|no|quello|quella|il|la|lo|i|gli|le|l)\s+)+/,'').trim()
+   const hits=opts.map((r,i)=>r&&said.length>=3&&(sameName(r.name,said)||plain(r.name)===said)?i:-1).filter(i=>i>=0)
+   if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}
+ return null}
+
+// ---------------- nomi detti (togli / sostituisci / prezzo / esaurito) ----------------
+const ART=/^(?:(?:il|lo|la|i|gli|le|un|uno|una|dei|degli|delle|del|della|dello|anche|pure|poi)\s+|l['’]\s*)/i
+function cleanName(s:string):string{let x=s.replace(/[«»"“”*_]/g,' ').replace(/\s+/g,' ').trim()
+ for(let i=0;i<4;i++){const y=x.replace(ART,'').trim();if(y===x)break;x=y}
+ return x.replace(/[\s,;:.!]+$/,'').replace(/\s+(?:grazie|per favore|perfavore|subito)$/i,'').trim()}
+const isItem=(name:string,items:MenuRef[])=>items.some(r=>sameName(r.name,name))
+/** Pezzi di un elenco di piatti GIÀ in carta: virgole; la «e» divide solo se il nome intero non è un piatto e ogni parte lo è. */
+function splitKnown(s:string,items:MenuRef[]):string[]{
+ return s.split(/\s*[,;]\s*/).map(cleanName).filter(Boolean).flatMap(x=>{
+  if(isItem(x,items)||!/\s(?:e|ed)\s/i.test(x))return[x]
+  const parts=x.split(/\s+(?:e|ed)\s+/i).map(cleanName).filter(Boolean)
+  return parts.length>1&&parts.every(y=>isItem(y,items))?parts:[x]})}
+const badName=(n:string)=>{const p=plain(n);return p.length<3||hasDigits(p)||NOT_DISH.test(p)||COURSES.includes(p)||/\btutt[ieoa]\b/.test(p)||p.split(' ').length>9}
+
+const OUT_V='(?:togli|toglimi|toglici|togliere|leva|levami|levaci|levare|elimina|eliminare|eliminami|cancella|cancellare|rimuovi|rimuovere|via|butta)'
+const IN_V='(?:metti|mettici|mettimi|mettiamo|mettere|inserisci|aggiungi|fai)'
+const PREPS="(?:di|del|della|dello|dei|degli|delle|dell'|dell’|d')"
+/** «togli X metti Y», «metti Y al posto di X», «cambia X con Y», «al posto di X (metti) Y», «X no, metti Y». */
+function readSwap(s:string,items:MenuRef[]):{out:string[],in:string[]}|null{
+ const p=plain(s)
+ if(new RegExp('(?:^|\\s)(?:'+COURSES.join('|')+')\\s+invece\\b').test(p))return null
+ let out:string|null=null,inn:string|null=null,m:RegExpMatchArray|null
+ if((m=s.match(new RegExp('^'+OUT_V+'\\s+(.+?)\\s*(?:,\\s*|\\s+e\\s+|\\s+)(?:poi\\s+|ci\\s+|al suo posto\\s+)?'+IN_V+'\\s+(.+)$','i')))){out=m[1]!;inn=m[2]!}
+ else if((m=s.match(new RegExp('^'+IN_V+'\\s+(.+?)\\s+(?:al posto|invece)\\s+'+PREPS+'\\s*(.+)$','i')))){inn=m[1]!;out=m[2]!}
+ else if((m=s.match(/^(?:cambia|sostituisci|scambia|rimpiazza)\s+(.+?)\s+con\s+(.+)$/i))){out=m[1]!;inn=m[2]!}
+ else if((m=s.match(new RegExp('^(?:al posto|invece)\\s+'+PREPS+'\\s*(.+?)\\s*,?\\s+'+IN_V+'\\s+(.+)$','i')))){out=m[1]!;inn=m[2]!}
+ else if((m=s.match(new RegExp('^(?:al posto|invece)\\s+'+PREPS+'\\s*(.+)$','i')))){
+  // confine senza verbo: X = il pezzo più lungo che è un piatto in carta («al posto della lasagna rigatoni»), oppure la virgola
+  const body=m[1]!,c=body.split(/\s*,\s*/)
+  if(c.length===2){out=c[0]!;inn=c[1]!}
+  else{const ws=body.split(/\s+/);for(let k=ws.length-1;k>=1;k--){const left=ws.slice(0,k).join(' ');if(isItem(cleanName(left),items)){out=left;inn=ws.slice(k).join(' ');break}}}}
+ else if((m=s.match(new RegExp('^(.+?)\\s+no\\s*,?\\s+'+IN_V+'\\s+(.+)$','i')))){out=m[1]!;inn=m[2]!}
+ if(out===null||inn===null)return null
+ const vIn=new RegExp('\\b(?:'+OUT_V.slice(3,-1)+'|'+IN_V.slice(3,-1)+'|cambia|sostituisci)\\b','i')
+ if(vIn.test(inn)||vIn.test(out))return null // più comandi nella stessa frase: non si indovina
+ const outs=splitKnown(out,items),ins=inn.split(/\s*[,;]\s*/).map(cleanName).filter(Boolean)
+ if(!outs.length||!ins.length||[...outs,...ins].some(badName))return null
+ return{out:outs,in:ins.map(cap)}}
+
+const FIN='(?:finit[oaie]|esaurit[oaie]|terminat[oaie])'
+const IS='(?:e|è|é|e\'|sono)'
+/** «la carbonara è finita / non è più disponibile» → false; «la carbonara è tornata / di nuovo disponibile» → true. */
+function readAvailability(s:string):{name:string,available:boolean}|null{
+ const tries:[RegExp,boolean][]=[
+  [new RegExp('^(.+?)\\s+'+IS+'\\s+(?:gi[aà]\\s+)?'+FIN+'$','i'),false],
+  [new RegExp('^(.+?)\\s+'+FIN+'$','i'),false],
+  [new RegExp('^(?:'+IS+'\\s+)?'+FIN+'\\s+(.+)$','i'),false],
+  [new RegExp('^(.+?)\\s+non\\s+'+IS+'\\s+pi[uù]\\s+disponibil\\w*$','i'),false],
+  [new RegExp('^(.+?)\\s+non\\s+c\\s*[\'’]?\\s*(?:e|è)\\s+pi[uù]$','i'),false],
+  [new RegExp('^(.+?)\\s+'+IS+'\\s+(?:tornat[oaie]|di nuovo disponibil\\w*|ancora disponibil\\w*|disponibil\\w* di nuovo|tornat[oaie] disponibil\\w*)$','i'),true],
+  [new RegExp('^(?:'+IS+'\\s+)?tornat[oaie]\\s+(.+)$','i'),true]]
+ for(const [re,available] of tries){const m=s.match(re);if(!m)continue;const name=cleanName(m[1]!);if(badName(name))return null;return{name,available}}
+ return null}
+
+/** «la carbonara a 12», «carbonara 12», «porta il tiramisù a 6 euro», «la carbonara costa 12». */
+function readPrice(s:string):{name:string,price:number}|null{
+ const m=s.match(/^(?:(?:porta|metti|mettimi|fai|cambia|imposta|aggiorna)\s+)?(?:(?:il\s+)?prezzo\s+(?:di|del|della|dello|dei|delle|degli|dell')\s*)?(.+?)\s+(?:(?:a|al prezzo di|costa|costano|viene|vengono|e|è|=|:)\s+)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?$/i)
+ if(!m)return null
+ const name=cleanName(m[1]!),p=plain(name),price=Number(m[2]!.replace(',','.'))
+ if(!(price>0)||badName(name)||/\b(?:menu|da|completo|solo|formula|aument\w*|alz\w*|abbass\w*|diminu\w*|scont\w*|tutt\w*|prezz\w*|euro)\b/.test(p)||p.split(' ').length>6)return null
+ return{name,price}}
+
+// ---------------- elenchi ----------------
+const FAKE_SEC='Zzsciolti'
+/** Liste per sottomenu (virgole + dish-split, dubbi e confini indovinati riportati). null = non è un elenco sicuro. */
+function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean}):{lists:ListPart[],guessed:boolean}|null{
+ const tc=stripMenuPrice(text,snap.menus)||text,p=plain(tc)
+ if(/\?/.test(tc)||NEG.test(p)||OTHER.test(p)||hasDigits(p)||QUESTION.test(p)||CLEAR_V.test(p))return null
+ const secs=sectionsFor(pick,snap),known=snap.items.map(r=>r.name),lex={lexicon:snap.lexicon,ask:true}
+ const ip=parseInsert(tc,secs,snap.menus,known,lex)
+ let guessed=!!ip.guessed
+ const toPart=(l:InsertParse['lists'][number],section:string):ListPart=>({section,names:l.names,...(l.doubts?.length?{doubts:l.doubts.map(d=>({one:d.one,parts:d.parts,...(typeof d.at==='number'?{at:d.at}:{})}))}:{})})
+ let lists:ListPart[]
+ if(ip.lists.length){
+  if(ip.loose.length)return null // nomi prima del sottomenu senza preposizione («carbonara e amatriciana primi»): non si indovina
+  if(ip.lists.some(l=>!l.names.length&&!l.doubts?.length))return null
+  lists=ip.lists.map(l=>toPart(l,l.secId?(secs.find(s=>s.id===l.secId)?.name??l.word):cap(l.word)))}
+ else{
+  if(!ip.loose.length||!o.loose)return null
+  // nessun sottomenu detto: si rilegge con un sottomenu finto per avere anche i dubbi «1 piatto o 2?» (v1 li chiede solo dentro un sottomenu)
+  const fake:SectionRef={id:'__sciolti__',name:FAKE_SEC,menu:''},ip2=parseInsert(FAKE_SEC+' '+tc,[...secs,fake],snap.menus,known,lex)
+  const l=ip2.lists.find(x=>x.secId===fake.id);if(!l||ip2.lists.length!==1||ip2.loose.length)return null
+  guessed=!!ip2.guessed;lists=[toPart(l,'')]}
+ const said=lists.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])
+ if(!said.length||said.some(n=>{const q=plain(n);return q.length<3||NOT_DISH.test(q)||(!foodish(n,known)&&!isItem(n,snap.items))}))return null
+ return{lists,guessed}}
+/** «i primi sono…», «oggi/stasera … primi …», «menu cena primi: …», elenco senza verbo = sostituzione; «nei primi inserisci/metti …» = aggiunta. */
+function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
+ const p=plain(fixMealWords(text)),secW=[...new Set([...COURSES,...snap.sections.map(s=>plain(s.name))])].map(esc).join('|')
+ if(STRONG_INSERT.test(p))return false
+ if(new RegExp('\\b(?:'+secW+')\\b(?:\\s+\\w+){0,4}?\\s+sono\\b').test(p))return true
+ if(DAILY.test(p))return true
+ const prep=new RegExp('\\b(?:nei|negli|nelle|nel|nella|tra|fra|ai|agli|alle)\\s+(?:'+secW+')\\b').test(p)
+ if(!INSERT_V.test(p))return !prep
+ return !!(pick&&'id' in pick)&&!prep}
+
+// ---------------- lettore ----------------
+/** Lettore deterministico. null = non è una frase nota: decide Haiku. */
+export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
+ const raw=String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim();if(!plain(raw))return null
+ const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
+ // 1) risposta allo stato in sospeso (prima di tutto)
+ {const a=stateAnswer(t,p,snap,state);if(a)return a}
+ // 2) risposte brevi: sì / no / numero / insieme / separati
+ {const a=shortAnswer(p0)??shortAnswer(p);if(a)return rule(a)}
+ // 3) annulla
+ if(UNDO.test(p)||UNDO.test(p0))return rule({kind:'undo'})
+ // 4) correzione della divisione («X e Y sono due piatti», «pasta e fagioli è un piatto solo»)
+ {const c=parseCorrection(t);if(c){const ph=plain(c.phrase)
+   if(COURSES.includes(ph)||/^(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi])$/.test(ph))return rule({kind:c.kind==='join'?'join':'split'})
+   return rule({kind:'correction',phrase:c.phrase,how:c.kind,...(c.n&&c.n>1?{n:c.n}:{})})}}
+ // 5) PDF: «mandami (il) menu X», «pdf», «da stampare», «anteprima», «la carta», «la lista del menu X»
+ {const menus=snap.menus,alias=(x:string)=>menusIn(x,menus).map(m=>m.id)
+  const pi=pdfIntent(raw,menus,snap.items.map(r=>r.name),{alias})??(t!==raw?pdfIntent(t,menus,snap.items.map(r=>r.name),{alias}):null)
+  if(pi){if('ask' in pi)return rule({kind:'pdf',menu:null})
+   const ids=[...new Set(pi.menuIds)]
+   if(ids.length===1)return rule({kind:'pdf',menu:{id:ids[0]!}})
+   if(ids.length>1&&ids.length===menus.length)return rule({kind:'pdf',menu:'all'})
+   return rule({kind:'pdf',menu:ids.length?{ids}:null})}}
+ const pick=pickMenu(t,snap.menus)
+ // 6) solo il nome del Menu («Menù cena»): non è un comando né una richiesta di PDF
+ if(menusIn(t,snap.menus).length&&!plain(stripMenus(t,snap.menus)).split(' ').some(w=>w&&!FILLER.has(w)))return rule({kind:'other',text:raw})
+ // 7) svuota: sottomenu («elimina i primi», «svuota i contorni del menu pranzo»), anche con l'elenco nuovo dopo; Menu intero
+ const tc=stripMenuPrice(t,snap.menus)||t
+ {const sc=sectionClearParse(tc,{menus:snap.menus,sections:snap.sections})
+  if(sc){const secs=sectionsFor(pick,snap),names:string[]=[]
+   for(const w of sc.words){const s=secs.find(x=>secMatch(x.name,w));const n=s?.name??cap(w);if(!names.includes(n))names.push(n)}
+   if(!sc.insert.trim())return rule({kind:'clear',menu:pick,sections:names})
+   const l=readList(sc.insert,snap,pick,{loose:true});if(!l)return null
+   const lists:ListPart[]=[]
+   for(const x of l.lists){const section=x.section||(names.length===1?names[0]!:'');if(!section)return null;const ex=lists.find(y=>y.section===section);if(ex){const off=ex.names.length;ex.names.push(...x.names);if(x.doubts)ex.doubts=[...(ex.doubts??[]),...x.doubts.map(d=>typeof d.at==='number'?{...d,at:d.at+off}:d)]}else lists.push({...x,section})}
+   for(const n of names)if(!lists.some(x=>plain(x.section)===plain(n)))lists.push({section:n,names:[]})
+   return rule({kind:'list',menu:pick,lists,replace:true,...(l.guessed?{guessed:true}:{})})}}
+ if(deleteMenuIntent(tc))return rule({kind:'delete_menu',menu:pick}) // il Menu intero (il motore chiede sempre conferma)
+ if(clearIntent(tc,[...new Set(snap.sections.map(s=>s.name))])){
+  if(INSERT_V.test(plain(tc)))return null // «svuota il menu e metti …»: Haiku
+  return rule({kind:'clear',menu:pick,sections:'all'})}
+ // da qui in poi: frasi su piatti nominati, sul testo senza le parole del Menu
+ const s=stripMenus(t,snap.menus),ps=plain(s),items=itemsFor(pick,snap)
+ const guard=!/\?/.test(t)&&!NEG.test(ps)&&!QUESTION.test(ps)
+ // 8) sostituzione
+ if(guard&&!/\btutt[ieoa]\b/.test(ps)&&!hasDigits(ps)){const sw=readSwap(s,items.length?items:snap.items);if(sw)return rule({kind:'swap',menu:pick,out:sw.out,in:sw.in})}
+ // 9) esaurito / tornato
+ if(guard){const a=readAvailability(s);if(a)return rule({kind:'availability',name:a.name,available:a.available})}
+ // 10) prezzo (alla carta)
+ if(guard&&!INSERT_V.test(ps.replace(/^(?:metti|mettimi)\b/,''))){const pr=readPrice(s);if(pr)return rule({kind:'price',name:pr.name,price:pr.price,menu:pick})}
+ // 11) togli X
+ if(guard&&!hasDigits(ps)&&!OTHER.test(ps)&&!INSERT_V.test(ps)&&!/\btutt[ieoa]\b/.test(ps)){
+  const m=s.match(new RegExp('^'+OUT_V+'\\s+(.+)$','i'))
+  if(m){const names=splitKnown(m[1]!,items.length?items:snap.items);if(names.length&&!names.some(badName))return rule({kind:'remove',menu:pick,names})}}
+ // 12) elenchi
+ {const loose=STRONG_INSERT.test(p)||/^(?:metti|mettici|mettimi)\b/.test(p)||state.kind==='names_ctx'||(state.kind==='propose'&&!!state.ctxSec&&INSERT_V.test(p))
+  const l=readList(t,snap,pick,{loose});if(l)return rule({kind:'list',menu:pick,lists:l.lists,replace:l.lists.some(x=>!x.section)?false:isReplace(t,snap,pick),...(l.guessed?{guessed:true}:{})})}
+ return null}

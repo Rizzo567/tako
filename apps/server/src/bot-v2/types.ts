@@ -1,0 +1,47 @@
+/** Bot titolare v2 — contratto fra lettore (reader/haiku), motore (engine) e integrazione (route). Vedi docs/bot-v2/SPEC.md.
+ * Modulo puro: niente node:*, niente DB. Chi cambia questo file avvisa l'orchestratore. */
+import type {MenuAction,MenuRef,SectionRef} from '../lib/twilio-menu-ai.js'
+import type {RuleMenu} from '../lib/owner-brain-svuota.js'
+import type {Lexicon,SplitRule} from '../lib/dish-split.js'
+
+export type MenuPick={id:string}|{alias:string}|null
+/** Pezzi di un elenco come li ha scritti il titolare, già divisi (virgole / dish-split). `doubts` = pezzi da chiedere «1 o 2?». */
+/** `section:''` = sottomenu non detto (decide il motore). `doubts[].at` = posizione del pezzo dubbio fra i `names` (prima del nome n° at; assente = in fondo). */
+export type ListPart={section:string,names:string[],doubts?:{one:string,parts:string[],at?:number}[]}
+export type Intent=(
+ |{kind:'clear',menu:MenuPick,sections:string[]|'all'}
+ |{kind:'list',menu:MenuPick,lists:ListPart[],replace:boolean,guessed?:boolean}
+ |{kind:'swap',menu:MenuPick,out:string[],in:string[]}
+ |{kind:'remove',menu:MenuPick,names:string[]}
+ |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
+ |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
+ |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}
+ |{kind:'all'}                                                                 // «tutti» come risposta a una domanda con opzioni
+ |{kind:'correction',phrase:string,how:'join'|'split',n?:number|null}        // n = «sono tre piatti»
+ |{kind:'price',name:string,price:number,menu:MenuPick}
+ |{kind:'availability',name:string,available:boolean}
+ |{kind:'other',text:string}
+)&{confidence:number,source:'rules'|'haiku'}
+
+export type Doubt={secId:string,one:string,parts:string[]}
+export type State=
+ |{kind:'idle'}
+ /** `confirm` = i confini erano indovinati o la proposta toglie piatti: serve il «sì» anche dopo l'ultimo dubbio. */
+ |{kind:'propose',menuId:string,lists:{secId:string,names:string[]}[],clearIds:string[],doubts:Doubt[],ctxSec?:string,confirm?:boolean}
+ /** `text` NON è il testo del titolare: è la scheda parcheggiata, `JSON {v2:1,intent,prev}` (prev = proposta/names_ctx da ripristinare). Il route non la rilegge col lettore. */
+ |{kind:'ask_menu',text:string,options:string[]}
+ |{kind:'ask_dish',text:string,word:string,options:string[],forced:Record<string,string>}
+ |{kind:'ask_pdf',options:string[]}
+ /** «In quale sottomenu metto X?» (piatto senza portata riconoscibile): `names` da inserire, `options` = sottomenu del Menu */
+ |{kind:'ask_section',menuId:string,names:string[],options:string[],prev?:State}
+ /** alla carta: «A che prezzo metto X nei Y?» */
+ |{kind:'ask_price',menuId:string,secId:string,name:string,prev?:State}
+ |{kind:'names_ctx',menuId:string,secId:string}
+/** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
+export type Saved={state:State,at:number,lastWriteAt?:number}
+
+export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number}
+export type StepResult={actions:MenuAction[],reply:string,state:State,learn:SplitRule[],/** origine delle regole imparate (default 'clarify') */learnOrigin?:'correction'|'clarify',
+ /** richiesta di PDF da soddisfare dal route (il motore non firma link) */pdf?:{menuIds:string[]},
+ /** «annulla»: il route ripristina l'ultima scrittura */undo?:true}
+export type Reader={read(text:string,snap:Snapshot,state:State):Promise<Intent>}

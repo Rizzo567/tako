@@ -1,0 +1,242 @@
+// Bot titolare v2 · lettore deterministico (SPEC §1.3, §3). Frasi vere dei titolari + varianti, sulla struttura di Victoria (29/10).
+import {describe,expect,it} from 'vitest'
+import {readFileSync} from 'node:fs'
+import {readRules,shortAnswer,pickMenu} from '../../apps/server/src/bot-v2/reader.js'
+import {FakeReader,HaikuReader,RulesThenHaikuReader,haikuRequestBody,parseHaikuIntent,HAIKU_MODEL} from '../../apps/server/src/bot-v2/haiku.js'
+import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
+
+const STRUCT=JSON.parse(readFileSync(new URL('../fixtures/victoria-struttura-1029.json',import.meta.url),'utf8')) as any[]
+function victoria():Snapshot{let n=0;const id=(p:string)=>p+'-'+(++n)
+ const menus:Snapshot['menus']=[],sections:Snapshot['sections']=[],items:Snapshot['items']=[]
+ for(const m of STRUCT){const mid=id('m');menus.push({id:mid,name:m.name,pricing:m.pricing==='fisso'?'fisso':'carta',formulas:(m.formulas??[]).map((f:any)=>({name:f.name,price:f.price}))})
+  for(const s of m.sections){const sid=id('s');sections.push({id:sid,name:s.name,menu:m.name})
+   for(const [nm,price] of s.items)items.push({id:id('i'),name:nm,price,available:true,hidden:false,menu:m.name,section:s.name,sectionId:sid})}}
+ return{menus,sections,items,history:[],now:Date.parse('2026-10-30T10:00:00Z'),lexicon:null}}
+const S=victoria()
+const GIORNO=S.menus.find(m=>m.name==='Menu Giorno')!.id,CENA=S.menus.find(m=>m.name==='Menu Cena')!.id,CARTA=S.menus.find(m=>m.name==='Alla carta')!.id
+const IDLE:State={kind:'idle'}
+const read=(t:string,st:State=IDLE)=>readRules(t,S,st)
+/** confronto senza confidence/source (verificati a parte) */
+const body=(i:Intent|null)=>{if(!i)return i;const {confidence,source,...rest}=i as any;return rest}
+const expectRead=(t:string,want:object|null,st:State=IDLE)=>expect(body(read(t,st)),t).toEqual(want)
+
+describe('svuota / elimina (frasi vere)',()=>{
+ it.each([
+  ['Svuota menù pranzo',{kind:'clear',menu:{id:GIORNO},sections:'all'}],
+  ['Svuota menù cena',{kind:'clear',menu:{id:CENA},sections:'all'}],
+  ['Svuota menù sera',{kind:'clear',menu:{id:CENA},sections:'all'}],
+  ['togli tutti i piatti dal menu pranzo',{kind:'clear',menu:{id:GIORNO},sections:'all'}],
+  ['Svuota i contorni',{kind:'clear',menu:null,sections:['Contorni']}],
+  ['svuota i contorni del menu pranzo',{kind:'clear',menu:{id:GIORNO},sections:['Contorni']}],
+  ['Nel menù pranzo da 12 elimina i primi',{kind:'clear',menu:{id:GIORNO},sections:['Primi']}],
+  ['Eliminare tutti i primi dal menù pranzo',{kind:'clear',menu:{id:GIORNO},sections:['Primi']}],
+  ['Elimina  primi menù sera',{kind:'clear',menu:{id:CENA},sections:['Primi']}],
+  ['Elimina tutti I secondi menù sera',{kind:'clear',menu:{id:CENA},sections:['Secondi']}],
+  ['nel menu pranzo togli i primi',{kind:'clear',menu:{id:GIORNO},sections:['Primi']}],
+  ['togli anche i secondi e i contorni',{kind:'clear',menu:null,sections:['Secondi','Contorni']}],
+  // varianti
+  ['buonasera elimina i primi del menu cena grazie',{kind:'clear',menu:{id:CENA},sections:['Primi']}],
+  ['svuota il menu della sera',{kind:'clear',menu:{id:CENA},sections:'all'}],
+  ['nel menù mezzogirno elimina i secondi',{kind:'clear',menu:{id:GIORNO},sections:['Secondi']}],
+ ] as const)('%s',(t,want)=>expectRead(t,want))
+ it('svuota + inserisci = sostituzione del sottomenu',()=>{
+  expectRead('elimina i primi e inserisci carbonara, amatriciana',{kind:'list',menu:null,lists:[{section:'Primi',names:['carbonara','amatriciana']}],replace:true})
+  expectRead('elimina i primi del menu cena e nei secondi inserisci tagliata',{kind:'list',menu:{id:CENA},lists:[{section:'Secondi',names:['tagliata']},{section:'Primi',names:[]}],replace:true})})
+ it('il Menu intero, comandi misti, negazioni → null (Haiku)',()=>{
+  expectRead('elimina il menu pranzo',{kind:'delete_menu',menu:{id:GIORNO}})
+  expectRead('cancella il menù cena',{kind:'delete_menu',menu:{id:CENA}})
+  for(const t of ['svuota il menu cena e metti carbonara','inserisci lasagna e svuota i secondi','non togliere i primi','togli i primi?'])expectRead(t,null)})
+})
+
+describe('elenchi (frasi vere)',()=>{
+ it('«I primi sono …» con le virgole = sostituzione, un pezzo per virgola',()=>{
+  expectRead('I primi sono linguine al tonno, gnocchi ai formaggi con rucola e zafferano, penne pomodoro salsiccia e melanzane',
+   {kind:'list',menu:null,lists:[{section:'Primi',names:['linguine al tonno','gnocchi ai formaggi con rucola e zafferano','penne pomodoro salsiccia e melanzane']}],replace:true})
+  expectRead('I primi sono  penne salsiccia con melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola e zafferano',
+   {kind:'list',menu:null,lists:[{section:'Primi',names:['penne salsiccia con melanzane','tagliatelle al tonno','gnocchi ai formaggi con rucola e zafferano']}],replace:true})})
+ it('«I contorni sono …»: il pezzo con la «e» dubbia torna in doubts',()=>{
+  expectRead('I contorni sono fagiolini e patate, piselli in umido, melanzane fritte con aglio',
+   {kind:'list',menu:null,lists:[{section:'Contorni',names:['piselli in umido','melanzane fritte con aglio'],doubts:[{one:'fagiolini e patate',parts:['fagiolini','patate'],at:0}]}],replace:true})})
+ it('«Inserisci …» senza virgole: confini indovinati (guessed), sottomenu non detto',()=>{
+  const r=read('Inserisci tagliolini cozze e pomodori  Gnocchi sorrentina orecchiette broccoli e pancetta') as any
+  expect(r.kind).toBe('list');expect(r.replace).toBe(false);expect(r.guessed).toBe(true);expect(r.lists).toHaveLength(1);expect(r.lists[0].section).toBe('')
+  expect([...r.lists[0].names,...(r.lists[0].doubts??[]).map((d:any)=>d.one)].join(' | ')).toMatch(/tagliolini cozze e pomodori.*Gnocchi sorrentina.*orecchiette broccoli e pancetta/i)})
+ it('«Inserisci …» con le virgole, nessun sottomenu detto',()=>{
+  expectRead('Inserisci piselli in umido, fagiolini con patate, melanzane fritte con aglio',{kind:'list',menu:null,lists:[{section:'',names:['piselli in umido','fagiolini con patate','melanzane fritte con aglio']}],replace:false})})
+ it('«Nei primi inserisci …» = aggiunta',()=>{
+  expectRead('Nei primi inserisci pasta alla carbonara, linguine e tagliatelle',{kind:'list',menu:null,lists:[{section:'Primi',names:['pasta alla carbonara','linguine','tagliatelle']}],replace:false})})
+ it('più sottomenu nello stesso messaggio, «mentre nei …»',()=>{
+  expectRead('ok adesso nei primi metti pasta al pesto, linguine allo scoglio, rigatoni al sugo mentre nei secondi metti coscia di pollo, nodino con burro e salvia e coppa',
+   {kind:'list',menu:null,lists:[{section:'Primi',names:['pasta al pesto','linguine allo scoglio','rigatoni al sugo']},{section:'Secondi',names:['coscia di pollo','nodino con burro e salvia','coppa']}],replace:false})
+  expectRead('mentre nei contorni metti insalata, funghi misti e peperoni',
+   {kind:'list',menu:null,lists:[{section:'Contorni',names:['insalata'],doubts:[{one:'funghi misti e peperoni',parts:['funghi misti','peperoni'],at:1}]}],replace:false})})
+ it('«stasera a cena …» = sostituzione del giorno nel Menu Cena',()=>{
+  expectRead('stasera a cena metti primi: risotto ai funghi porcini e pappardelle al cinghiale, secondi metti tagliata di manzo con rucola e grana e orata al forno, contorni patate al forno e insalata mista',
+   {kind:'list',menu:{id:CENA},lists:[{section:'Primi',names:['risotto ai funghi porcini','pappardelle al cinghiale']},{section:'Secondi',names:['tagliata di manzo con rucola e grana','orata al forno']},{section:'Contorni',names:['patate al forno','insalata mista']}],replace:true})
+  expectRead('stasera a cena contorni fagiolini e patate, piselli in umido',
+   {kind:'list',menu:{id:CENA},lists:[{section:'Contorni',names:['piselli in umido'],doubts:[{one:'fagiolini e patate',parts:['fagiolini','patate'],at:0}]}],replace:true})})
+ it('varianti',()=>{
+  expectRead('primi: carbonara, amatriciana; secondi: tagliata',{kind:'list',menu:null,lists:[{section:'Primi',names:['carbonara','amatriciana']},{section:'Secondi',names:['tagliata']}],replace:true})
+  expectRead('oggi a pranzo primi lasagna, carbonara',{kind:'list',menu:{id:GIORNO},lists:[{section:'Primi',names:['lasagna','carbonara']}],replace:true})
+  expectRead('menu cena primi strozzapreti ai 4 formaggi, carbonara',{kind:'list',menu:{id:CENA},lists:[{section:'Primi',names:['strozzapreti ai 4 formaggi','carbonara']}],replace:true})
+  expectRead('nel menu cena nei secondi inserisci tagliata, orata al forno',{kind:'list',menu:{id:CENA},lists:[{section:'Secondi',names:['tagliata','orata al forno']}],replace:false})})
+ it('names_ctx: un elenco senza verbo e senza sottomenu va al motore (section vuota)',()=>{
+  expectRead('carbonara, amatriciana',{kind:'list',menu:null,lists:[{section:'',names:['carbonara','amatriciana']}],replace:false},{kind:'names_ctx',menuId:CENA,secId:'x'})
+  expectRead('carbonara, amatriciana',null)})
+ it('non sono elenchi → null',()=>{
+  for(const t of ['cosa c\'è nei primi a pranzo','i contorni del menu cena sono buoni','nei primi non mettere la carbonara','carbonara e amatriciana primi','nei secondi metti tagliata a 15','i primi sono giusti'])expectRead(t,null)})
+})
+
+describe('sostituzioni e «togli X»',()=>{
+ it.each([
+  ['menu mezzogirno togli lasagna metti rigatoni',{kind:'swap',menu:{id:GIORNO},out:['lasagna'],in:['Rigatoni']}],
+  ['menu cena togli fagiolini metti tagliatelle al ragù',{kind:'swap',menu:{id:CENA},out:['fagiolini'],in:['Tagliatelle al ragù']}],
+  ['al posto della lasagna metti rigatoni',{kind:'swap',menu:null,out:['lasagna'],in:['Rigatoni']}],
+  ['al posto delle linguine allo scoglio penne all\'arrabbiata',{kind:'swap',menu:null,out:['linguine allo scoglio'],in:['Penne all\'arrabbiata']}],
+  ['cambia lasagna con rigatoni',{kind:'swap',menu:null,out:['lasagna'],in:['Rigatoni']}],
+  ['metti rigatoni al posto della lasagna',{kind:'swap',menu:null,out:['lasagna'],in:['Rigatoni']}],
+  ['Nel menu giorno togli linguine vongole e pomodorini',{kind:'remove',menu:{id:GIORNO},names:['linguine vongole e pomodorini']}],
+  ['togli la carbonara',{kind:'remove',menu:null,names:['carbonara']}],
+  ['togli spaghetti alla carbonara e pasta al pesto',{kind:'remove',menu:null,names:['spaghetti alla carbonara','pasta al pesto']}],
+  ['nel menu cena togli impepata di cozze e nodino alla griglia',{kind:'remove',menu:{id:CENA},names:['impepata di cozze','nodino alla griglia']}],
+ ] as const)('%s',(t,want)=>expectRead(t,want))
+ it('«i contorni invece …», più comandi, domande → null',()=>{
+  expect(read('i contorni invece fagiolini e patate')?.kind).toBe('list') // «<portata> invece …» = elenco nuovo, mai swap
+  for(const t of ['togli lasagna metti rigatoni e togli carbonara','togli la lasagna?','non togliere la lasagna'])expectRead(t,null)})
+})
+
+describe('PDF: ogni richiesta del menu',()=>{
+ it.each([
+  ['Mandami menù giorno',{id:GIORNO}],['Mandami pdf menù cena',{id:CENA}],['Mandami menù cena da stampare',{id:CENA}],['Mandami menù sera',{id:CENA}],
+  ['manda menu giorno',{id:GIORNO}],['Mandami anteprima menù giorno',{id:GIORNO}],['Mandami pdf',null],['Mandami menù da stampare',null],
+  ['mandami il menu',null],['Inviami il menù',null],['Mandami menù in pdf',null],
+  ['mandami la carta',{id:CARTA}],['mandami la lista del menu cena',{id:CENA}],['stampa il menu cena',{id:CENA}],['stampami il menu',null],
+  ['fammi vedere il menu giorno',{id:GIORNO}],['mostrami il menu cena',{id:CENA}],['mandami tutti i menu','all'],['mandami menu giorno e menu cena',{ids:[GIORNO,CENA]}],['Ciao, mandami il menu giorno per favore',{id:GIORNO}],
+ ] as const)('%s',(t,menu)=>expectRead(t,{kind:'pdf',menu}))
+ it('«Menù cena» da solo non è un PDF: other (nessuna azione, niente Haiku)',()=>{
+  expectRead('Menù cena',{kind:'other',text:'Menù cena'});expectRead('menu da 12',{kind:'other',text:'menu da 12'});expectRead('menu del giorno',{kind:'other',text:'menu del giorno'})})
+})
+
+describe('risposte brevi',()=>{
+ it.each([
+  ['Si',{kind:'yes'}],['Sì',{kind:'yes'}],['ok',{kind:'yes'}],['ok va bene',{kind:'yes'}],['esatto',{kind:'yes'}],['va bene',{kind:'yes'}],
+  ['No',{kind:'no'}],['lascia stare',{kind:'no'}],['no grazie',{kind:'no'}],
+  ['1',{kind:'number',n:1}],['2',{kind:'number',n:2}],['due',{kind:'number',n:2}],['sono due contorni',{kind:'number',n:2}],['2 grazie',{kind:'number',n:2}],['sono due piatti',{kind:'number',n:2}],
+  ['insieme',{kind:'join'}],['uniti',{kind:'join'}],['è un piatto solo',{kind:'join'}],
+  ['separati',{kind:'split'}],['divisi',{kind:'split'}],['i contorni sono separati',{kind:'split'}],
+  ['annulla',{kind:'undo'}],['annulla l\'ultima modifica',{kind:'undo'}],['torna indietro',{kind:'undo'}],
+ ] as const)('%s',(t,want)=>expectRead(t,want))
+ it('con una proposta aperta le risposte brevi vengono prima di tutto',()=>{
+  const st:State={kind:'propose',menuId:CENA,lists:[{secId:'s',names:['Fagiolini e patate']}],clearIds:[],doubts:[{secId:'s',one:'Fagiolini e patate',parts:['Fagiolini','Patate']}]}
+  expectRead('Sì',{kind:'yes'},st);expectRead('2',{kind:'number',n:2},st);expectRead('separati',{kind:'split'},st);expectRead('No',{kind:'no'},st)})
+ it('correzioni della divisione',()=>{
+  expectRead('fagiolini e patate sono due piatti',{kind:'correction',phrase:'fagiolini e patate',how:'split',n:2})
+  expectRead('pasta e fagioli è un piatto solo',{kind:'correction',phrase:'pasta e fagioli',how:'join'})
+  expectRead('coscia di pollo e nodino sono tre piatti',{kind:'correction',phrase:'coscia di pollo e nodino',how:'split',n:3})})
+ it('«no» da solo non è «annulla»',()=>{expect(read('No')?.kind).toBe('no')})
+ it('shortAnswer non legge comandi',()=>{expect(shortAnswer('togli la carbonara')).toBeNull()})
+})
+
+describe('risposte agli stati ask_*',()=>{
+ it('ask_pdf: nome del Menu, numero, «Tutti»',()=>{
+  const st:State={kind:'ask_pdf',options:[GIORNO,CENA]}
+  expectRead('Menù cena',{kind:'pdf',menu:{id:CENA}},st);expectRead('pranzo',{kind:'pdf',menu:{id:GIORNO}},st)
+  expectRead('2',{kind:'pdf',menu:{id:CENA}},st);expectRead('Tutti',{kind:'pdf',menu:'all'},st)})
+ it('ask_menu: il nome del Menu = posizione fra le opzioni',()=>{
+  const st:State={kind:'ask_menu',text:'elimina i primi',options:[GIORNO,CENA]}
+  expectRead('cena',{kind:'number',n:2},st);expectRead('quello del giorno',{kind:'number',n:1},st);expectRead('1',{kind:'number',n:1},st)
+  // un comando completo non è la risposta
+  expectRead('nel menu cena elimina i secondi',{kind:'clear',menu:{id:CENA},sections:['Secondi']},st)
+  expectRead('Tutti',{kind:'all'},st);expectRead('entrambi',{kind:'all'},st)})
+ it('ask_section: nome del sottomenu o numero',()=>{
+  const secs=S.sections.filter(s=>s.menu==='Menu Cena'),st:State={kind:'ask_section',menuId:CENA,names:['Coppa'],options:secs.map(s=>s.id)}
+  expectRead('nei secondi',{kind:'number',n:2},st);expectRead('Contorni',{kind:'number',n:3},st);expectRead('primi',{kind:'number',n:1},st);expectRead('2',{kind:'number',n:2},st)
+  expectRead('tutti',{kind:'all'},st)})
+ it('ask_price: il prezzo del piatto dello stato',()=>{
+  const sec=S.sections.find(s=>s.menu==='Alla carta')!.id,st:State={kind:'ask_price',menuId:CARTA,secId:sec,name:'Carbonara di mare'}
+  for(const [t,v] of [['8',8],['8 euro',8],['8,50 €',8.5],['otto',8],['otto euro',8],['a 12',12],['otto e cinquanta',8.5]] as const)expectRead(t,{kind:'price',name:'Carbonara di mare',price:v,menu:{id:CARTA}},st)
+  expectRead('No',{kind:'no'},st);expectRead('annulla',{kind:'undo'},st)})
+ it('ask_dish: il nome del piatto fra le opzioni',()=>{
+  const opts=S.items.filter(r=>r.name==='Insalata mista').map(r=>r.id),tag=S.items.find(r=>r.name==='Tagliolini cozze e pomodori')!.id
+  const st:State={kind:'ask_dish',text:'togli tagliolini',word:'tagliolini',options:[tag,...opts.slice(0,1)],forced:{}}
+  expectRead('tagliolini cozze e pomodori',{kind:'number',n:1},st);expectRead('2',{kind:'number',n:2},st);expectRead('tutti e due',{kind:'all'},st)})
+})
+
+describe('alla carta, disponibilità, prezzi',()=>{
+ it.each([
+  ['la carbonara non è piu disponibile',{kind:'availability',name:'carbonara',available:false}],
+  ['la carbonara è finita',{kind:'availability',name:'carbonara',available:false}],
+  ['finita la carbonara',{kind:'availability',name:'carbonara',available:false}],
+  ['la carbonara è tornata',{kind:'availability',name:'carbonara',available:true}],
+  ['Porta il tiramisu a 6 euro',{kind:'price',name:'tiramisu',price:6,menu:null}],
+  ['la carbonara a 12',{kind:'price',name:'carbonara',price:12,menu:null}],
+  ['carbonara 12',{kind:'price',name:'carbonara',price:12,menu:null}],
+  ['la carbonara costa 12,50 euro',{kind:'price',name:'carbonara',price:12.5,menu:null}],
+ ] as const)('%s',(t,want)=>expectRead(t,want))
+})
+
+describe('frasi NON note → null (decide Haiku)',()=>{
+ it.each(['aumenta tutti i primi di 1 euro','Ciao','mi capisci ora?','completo e solo secondo','in che senso','Tutti','il completo costa 12','sposta la carbonara nei secondi','come faccio a inserire i dolci'])('%s',t=>expectRead(t,null))
+})
+
+describe('contratto',()=>{
+ it('gli Intent delle regole hanno confidence 1 e source rules',()=>{
+  for(const t of ['Svuota menù pranzo','Mandami pdf','Sì','I primi sono carbonara, amatriciana']){const r=read(t)!;expect(r.confidence).toBe(1);expect(r.source).toBe('rules')}})
+ it('pickMenu: id se detto, alias se solo la parola del pasto',()=>{
+  expect(pickMenu('nel menu cena',S.menus)).toEqual({id:CENA})
+  expect(pickMenu('niente',S.menus)).toBeNull()
+  const one={...S,menus:S.menus.filter(m=>m.name!=='Menu Cena'&&m.name!=='Menu Giorno')}
+  expect(pickMenu('stasera',one.menus)).toEqual({alias:'sera'})})
+})
+
+// ---------------- lettore Haiku (nessuna rete: fetch finto) ----------------
+const ok=(obj:object,status=200)=>new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(obj)}],stop_reason:'end_turn',usage:{input_tokens:10,output_tokens:5}}),{status,headers:{'content-type':'application/json'}})
+const card=(x:object)=>({kind:'other',menu:null,menus:[],sections:[],all_sections:false,lists:[],replace:false,out:[],in:[],names:[],n:null,phrase:null,how:'none',name:null,price:null,available:null,confidence:0.95,...x})
+describe('haiku.ts',()=>{
+ it('corpo della richiesta: modello, effort low, schema, cache sul system, niente parametri vietati',()=>{
+  const b=haikuRequestBody('aumenta tutti i primi di 1 euro',{...S,history:[{role:'owner',text:'ciao',at:S.now-1000},{role:'bot',text:'Ciao!',at:S.now-500},{role:'owner',text:'vecchio',at:S.now-3600_000}]},IDLE) as any
+  expect(b.model).toBe(HAIKU_MODEL);expect(b.output_config.effort).toBe('low');expect(b.output_config.format.type).toBe('json_schema')
+  expect(b.output_config.format.schema.additionalProperties).toBe(false)
+  expect(b.system).toHaveLength(2);expect(b.system.every((x:any)=>x.cache_control?.type==='ephemeral')).toBe(true);expect(b.system[1].text).toContain('Menu Cena')
+  for(const k of ['temperature','top_p','tool_choice','tools'])expect(b).not.toHaveProperty(k)
+  expect(b.messages).toHaveLength(1);expect(b.messages[0].role).toBe('user')
+  expect(b.messages[0].content).toContain('Titolare: ciao');expect(b.messages[0].content).not.toContain('vecchio');expect(b.messages[0].content).toContain('aumenta tutti i primi')})
+ it('parseHaikuIntent: schede valide e incoerenti',()=>{
+  expect(body(parseHaikuIntent(card({kind:'pdf',menu:'Menu Cena'}),'x',S))).toEqual({kind:'pdf',menu:{id:CENA}})
+  expect(body(parseHaikuIntent(card({kind:'clear',menu:'pranzo',all_sections:true}),'x',S))).toEqual({kind:'clear',menu:{id:GIORNO},sections:'all'})
+  expect(body(parseHaikuIntent(card({kind:'list',menu:null,lists:[{section:'Primi',names:['Carbonara']}],replace:true}),'x',S))).toEqual({kind:'list',menu:null,lists:[{section:'Primi',names:['Carbonara']}],replace:true,guessed:true})
+  expect(body(parseHaikuIntent(card({kind:'pdf',menus:['Menu Giorno','Menu Cena']}),'x',S))).toEqual({kind:'pdf',menu:{ids:[GIORNO,CENA]}})
+  expect(body(parseHaikuIntent(card({kind:'delete_menu',menu:'Menu Cena'}),'x',S))).toEqual({kind:'delete_menu',menu:{id:CENA}})
+  expect(body(parseHaikuIntent(card({kind:'all'}),'x',S))).toEqual({kind:'all'})
+  expect(body(parseHaikuIntent(card({kind:'correction',phrase:'a e b e c',how:'split',n:3}),'x',S))).toEqual({kind:'correction',phrase:'a e b e c',how:'split',n:3})
+  expect(parseHaikuIntent(card({kind:'swap',out:[],in:['x']}),'x',S)).toBeNull()
+  expect(parseHaikuIntent(card({kind:'number',n:0}),'x',S)).toBeNull()
+  expect(parseHaikuIntent(card({kind:'boh'}),'x',S)).toBeNull()
+  expect(parseHaikuIntent(card({kind:'yes',confidence:3}),'x',S)).toBeNull()
+  expect(parseHaikuIntent(card({kind:'other'}),'testo',S)).toMatchObject({kind:'other',text:'testo',source:'haiku',confidence:0.95})})
+ it('HaikuReader: risposta valida, 1 nuovo tentativo su 5xx, errori → other con confidence 0',async()=>{
+  const calls:any[]=[];let n=0
+  const r1=new HaikuReader({key:'k',sleep:async()=>{},fetch:async(u,i)=>{calls.push(JSON.parse(String(i.body)));return ++n===1?new Response('x',{status:529}):ok(card({kind:'remove',names:['lasagna'],confidence:0.9}))}})
+  expect(body(await r1.read('via la lasagna',S,IDLE))).toEqual({kind:'remove',menu:null,names:['lasagna']});expect(calls).toHaveLength(2)
+  const bad=async(f:HaikuReaderFetch)=>{const r=await new HaikuReader({key:'k',sleep:async()=>{},fetch:f}).read('boh',S,IDLE);expect(r).toEqual({kind:'other',text:'boh',confidence:0,source:'haiku'})}
+  await bad(async()=>new Response('x',{status:500}))
+  await bad(async()=>new Response('x',{status:400}))
+  await bad(async()=>{const e=new Error('t');(e as any).name='TimeoutError';throw e})
+  await bad(async()=>new Response(JSON.stringify({content:[{type:'text',text:'non json'}]}),{status:200}))
+  await bad(async()=>ok(card({kind:'list',lists:[]})))
+  expect(await new HaikuReader({key:''}).read('x',S,IDLE)).toMatchObject({kind:'other',confidence:0})})
+ it('RulesThenHaikuReader: Haiku solo se le regole tornano null',async()=>{
+  const seen:string[]=[];const h:Reader={read:async t=>{seen.push(t);return{kind:'other',text:t,confidence:0.5,source:'haiku'}}}
+  const r=new RulesThenHaikuReader(h)
+  expect((await r.read('Svuota menù pranzo',S,IDLE)).source).toBe('rules');expect(seen).toEqual([])
+  expect((await r.read('aumenta tutti i primi di 1 euro',S,IDLE)).source).toBe('haiku');expect(seen).toEqual(['aumenta tutti i primi di 1 euro'])})
+ it('FakeReader: regole → mappa (frase normalizzata) → other',async()=>{
+  const f=new FakeReader({'Aumenta tutti i primi di 1 euro!':{kind:'other',text:'aumento'}})
+  expect((await f.read('Mandami pdf',S,IDLE)).source).toBe('rules')
+  expect(await f.read('aumenta tutti i primi di 1 euro',S,IDLE)).toMatchObject({kind:'other',text:'aumento',source:'haiku'})
+  expect(await f.read('in che senso',S,IDLE)).toMatchObject({kind:'other',text:'in che senso',source:'haiku'})
+  expect(f.calls).toEqual(['aumenta tutti i primi di 1 euro','in che senso'])
+  const g=new FakeReader(t=>/carbonara/.test(t)?{kind:'remove',menu:null,names:['carbonara'],confidence:0.85}:null)
+  expect(await g.read('quella carbonara via dai',S,IDLE)).toMatchObject({kind:'remove',confidence:0.85,source:'haiku'})})
+})
+type HaikuReaderFetch=(url:string,init:RequestInit)=>Promise<Response>

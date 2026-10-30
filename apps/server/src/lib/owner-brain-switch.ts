@@ -4,7 +4,8 @@
  * `TAKO_BOT_ENGINE_DEFAULT` → se assente anche quella `'haiku'`. Lettore unico: `readBotSettings` (cervello + motore, una query). */
 import {sql} from 'drizzle-orm'
 type Exec={execute(q:ReturnType<typeof sql>):Promise<any>}
-export type BotEngine='haiku'|'groq'
+/** 30/10/2026: `'v2'` = motore nuovo (`bot-v2/`), solo per locale (`settings.botEngine='v2'`), mai come default da env. */
+export type BotEngine='haiku'|'groq'|'v2'
 const ENGINES:readonly BotEngine[]=['haiku','groq']
 const isEngine=(v:unknown):v is BotEngine=>typeof v==='string'&&(ENGINES as readonly string[]).includes(v)
 
@@ -19,7 +20,7 @@ export const botBrainEnabled=(settings:unknown,env:Record<string,string|undefine
  return String(env.TAKO_BOT_ENGINE_DEFAULT??'').trim().toLowerCase()==='haiku'&&botEngineOf(settings,env)==='haiku'}
 export function botEngineOf(settings:unknown,env:Record<string,string|undefined>=process.env):BotEngine{
  const own=settings&&typeof settings==='object'?(settings as any).botEngine:undefined
- if(isEngine(own))return own
+ if(isEngine(own)||own==='v2')return own
  const def=String(env.TAKO_BOT_ENGINE_DEFAULT??'').trim().toLowerCase()
  return isEngine(def)?def:'haiku'
 }

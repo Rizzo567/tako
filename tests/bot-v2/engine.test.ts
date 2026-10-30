@@ -1,0 +1,207 @@
+// Bot titolare v2 — motore puro (docs/bot-v2/SPEC.md §2, §4). Snapshot dalla struttura di Victoria (29/10), schede Intent a mano.
+import {describe,expect,it} from 'vitest'
+import {readFileSync} from 'node:fs'
+import {step,afterItems,expireState,resolveMenu,withMenu} from '../../apps/server/src/bot-v2/engine.js'
+import type {Intent,Snapshot,State,StepResult} from '../../apps/server/src/bot-v2/types.js'
+import type {MenuRef,SectionRef} from '../../apps/server/src/lib/twilio-menu-ai.js'
+import type {RuleMenu} from '../../apps/server/src/lib/owner-brain-svuota.js'
+
+const STRUCT=JSON.parse(readFileSync(new URL('../fixtures/victoria-struttura-1029.json',import.meta.url),'utf8')) as any[]
+const NOW=Date.parse('2026-10-30T09:00:00Z')
+function victoria():Snapshot{let n=0;const id=(p:string)=>p+'-'+(++n)
+ const menus:RuleMenu[]=[],sections:SectionRef[]=[],items:MenuRef[]=[]
+ for(const m of STRUCT){const mid=id('m');menus.push({id:mid,name:m.name,pricing:m.pricing==='fisso'?'fisso':'carta',formulas:(m.formulas??[]).map((f:any)=>({name:f.name,price:f.price}))})
+  for(const s of m.sections){const sid=id('s');sections.push({id:sid,name:s.name,menu:m.name})
+   for(const [nm,price,h] of s.items as [string,number,boolean?][])items.push({id:id('i'),name:nm,price,available:true,hidden:!!h,menu:m.name,section:s.name,sectionId:sid})}}
+ return{menus,sections,items,history:[],now:NOW,lexicon:null}}
+const I=(x:any):Intent=>({confidence:1,source:'rules',...x})
+/** Conversazione: applica ogni passo al menu finto (azioni → items) e tiene la cronologia. */
+function conv(snap0=victoria()){let snap=snap0,state:State={kind:'idle'};const log:StepResult[]=[]
+ return{
+  say(text:string,intent:any){snap={...snap,history:[...snap.history,{role:'owner',text,at:snap.now}]}
+   const r=step(state,I(intent),snap);log.push(r);state=r.state
+   snap={...snap,items:afterItems(snap,r.actions),history:[...snap.history,{role:'bot',text:r.reply,at:snap.now}],now:snap.now+20_000};return r},
+  get state(){return state},get snap(){return snap},log}}
+const vis=(snap:Snapshot,menu:string,sec:string)=>snap.items.filter(r=>r.menu===menu&&r.section===sec&&!r.hidden).map(r=>r.name)
+const menuId=(snap:Snapshot,name:string)=>snap.menus.find(m=>m.name===name)!.id
+const BANNED=/categori|[\u{1F300}-\u{1FAFF}☀-➿]/u
+
+describe('bot v2 motore',()=>{
+ it('svuota il Menu Giorno → tre elenchi scritti subito → «mandami il menu» = PDF del Menu Giorno',()=>{
+  const c=conv()
+  const r1=c.say('svuota il menu pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:'all'})
+  expect(r1.actions.length).toBe(6);expect(r1.actions.every(a=>a.kind==='delete'&&(a as any).soft)).toBe(true)
+  expect(r1.reply).toMatch(/^\*Menu Giorno svuotato\*\n\nHo eliminato tutti i 6 piatti\. I sottomenu \(Secondi e Contorni\) e i prezzi fissi restano come sono\./)
+  expect(r1.reply).toContain('Per tornare come prima scrivi *annulla* entro 10 minuti.')
+  expect(vis(c.snap,'Menu Giorno','Secondi')).toEqual([]);expect(vis(c.snap,'Menu Cena','Secondi').length).toBe(4)
+  const again=step({kind:'idle'},I({kind:'clear',menu:{alias:'pranzo'},sections:'all'}),c.snap)
+  expect(again.actions).toEqual([]);expect(again.reply).toMatch(/^Il \*Menu Giorno\* è già vuoto/)
+  const r2=c.say('primi carbonara, lasagne secondi cotoletta, orata contorni patate al forno, insalata mista',{kind:'list',menu:null,replace:true,lists:[{section:'primi',names:['carbonara','lasagne']},{section:'secondi',names:['cotoletta','orata']},{section:'contorni',names:['patate al forno','insalata mista']}]})
+  expect(r2.state.kind).toBe('idle');expect(r2.actions.filter(a=>a.kind==='create').length).toBe(6)
+  expect(r2.actions.every(a=>a.kind!=='create'||(a.price===0&&c.snap.sections.find(s=>s.id===a.sectionId)!.menu==='Menu Giorno'))).toBe(true)
+  expect(r2.reply).toContain('*Menu Giorno aggiornato*\n\n*Primi*\n• Carbonara (nuovo)\n• Lasagne (nuovo)\n\n*Secondi*\n• Cotoletta (nuovo)')
+  expect(vis(c.snap,'Menu Giorno','Primi')).toEqual(['Carbonara','Lasagne']);expect(vis(c.snap,'Menu Giorno','Contorni')).toEqual(['Patate al forno','Insalata mista'])
+  const r3=c.say('mandami il menu',{kind:'pdf',menu:null})
+  expect(r3.pdf).toEqual({menuIds:[menuId(c.snap,'Menu Giorno')]});expect(r3.actions).toEqual([])
+  expect(r3.reply).toBe('Ecco il PDF da stampare: *Menu Giorno*. Contiene il menu pubblicato in questo momento. Se ti serve un altro Menu scrivimi il nome, per esempio «mandami il menu cena».')
+  for(const r of c.log)expect(r.reply).not.toMatch(BANNED)})
+
+ it('dubbi uno alla volta: «1», «sì» non scrive, «2», «insieme», «separati» → scrittura e lessico',()=>{
+  const c=conv()
+  const doubts=[{one:'patate e zucchine',parts:['patate','zucchine']},{one:'fagiolini e carote',parts:['fagiolini','carote']},{one:'spinaci e bietole',parts:['spinaci','bietole']},{one:'cicoria e broccoli',parts:['cicoria','broccoli']}]
+  const r1=c.say('contorni cena …',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:[],doubts}]})
+  expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('propose')
+  expect(r1.reply).toContain('Un dubbio: *Patate e zucchine* è un piatto solo o sono due piatti separati (Patate, Zucchine)?\nRispondi *1* se è un piatto solo, *2* se sono separati.')
+  const r2=c.say('1',{kind:'number',n:1});expect(r2.actions).toEqual([]);expect(r2.learn).toEqual([{phrase:'patate e zucchine',kind:'join',parts:['patate e zucchine']}])
+  expect(r2.reply).toContain('*Fagiolini e carote*')
+  const r3=c.say('sì',{kind:'yes'});expect(r3.actions).toEqual([]);expect(r3.reply).toMatch(/^Non ho ancora scritto niente: prima dimmi questo\./);expect(r3.reply).toContain('*Fagiolini e carote*')
+  const r4=c.say('2',{kind:'number',n:2});expect(r4.actions).toEqual([]);expect(r4.learn[0]!.kind).toBe('split');expect(r4.reply).toContain('*Spinaci e bietole*')
+  const r5=c.say('insieme',{kind:'join'});expect(r5.actions).toEqual([]);expect(r5.reply).toContain('*Cicoria e broccoli*')
+  const r6=c.say('separati',{kind:'split'})
+  expect(r6.state.kind).toBe('idle');expect(r6.reply).toMatch(/^\*Menu Cena aggiornato\*/)
+  expect(vis(c.snap,'Menu Cena','Contorni')).toEqual(['Zucchine trifolate','Insalata mista','Patate al forno','Patate e zucchine','Fagiolini','Carote','Spinaci e bietole','Cicoria','Broccoli'])
+  expect(vis(c.snap,'Menu Giorno','Contorni').length).toBe(3)})
+
+ it('proposta indovinata + elenco di un altro sottomenu (unione) + svuota un terzo sottomenu (proposta ripetuta) → un «sì» scrive tutto',()=>{
+  const c=conv()
+  const r1=c.say('stasera a cena primi pasta e fagioli carbonara',{kind:'list',menu:{alias:'cena'},replace:true,guessed:true,lists:[{section:'primi',names:['pasta e fagioli','carbonara']}]})
+  expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('propose')
+  expect(r1.reply).toContain('Ho capito così, nei *Primi* del *Menu Cena*:');expect(r1.reply).toContain('Tolgo Tagliolini cozze e pomodori, Gnocchi sorrentina e Orecchiette broccoli e pancetta.')
+  expect(r1.reply).toContain('*Non li ho ancora scritti*')
+  const r2=c.say('secondi tagliata, orata al forno',{kind:'list',menu:null,replace:true,lists:[{section:'secondi',names:['tagliata','orata al forno']}]})
+  expect(r2.actions).toEqual([]);const st2=r2.state as any;expect(st2.kind).toBe('propose');expect(st2.lists.length).toBe(2)
+  expect(r2.reply).toContain('*Primi*\n• Pasta e fagioli\n• Carbonara');expect(r2.reply).toContain('*Secondi*\n• Tagliata\n• Orata al forno')
+  const r3=c.say('svuota i contorni',{kind:'clear',menu:null,sections:['contorni']})
+  expect(r3.actions.length).toBe(3);expect(vis(c.snap,'Menu Cena','Contorni')).toEqual([]);expect(vis(c.snap,'Menu Giorno','Contorni').length).toBe(3)
+  expect(r3.reply).toMatch(/^\*Menu Cena aggiornato\*\n\n\*Contorni\*\n• nessun piatto\n\nEliminati: Zucchine trifolate, Insalata mista, Patate al forno\./)
+  expect(r3.reply).toContain('*Attenzione*: questi piatti che mi hai mandato prima NON li ho ancora scritti:')
+  expect(r3.reply).toContain('*Primi* del *Menu Cena*\n• Pasta e fagioli\n• Carbonara')
+  expect(r3.state.kind).toBe('propose');expect((r3.state as any).ctxSec).toBe(c.snap.sections.find(s=>s.menu==='Menu Cena'&&s.name==='Contorni')!.id)
+  const r4=c.say('sì',{kind:'yes'})
+  expect(r4.state.kind).not.toBe('propose');expect(r4.reply).toMatch(/^\*Menu Cena aggiornato\*/);expect(r4.reply).toContain('Eliminati: ')
+  expect(vis(c.snap,'Menu Cena','Primi')).toEqual(['Pasta e fagioli','Carbonara'])
+  expect(vis(c.snap,'Menu Cena','Secondi')).toEqual(['Tagliata','Orata al forno'])
+  expect(vis(c.snap,'Menu Giorno','Secondi').length).toBe(3)
+  // il sottomenu svuotato resta il posto del prossimo elenco senza sottomenu
+  const r5=c.say('patate fritte, spinaci',{kind:'list',menu:null,replace:false,lists:[{section:'',names:['patate fritte','spinaci']}]})
+  expect(vis(c.snap,'Menu Cena','Contorni')).toEqual(['Patate fritte','Spinaci']);expect(r5.state.kind).toBe('idle')})
+
+ it('sottomenu già vuoto: non è un errore, il prossimo elenco va lì',()=>{
+  const c=conv()
+  const r=c.say('elimina i primi del pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:['primi']})
+  expect(r.actions).toEqual([]);expect(r.reply).toMatch(/^I \*Primi\* del \*Menu Giorno\* sono già vuoti/)
+  expect(r.state).toEqual({kind:'names_ctx',menuId:menuId(c.snap,'Menu Giorno'),secId:c.snap.sections.find(s=>s.menu==='Menu Giorno'&&s.name==='Primi')!.id})
+  c.say('grazie',{kind:'other',text:'grazie'});expect(c.state.kind).toBe('names_ctx')
+  c.say('carbonara, gricia',{kind:'list',menu:null,replace:false,lists:[{section:'',names:['carbonara','gricia']}]})
+  expect(vis(c.snap,'Menu Giorno','Primi')).toEqual(['Carbonara','Gricia']);expect(c.state.kind).toBe('idle')})
+
+ it('Menu ambiguo → «Nel *Menu Giorno* o nel *Menu Cena*?» → «2» riesegue la scheda',()=>{
+  const c=conv()
+  const r1=c.say('nei primi inserisci lasagne',{kind:'list',menu:null,replace:false,lists:[{section:'primi',names:['lasagne']}]})
+  expect(r1.actions).toEqual([]);expect(r1.reply).toBe('Nel *Menu Giorno* o nel *Menu Cena*?');expect(r1.state.kind).toBe('ask_menu')
+  const r2=c.say('2',{kind:'number',n:2})
+  expect(r2.state.kind).toBe('idle');expect(vis(c.snap,'Menu Cena','Primi')).toEqual(['Tagliolini cozze e pomodori','Gnocchi sorrentina','Orecchiette broccoli e pancetta','Lasagne'])
+  expect(r2.reply).toContain('• Lasagne (nuovo)');expect(vis(c.snap,'Menu Giorno','Primi')).toEqual([])
+  expect(withMenu(I({kind:'pdf',menu:null}),'x')).toMatchObject({menu:{id:'x'}})
+  expect(resolveMenu({alias:'stasera'},c.snap)).toMatchObject({kind:'one',menu:{name:'Menu Cena'}})})
+
+ it('sostituzione con refuso → «Intendi …?» → «sì» esegue',()=>{
+  const c=conv()
+  const r1=c.say('a cena togli orechiete broccoli metti ravioli',{kind:'swap',menu:{alias:'cena'},out:['orechiete broccoli'],in:['ravioli']})
+  expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('ask_dish')
+  expect(r1.reply).toBe('Intendi *Orecchiette broccoli e pancetta* (Menu Cena › Primi)? Rispondi *sì* per toglierlo, oppure riscrivimi il nome del piatto. Non ho ancora cambiato niente.')
+  const r2=c.say('sì',{kind:'yes'})
+  expect(r2.state.kind).toBe('idle');expect(r2.reply).toMatch(/^\*Menu Cena aggiornato\*\n\n\*Primi\*\n• Tagliolini cozze e pomodori\n• Gnocchi sorrentina\n• Ravioli \(nuovo\)\n\nTolto: \*Orecchiette broccoli e pancetta\*\./)
+  expect(vis(c.snap,'Menu Cena','Primi')).toEqual(['Tagliolini cozze e pomodori','Gnocchi sorrentina','Ravioli'])
+  // omonimi nei due Menu fissi → «Quale … tolgo?»
+  const r3=step({kind:'idle'},I({kind:'remove',menu:null,names:['insalata mista']}),victoria())
+  expect(r3.state.kind).toBe('ask_dish');expect(r3.reply).toMatch(/^Quale \*Insalata mista\* tolgo\?\n1\. /)
+  const r4=step(r3.state,I({kind:'number',n:2}),victoria());expect(r4.actions.length).toBe(1);expect(r4.reply).toContain('Tolto: *Insalata mista*.')})
+
+ it('PDF di un Menu vuoto con proposta aperta: «è vuoto» + proposta ripetuta; PDF senza nome e senza contesto → domanda',()=>{
+  const c=conv()
+  c.say('svuota il menu pranzo',{kind:'clear',menu:{alias:'pranzo'},sections:'all'})
+  c.say('primi pasta e fagioli carbonara',{kind:'list',menu:null,replace:false,guessed:true,lists:[{section:'primi',names:['pasta e fagioli','carbonara']}]})
+  expect(c.state.kind).toBe('propose')
+  const r=c.say('mandami il menu pranzo',{kind:'pdf',menu:{alias:'pranzo'}})
+  expect(r.pdf).toBeUndefined();expect(r.reply).toMatch(/^Il \*Menu Giorno\* adesso è vuoto: non ha piatti da stampare\./)
+  expect(r.reply).toContain('NON li ho ancora scritti');expect(c.state.kind).toBe('propose')
+  const r2=c.say('mandami il menu cena',{kind:'pdf',menu:{alias:'cena'}});expect(r2.pdf).toEqual({menuIds:[menuId(c.snap,'Menu Cena')]});expect(r2.reply).toContain('NON li ho ancora scritti')
+  const a=step({kind:'idle'},I({kind:'pdf',menu:null}),victoria())
+  expect(a.state.kind).toBe('ask_pdf');expect(a.reply).toMatch(/^Quale menu ti mando in PDF\?\n1\. Menu Giorno\n2\. Menu Cena/)
+  const b=step(a.state,I({kind:'other',text:'tutti'}),victoria());expect(b.pdf!.menuIds.length).toBe(4)})
+
+ it('annulla, «no» senza attese, messaggi qualsiasi: mai azioni',()=>{
+  const u=step({kind:'idle'},I({kind:'undo'}),victoria());expect(u).toMatchObject({undo:true,reply:'',actions:[]})
+  const n=step({kind:'idle'},I({kind:'no'}),victoria());expect(n.reply).toBe('Ok, non ho cambiato niente. Se vuoi tornare indietro sull’ultima modifica scrivi *annulla*.');expect(n.actions).toEqual([])
+  for(const t of ['ciao','grazie mille','boh che tempo fa','ma il completo quanto costa'])
+   {const r=step({kind:'idle'},I({kind:'other',text:t}),victoria());expect(r.actions).toEqual([]);expect(r.state.kind).toBe('idle');expect(r.reply).not.toMatch(BANNED)}
+  expect(step({kind:'idle'},I({kind:'other',text:'ciao'}),victoria()).reply).toMatch(/^Ciao! Dimmi cosa cambio nel menu/)
+  expect(step({kind:'idle'},I({kind:'other',text:'xyz'}),victoria()).reply).toMatch(/^Non ho capito\. Scrivimi per esempio/)
+  // scheda del modello poco sicura: nessuna azione
+  const low=step({kind:'idle'},{kind:'clear',menu:{alias:'pranzo'},sections:'all',confidence:0.5,source:'haiku'},victoria());expect(low.actions).toEqual([])})
+
+ it('lo stato scade dopo 30 minuti',()=>{
+  const st:State={kind:'propose',menuId:'m-1',lists:[{secId:'s-2',names:['Carbonara']}],clearIds:[],doubts:[]}
+  expect(expireState({state:st,at:NOW-31*60_000},NOW)).toEqual({kind:'idle'})
+  expect(expireState({state:st,at:NOW-29*60_000},NOW)).toEqual(st)
+  expect(expireState(null,NOW)).toEqual({kind:'idle'})})
+
+ it('alla carta: prezzo, finito, correzione della divisione',()=>{
+  const s=victoria(),it0=s.items.find(r=>r.menu==='Alla carta')!
+  const p=step({kind:'idle'},I({kind:'price',name:it0.name,price:13,menu:null}),s)
+  expect(p.actions).toEqual([{kind:'price',id:it0.id,price:13}])
+  const a=step({kind:'idle'},I({kind:'availability',name:'gnocchi sorrentina',available:false}),s)
+  expect(a.actions).toEqual([{kind:'available',id:s.items.find(r=>r.name==='Gnocchi sorrentina')!.id,value:false}])
+  const k=step({kind:'idle'},I({kind:'correction',phrase:'tagliolini cozze e pomodori',how:'split'}),s)
+  expect(k.learn.length).toBe(1);expect(k.learnOrigin).toBe('correction');expect(k.reply).not.toMatch(BANNED)})
+
+ it('«elimina il menu pranzo» → domanda svuota/elimina → «svuota» svuota, «elimina» elimina il Menu',()=>{
+  const c=conv()
+  const r1=c.say('elimina il menu pranzo',{kind:'delete_menu',menu:{alias:'pranzo'}})
+  expect(r1.actions).toEqual([]);expect(r1.reply).toMatch(/^Vuoi \*svuotare\* il \*Menu Giorno\* o \*eliminarlo\* definitivamente\?/);expect(r1.reply).toContain('Rispondi *svuota* oppure *elimina*.')
+  const r2=c.say('svuota',{kind:'clear',menu:null,sections:'all'})
+  expect(r2.actions.length).toBe(6);expect(r2.reply).toMatch(/^\*Menu Giorno svuotato\*/);expect(r2.state.kind).toBe('idle')
+  const d=conv()
+  d.say('elimina il menu cena',{kind:'delete_menu',menu:{alias:'cena'}})
+  const r3=d.say('elimina',{kind:'delete_menu',menu:null})
+  expect(r3.actions).toEqual([{kind:'delete_menu',menuId:menuId(d.snap,'Menu Cena'),name:'Menu Cena',withItems:true,items:10}])
+  expect(r3.reply).toMatch(/^\*Menu Cena eliminato\*/)
+  const e=conv();e.say('elimina il menu cena',{kind:'delete_menu',menu:{alias:'cena'}})
+  const r4=e.say('no',{kind:'no'});expect(r4.actions).toEqual([]);expect(r4.state.kind).toBe('idle')})
+
+ it('piatto senza portata → «In quale sottomenu metto …?» → numero o nome',()=>{
+  const c=conv()
+  const r1=c.say('a cena inserisci tris di mare',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'',names:['tris di mare']}]})
+  expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('ask_section');expect(r1.reply).toBe('In quale sottomenu metto *Tris di mare*?\n1. Primi\n2. Secondi\n3. Contorni\n\nRispondi col numero o col nome del sottomenu.')
+  const r2=c.say('2',{kind:'number',n:2});expect(r2.reply).toContain('• Tris di mare (nuovo)');expect(vis(c.snap,'Menu Cena','Secondi')).toContain('Tris di mare')
+  const d=conv();d.say('a cena inserisci piatto dello chef',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'',names:['piatto dello chef']}]})
+  d.say('nei primi',{kind:'list',menu:null,replace:false,lists:[{section:'primi',names:[]}]});expect(vis(d.snap,'Menu Cena','Primi')).toContain('Piatto dello chef')})
+
+ it('alla carta senza prezzo → «A che prezzo metto …?» → prezzo',()=>{
+  const c=conv()
+  const r1=c.say('nei dolci della carta metti cheesecake',{kind:'list',menu:{alias:'alla carta'},replace:false,lists:[{section:'dolci',names:['cheesecake']}]})
+  expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('ask_price');expect(r1.reply).toBe('A che prezzo metto *Cheesecake* nei *Dolci*? Scrivimi per esempio «cheesecake 12».')
+  const r2=c.say('6 euro',{kind:'price',name:'',price:6,menu:null})
+  expect(r2.actions).toEqual([{kind:'create',sectionId:c.snap.sections.find(s=>s.menu==='Alla carta'&&s.name==='Dolci')!.id,name:'Cheesecake',price:6,description:null}]);expect(r2.state.kind).toBe('idle')})
+
+ it('confini indovinati: dopo l’ultimo dubbio serve ancora il «sì»; il dubbio sta al suo posto (at)',()=>{
+  const c=conv()
+  const r1=c.say('a cena contorni …',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'contorni',names:['carote','spinaci'],doubts:[{one:'patate e zucchine',parts:['patate','zucchine'],at:1}]}]})
+  expect((r1.state as any).confirm).toBe(true);expect((r1.state as any).lists[0].names).toEqual(['Carote','Patate e zucchine','Spinaci'])
+  const r2=c.say('1',{kind:'number',n:1});expect(r2.actions).toEqual([]);expect(r2.state.kind).toBe('propose');expect(r2.learnOrigin).toBe('clarify')
+  const r3=c.say('sì',{kind:'yes'});expect(r3.actions.length).toBe(3)
+  expect(vis(c.snap,'Menu Cena','Contorni').slice(3)).toEqual(['Carote','Patate e zucchine','Spinaci'])})
+
+ it('PDF di più Menu insieme, «tutti» in ask_pdf, annulla oltre 10 minuti',()=>{
+  const s=victoria(),g=menuId(s,'Menu Giorno'),ce=menuId(s,'Menu Cena')
+  const p=step({kind:'idle'},I({kind:'pdf',menu:{ids:[ce,g]}}),s);expect(p.pdf).toEqual({menuIds:[ce,g]});expect(p.reply).toMatch(/^Ecco i PDF da stampare: \*Menu Cena\* e \*Menu Giorno\*\./)
+  const a=step({kind:'idle'},I({kind:'pdf',menu:null}),s);const b=step(a.state,I({kind:'all'}),s);expect(b.pdf!.menuIds.length).toBe(4)
+  const old=step({kind:'idle'},I({kind:'undo'}),{...s,lastWriteAt:NOW-11*60_000});expect(old.undo).toBeUndefined();expect(old.reply).toBe('Non c’è niente da annullare: l’ultima modifica è di più di 10 minuti fa.')
+  const ok=step({kind:'idle'},I({kind:'undo'}),{...s,lastWriteAt:NOW-5*60_000});expect(ok.undo).toBe(true)
+  // «tutti» in ask_menu (svuota i primi di entrambi) e in ask_dish (tutti gli omonimi)
+  const q=step({kind:'idle'},I({kind:'clear',menu:null,sections:['secondi']}),s);expect(q.state.kind).toBe('ask_menu')
+  const all=step(q.state,I({kind:'all'}),s);expect(all.actions.length).toBe(7);expect(all.reply.split('Per tornare come prima').length).toBe(2)
+  const w=step({kind:'idle'},I({kind:'remove',menu:null,names:['insalata mista']}),s);const wa=step(w.state,I({kind:'all'}),s)
+  expect(wa.actions.length).toBe(2);expect(wa.reply).toContain('*Menu Giorno aggiornato*');expect(wa.reply).toContain('*Menu Cena aggiornato*')})
+})
