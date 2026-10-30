@@ -142,6 +142,15 @@ async function pdfTurn(tx:Tx,ctx:Ctx,body:string):Promise<string|null>{
  // 28/10 sera (audit: «mandami il menu» → «Quale menu?» → «cena» rispondeva «Cosa cambio?»): la risposta alla domanda del PDF (nome,
  // numero, «tutti») manda il PDF. Vale solo subito dopo quella domanda (ultimo messaggio del bot, entro 10 minuti) e per risposte brevi.
  const lastBot=[...hist].filter(h=>h.role==='bot').sort((a,b)=>b.at-a.at)[0]
+ // 30/10 sera (chat vera di Luisa 18:45–18:48: proposta del Menu Cena in attesa del dubbio, «Mandami pdf menù cena» → due volte l'elenco
+ // senza il Menu Cena, poi la proposta persa): un Menu vuoto chiesto per nome si dice; una proposta in attesa si ricorda con la sua domanda.
+ let pendNote='',pendShort=''
+ {let pc:any=null;try{pc=(await tx.execute(sql`SELECT command FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now()`))[0]?.command}catch{/* nessuna attesa */}
+  if(pc?.kind==='brain_ask'&&pc.rule?.kind==='propose'){const pm=(pub?.menus??[]).find(m=>m.id===pc.rule.menuId),q=String(pc.question??''),tail=q.includes('Un dubbio:')?q.slice(q.indexOf('Un dubbio:')):'Rispondi *sì* per scriverli, oppure *no*.'
+   if(pm){pendNote='\n\n⚠️ I piatti del *'+safe(pm.name)+'* che mi hai mandato non li ho ancora scritti: aspetto la tua risposta.\n'+tail;pendShort='\n\n⚠️ I piatti del *'+safe(pm.name)+'* che mi hai mandato non li ho ancora scritti: dopo il PDF ti richiedo cosa mi manca.'}}}
+ {const pdfish=/\b(?:pdf|stamp\w*|mand\w*|anteprim\w*)\b/.test(nb)||(short&&!!lastBot&&Date.now()-lastBot.at<=10*60*1000&&lastBot.text.includes('Quale menu ti mando in PDF?'))
+  const empty=menusIn(body,(pub?.menus??[]) as any[]).filter((m:any)=>!full.some(f=>f.id===m.id))
+  if(pdfish&&empty.length&&!alias(body).length)return 'Il *'+safe(String((empty[0] as any).name))+'* adesso è vuoto: non ha piatti da stampare.'+(pendNote||' Scrivimi i piatti, per esempio «i primi sono carbonara, lasagne».')}
  let intent:ReturnType<typeof pdfIntent>=null
  if(short&&lastBot&&Date.now()-lastBot.at<=10*60*1000&&lastBot.text.includes('Quale menu ti mando in PDF?')){
   const n=nb.match(/^(?:il |la |numero |n )?(\d)$/)?.[1]??({primo:'1',secondo:'2',terzo:'3',quarto:'4',uno:'1',due:'2',tre:'3',quattro:'4'} as Record<string,string>)[nb.replace(/^(?:il |la )/,'')]
@@ -158,11 +167,11 @@ async function pdfTurn(tx:Tx,ctx:Ctx,body:string):Promise<string|null>{
  if(intent){try{const pend=(await tx.execute(sql`SELECT command FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now()`))[0]?.command as any
   if(pend&&pend.kind==='batch'&&pend.why==='delete')await tx.execute(sql`DELETE FROM tako_whatsapp_proposals WHERE phone=${ctx.phone}`)}catch{/* nessuna attesa */}}
  if(!intent)return null
- if('ask' in intent){const list=shown.map(m=>m.name);return fill(copy.pdfWhich,{menu:list.map((n,k)=>(k+1)+'. '+safe(n)).join('\n'),esempio:safe(list[0]!)})}
+ if('ask' in intent){const list=shown.map(m=>m.name);return fill(copy.pdfWhich,{menu:list.map((n,k)=>(k+1)+'. '+safe(n)).join('\n'),esempio:safe(list[0]!)})+pendShort}
  if(!await chatPdfAvailable(ctx.tenant,tx))return copy.pdfFailed
  const chosen=intent.menuIds.map(id=>menus.find(m=>m.id===id)!).filter(Boolean),label=chosen.map(m=>m.name).join(' + ')
  let url:string;try{url=menuPdfUrl(signMenuPdfToken({tenant:ctx.tenant,menuIds:chosen.map(m=>m.id)},menuPdfSecret()),label)}catch(error){await reportFailure({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'pdf link: '+(error instanceof Error?error.message:'Error')});return copy.pdfFailed}
- return fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')})+nextMessage+withMedia('',url)}
+ return fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')})+pendNote+nextMessage+withMedia('',url)}
 // 19/10 sera: un invio fallito non ferma i messaggi successivi (il link del menu parte comunque); la password del primo messaggio
 // si segna consegnata solo se Twilio l'ha accettata, altrimenti al prossimo «dashboard» il bot la rigenera e la rimanda.
 async function sendSecrets(ctx:Ctx,out:FollowUps,afterReply:boolean){const accountSid=process.env.TWILIO_ACCOUNT_SID||'',token=process.env.TWILIO_AUTH_TOKEN||'',from=process.env.TWILIO_WHATSAPP_NUMBER||''
@@ -767,7 +776,7 @@ async function brainTurnR0(ctx:Ctx,text0:string,key:string,ai:GroqOptions,budget
    // 28/10 sera (batteria): un «grazie/ok» dopo «elimina X» non fa perdere il sottomenu svuotato (l'attesa resta, scade da sola)
    else if(ruleWait?.kind==='names'&&(ruleWait as any).ctx&&/^(?:grazie(?: mille)?|ok(?:ay)?|perfetto|va bene|bene|ottimo|top|si|sì|👍)[!. ]*$/i.test(text.trim())){/* resta in attesa */}
    // 30/10: messaggio nuovo mentre una proposta aspettava («nel menu cena i secondi sono …»): la sostituzione del giorno si legge comunque
-   else if(ruleWait?.kind==='propose'&&!rn&&(drP=dailyReplaceParse(shorthand(text),base.menus,sections,refs,lexicon))){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}
+   else if((ruleWait?.kind==='propose'||ruleWait?.kind==='names')&&!rn&&(drP=dailyReplaceParse(shorthand(text),base.menus,sections,refs,lexicon))){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null}
    else if(ruleWait){closePend=true;pend=null;answered=false;(base as any).pendingCommand=null
     // batteria v183 (GRAVE, come QA v153): «no / scusa / lascia stare» alla domanda della regola chiude SOLO la domanda; senza
     // questo il modello, senza più nulla in sospeso, annullava la modifica di prima.

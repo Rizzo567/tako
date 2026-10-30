@@ -210,6 +210,8 @@ function mentions(t:Tok[],secs:SectionRef[],skip:Set<number>):Mention[]{const ou
   const prev=W[i-1]??'',next=W[i+1]??''
   if(i===0||[',',';',':'].includes(prev)||/^(?:nei|negli|nelle|tra|fra|come|per|i|gli|le|ai|agli|alle)$/.test(prev)||next===':')out.push({i,n:1,secId:null,word:w})}
  return out}
+const SAUCE=new Set(['salsiccia','salsicce','tonno','salmone','pollo','polpo','calamari','seppie','gamberi','gamberoni','gamberetti','scampi','scamponi','astice','carne','pesce','polpette','vongole','cozze','funghi','porcini','speck','pancetta','guanciale','zucchine','melanzane','pomodoro','pomodorini','ragu','pesto','salmone'])
+const SHAPE=new Set(['strozzapreti','cavatelli','pici','tonnarelli','maltagliati','garganelli','casarecce','caserecce','farfalle','ziti','calamarata','conchiglie','gnocchetti','fregola','malloreddus','tagliolini','spaghettoni','vermicelli','sedanini','scialatielli','mezzemaniche','pasta','spaghetti','linguine','tagliatelle','pappardelle','fettuccine','penne','pennette','fusilli','rigatoni','paccheri','tortellini','tortelloni','ravioli','gnocchi','orecchiette','trofie','bucatini','tortiglioni','maccheroni','risotto','riso'])
 const isHead=(t:string[],k:number)=>HEAD.has(t[k]!)||(VEG.has(t[k]!)&&VEG_NEXT.test(t[k+1]??''))
 /** Nomi dei piatti di un pezzo di testo: virgole/a capo dividono sempre; la «e» divide secondo dish-split.ts (lessico del locale,
  * locuzioni, indizi; 23/10), e nei vocali senza virgole un nuovo piatto comincia quando compare una parola che apre un piatto
@@ -232,6 +234,9 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
    // 28/10 sera (vocale «tagliata orata al forno e salsiccia»): due piatti che stanno in piedi da soli in fila = probabile confine (proposta)
    const sa=(x:number)=>isStandaloneWord(W[x]!),PART0=/^(?:fritt\w*|arrost\w*|grigliat\w*|bollit\w*|lessat\w*|impanat\w*|ripien\w*|gratinat\w*|saltat\w*|trifolat\w*|marinat\w*|affumicat\w*|stufat\w*|brasat\w*)$/,PART={test:(w:string)=>PART0.test(w)&&!(/^(?:fritt[oa]|grigliat[ao]|stufat[oa]|arrost[oa]|bollit[oa])$/.test(w)&&/^(?:di|misto|mista|misti|solo|sola|alla|al|della|del)$/.test(W[p[j+1]!]??''))} /* 29/10 (chat vera «parmigiana di melanzane fritto di anelli»): «fritto di/misto» apre un piatto */,OR=['o','oppure','od']
    if(OR.includes(W[p[j-1]!]??'')){/* «orata o branzino»: mai un confine */}
+   // 30/10 sera (chat vera di Luisa «penne salsiccia con melanzane» → dubbio «Penne | Salsiccia con melanzane»): un formato di pasta da
+   // solo non è un piatto, quello che segue è il suo condimento
+   else if(cut.length===1&&j===1&&SHAPE.has(W[cut[0]!]!)&&SAUCE.has(W[k]!)){/* condimento della pasta */}
    else if(cut.length&&!PART.test(W[k]!)&&sa(k)&&cut.some(x=>sa(x)||hd(x))&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di'].includes(W[p[j-1]!]??'')&&!known.some(n=>norm(n)===cut.map(x=>W[x]).concat(W[k]!).join(' '))){res.push(cut);cut=[];guessed=true}
    // 29/10: «… cacio e pepe la parmigiana»: un articolo seguito da una parola che apre un piatto apre un piatto nuovo
    else if(cut.length>=2&&/^(?:la|il|lo|le|i|gli)$/.test(W[k]!)&&p[j+1]!==undefined&&hd(p[j+1]!)&&!PREP.has(W[p[j-1]!]??'')&&!['e','ed','con','di','a','in','da'].includes(W[p[j-1]!]??'')&&cut.some(x=>hd(x))){res.push(cut);cut=[];guessed=true}
@@ -508,7 +513,11 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
   // 30/10 (decisione Manuel «qualsiasi dubbio si chiede»; prima «Non ho ancora scritto niente» e il messaggio si perdeva): un messaggio per
   // un ALTRO Menu o con dei prezzi non risponde alla proposta: si legge come messaggio nuovo e il server dice quale proposta NON è scritta.
   {const said=menusIn(text0,o.menus),short=!!w.doubts?.length&&pp.split(' ').length<=6&&(pp.match(/\d+/g)??[]).length===1
-   if((said.length&&!said.some(x=>x.id===m.id))||(hasDigits(pp)&&!/^\W*\d+\W*$/.test(text)&&!short))return ruleTurn({...o,wait:null})}
+   if((said.length&&!said.some(x=>x.id===m.id))||(hasDigits(pp)&&!/^\W*\d+\W*$/.test(text)&&!short))return ruleTurn({...o,wait:null})
+   // 30/10 sera (chat vera di Luisa 18:47 «Menù cena» con la proposta del Menu Cena aperta → proposta persa, «Cosa vuoi cambiare?»): solo
+   // il nome dello stesso Menu = la proposta resta e si rimostra
+   if(said.length===1&&said[0]!.id===m.id){const tk=tokens(text0),sk=menuSpans(tk,o.menus),rest=tk.filter((x,i)=>!sk.has(i)&&!PREP.has(x.w)&&!FILL.has(x.w)&&![',',';',':','?','!'].includes(x.w)&&!/^(?:menu|il|la|del|di|ok|allora|si|e|per|quello|quella|stasera|cena|pranzo|mandami|manda|stampa|pdf|da|stampare)$/.test(x.w))
+    if(!rest.length&&!CLEAR_V.test(pp)&&!INSERT_V.test(pp))return reProposal(info,w,w.lists,'Non ho ancora scritto niente: i piatti del '+mLabel(m.name)+' aspettano la tua risposta.')}}
   // «nei secondi», «sono secondi»: la proposta va in quel sottomenu (si rimostra, niente scritto); più sottomenu detti = si rispiega
   if(one){const tk=tokens(text),sk=menuSpans(tk,o.menus),ms=mentions(tk,info.secs,sk).filter(x=>x.secId),ids=[...new Set(ms.map(x=>x.secId!))]
    const rest=tk.filter((x,i)=>!sk.has(i)&&!ms.some(m=>i>=m.i&&i<m.i+m.n)&&!PREP.has(x.w)&&!FILL.has(x.w)&&!/^(?:sono|e|in|nei|negli|nelle|mettili|mettile|spostali|vanno|va|no|non|ma|li|le|i|gli)$/.test(x.w))

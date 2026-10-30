@@ -135,3 +135,19 @@ describe('R5) «senza X» / «X no» detti con una portata: si chiede, niente sc
 describe('R6) «insieme» da solo dopo una coppia divisa da una regola imparata',()=>{
  it('riunisce quella coppia',async()=>{const r=await play(['Svuota menù pranzo','I contorni sono fagiolini e patate, piselli in umido','2','svuota i contorni del menu pranzo','I contorni sono fagiolini e patate, piselli in umido','insieme'])
   expect(r.replies[4]).not.toMatch(ASK);expect(G(r.menus[5],'Contorni')).toContain('Patate');expect([...G(last(r),'Contorni')].sort()).toEqual(['Fagiolini e patate','Piselli in umido'])})})
+describe('R7) dopo «svuota i contorni» (attesa dei piatti nuovi) la sostituzione per un altro Menu si legge',()=>{
+ it('«stasera a cena contorni piselli in umido, carote al burro» → Contorni del Menu Cena sostituiti',async()=>{const r=await play(['svuota i contorni del menu pranzo','grazie','stasera a cena contorni piselli in umido, carote al burro'])
+  expect(CENA(last(r),'Contorni')).toEqual(['Piselli in umido','Carote al burro']);expect(r.replies[2]).not.toMatch(/MODELLO/)})})
+describe('L) chat vera di Luisa 30/10 18:41–18:52',()=>{
+ it('«penne salsiccia con melanzane» fra virgole: scritto, nessun dubbio inventato',async()=>{const r=await play(['Svuota menù cena','I primi sono  penne salsiccia con melanzane, tagliatelle al tonno, gnocchi ai formaggi con rucola e zafferano'])
+  expect(r.replies[1]).not.toMatch(ASK);expect(CENA(last(r),'Primi')).toEqual(['Penne salsiccia con melanzane','Tagliatelle al tonno','Gnocchi ai formaggi con rucola e zafferano'])})
+ it('«penne pomodoro salsiccia e melanzane» resta un dubbio (1 o 3)',async()=>{const r=await play(['Svuota menù cena','I primi sono linguine al tonno, penne pomodoro salsiccia e melanzane'])
+  expect(r.replies[1]).toMatch(ASK)})
+ const T=['Svuota menù cena','I contorni sono fagiolini e patate, spinaci lessi']
+ it('PDF con la proposta in attesa: l’avviso; Menu Cena chiesto per nome → «è vuoto» + la domanda; «Menù cena» non perde la proposta; «2» scrive',async()=>{
+  const r=await play([...T,'Mandami pdf','1','Mandami pdf menù cena','Menù cena','2'])
+  expect(r.replies[2]).toMatch(/non li ho ancora scritti/);expect(r.replies[2]).not.toMatch(ASK)
+  expect(r.replies[3]).toMatch(/Ecco il PDF/);expect(r.replies[3]).toMatch(ASK)
+  expect(r.replies[4]).toMatch(/Menu Cena\* adesso è vuoto/);expect(r.replies[4]).toMatch(ASK)
+  expect(r.replies[5]).toMatch(ASK);expect(r.replies[5]).not.toMatch(LOST)
+  expect([...CENA(last(r),'Contorni')].sort()).toEqual(['Fagiolini','Patate','Spinaci lessi'])})})
