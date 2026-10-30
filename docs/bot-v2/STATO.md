@@ -11,7 +11,8 @@ Capitolato: `SPEC.md` (§1–6 disegno, §7 decisioni dell'orchestratore sui pun
 - Due revisioni indipendenti: 12 + 12 difetti (4 gravi) trovati e corretti. Dal vivo sul QA (modello vero, v212): le 81 frasi vere di Luisa
   81/81 senza errori, mattina di Luisa (r3) 11/11; trovati e corretti il rifiuto dei nomi non noti alla lista di parole («cardi e cime») e le letture
   Haiku da 12 s (ora budget 8 s, scheda corta, senza ragionamento esteso: v213).
-- Online: v218 (v2 SPENTO per tutti; il QA torna a v1 dopo ogni prova). Victoria resta su v1. Letture Haiku dal vivo 1,2–1,8 s, risposta 2–3 s, consumi registrati. Giro «alla titolare» (7 conversazioni nuove nel suo stile): 37/37 dal vivo.
+- Online: v218. **Victoria Bar su v2 dal 31/10 00:45** (`settings.botEngine='v2'`, autorizzato da Manuel); QA e altri locali su v1. Ritorno al v1:
+  `node ~/.config/tako-webapp/bot-rl-20261029/victoria-engine.mjs off` (toglie la chiave: com'era prima). Letture Haiku dal vivo 1,2–1,8 s, risposta 2–3 s, consumi registrati. Giro «alla titolare» (7 conversazioni nuove nel suo stile): 37/37 dal vivo.
 - Causa delle letture Haiku da 9–12 s trovata e corretta (v214): nell'edge il pool DB ha UNA connessione; il turno v2 gira nella transazione del
   webhook e aspettava la scrittura del contatore dei consumi (`recordUsage`, connessione globale) → blocco fino al budget → «Non ho capito».
   Ora consumi ed errori si scrivono in background dopo il commit (`waitUntil`), mai attesi nel turno; saluti/«Tutti»/«Me»/«in che senso» li
@@ -21,8 +22,7 @@ Capitolato: `SPEC.md` (§1–6 disegno, §7 decisioni dell'orchestratore sui pun
   r9/r10/r11 hanno attese col lessico v1 e regole già imparate sul QA: i «✗» vanno letti, non contati.
 
 ## Prossimi passi (in ordine)
-1. OK di Manuel → Victoria su v2: `settings.botEngine='v2'` sul suo locale (SQL guidato come `bot-engine.sql` [4], con RAISE se tocca altri locali),
-   v1 pronto (`v2-off` equivalente). Prima: avvisare che le proposte ora restano in attesa e si confermano con «sì».
+1. Mattina del 31/10: leggere la chat vera di Luisa (`tw-read.mjs 2026-10-31`), confrontare con il corpus, aggiungere i casi; al primo errore grave → `victoria-engine.mjs off`.
 2. Ogni sera: aggiungere le chat vere del giorno al corpus (`replay-real` → casi) e rigiocarle prima di ogni rilascio.
 3. Pulire il lessico del QA dalle coppie imparate durante i banchi (cardi e cime, cicoria e broccoletti, verza e cavolo nero = separati; rape e cavoli = 1).
 
