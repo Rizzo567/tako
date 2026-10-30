@@ -21,7 +21,7 @@ npx vitest run tests/bot-v2/corpus.test.ts                    # tutte le convers
 | `corpus/sessione-stasera.json` | 40 | «stasera a cena contorni …», sostituzione del giorno, sessione «cambiamo il menu cena» |
 | `corpus/chat-vere.json` | 28 | le 28 sessioni vere (164 messaggi, `replay-real-1030.json`), una sessione = un caso |
 | `corpus/altro.json` | 115 | disponibilità, prezzi, annulla a più passi, togli/rimetti, eliminare un Menu, carta con articoli, casi «revisione 30/10» e «revisione2 31/10» (SPEC §7.18–28) |
-| `corpus/titolare-1031.json` | 7 | le 7 conversazioni «alla Luisa» del 31/10 (scenari-luisa-1031.mjs), attesi senza lessico imparato |
+| `corpus/titolare-1031.json` | 7 | le 7 conversazioni «alla titolare» del 31/10 (scenari-luisa-1031.mjs), attesi senza lessico imparato |
 | `corpus/_fixtures.json` | — | menu di partenza diversi da Victoria (non è un gruppo) |
 
 Totale 654 casi. Gli attesi seguono anche SPEC §7 (decisioni del 30/10 notte): ogni incertezza decisa è diventata una nota «Deciso in SPEC §7.x»; dove §7 cambia l'atteso v1 il caso ha `changedFromV1` che comincia con «§7.x».
@@ -47,7 +47,7 @@ che nella chat vera manca), `wait` (minuti di silenzio PRIMA del messaggio), `vo
 
 ### `start`
 - `"victoria"` = `tests/fixtures/victoria-struttura-1029.json` (Menu Giorno e Menu Cena a prezzo fisso con Primi/Secondi/Contorni, Drinks, Alla carta).
-- un nome di `corpus/_fixtures.json`: `victoria-1023` (struttura del 23/10, quella dei test di Luisa 28/10), `sost-now`/`sost-base`
+- un nome di `corpus/_fixtures.json`: `victoria-1023` (struttura del 23/10, quella dei test di titolare 28/10), `sost-now`/`sost-base`
   (documenti di `docs/webapp/bot-sostituzioni-2026-10-24/`), `vicx` (svuota 22/10, con piatti nascosti), `vicd*` (divisione 23/10),
   `split`/`split-vic` (un solo Menu con 5 sottomenu vuoti; `-vic` ha i nomi «già in carta» in un Menu alla carta), `pizzeria`, `street`,
   `pdf-a`/`pdf-b`/`pdf-one`/`pdf-natale`/`pdf-giorno-vini` (Menu dei test PDF). Formato «struct» come le fixture di Victoria; id deterministici.

@@ -179,10 +179,11 @@
      "m": "Mandami pdf",
      "expect": {
       "noModel": true,
-      "pdf": true,
+      "pdf": false,
       "same": true,
       "reply": [
-       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*",
+       "\\*Menu Giorno\\*",
+       "(?i)è vuoto",
        "piatto solo o sono (?:due|\\d) piatti separati"
       ]
      }
