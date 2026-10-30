@@ -130,3 +130,7 @@ describe('R2) seconda revisione 30/10',()=>{
   it('risposta «'+t+'» → '+want.join(' + '),async()=>{const r=await play([...PC,t]);const c=G(last(r),'Contorni');for(const x of want)expect(c).toContain(x);expect(c).toContain('Piselli in umido');expect(c).toContain('Melanzane fritte con aglio')})
  it('«piselli in umido» da solo col dubbio aperto → si richiede, niente perso',async()=>{const r=await play([...PC,'piselli in umido']);expect(r.replies[2]).toMatch(ASK);expect(G(r.menus[3],'Contorni')).toEqual([])})
  it('dopo una correzione i nomi hanno la maiuscola',async()=>{const r=await play(['Svuota menù pranzo','I contorni sono fagiolini e patate, piselli in umido e carote, melanzane fritte con aglio','piselli in umido e carote sono due piatti']);expect(r.replies[2]).toMatch(/• Piselli in umido\n• Carote/)})})
+import {andVerdicts as AV0} from '../apps/server/src/lib/dish-split.js'
+describe('L) banco dal vivo 30/10',()=>{
+ it('«Zucchine» nel lessico non divide «tagliolini panna spek e zucchine» nei Primi',()=>{const W='tagliolini panna spek e zucchine'.split(' ');expect([...AV0(W,{section:'Primi',lexicon:{names:['Zucchine'],rules:[]}}).values()]).not.toContain('split')})
+ it('nei Contorni «Zucchine» conosciuta divide ancora',()=>{const W='spinaci saltati e zucchine'.split(' ');expect([...AV0(W,{section:'Contorni',lexicon:{names:['Zucchine'],rules:[]}}).values()]).toContain('split')})})

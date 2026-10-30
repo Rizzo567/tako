@@ -112,7 +112,10 @@ export function andVerdicts(W:string[],ctx:SplitCtx={}):Map<number,AndVerdict>{
    const locClosed=(locByEnd.get(j)??-1)>=start
    const conAt=W.slice(lFrom,e).lastIndexOf('con'),conFree=conAt>=0&&!W.slice(lFrom+conAt+1,e).some(isE)
    const acrossKnown=inKnownE.has(e)
-   if(!acrossKnown&&(isKnown(start,e-1)||isKnown(e+1,nextE-1)))v='split'
+   // 30/10 (banco dal vivo: «Zucchine» in carta come contorno divideva «tagliolini panna spek e zucchine» nei Primi): fuori dai Contorni
+   // un ortaggio/ingrediente da solo dopo la «e» non è un piatto conosciuto che divide (resta il resto delle regole: tenere o chiedere)
+   const bareR=!contorni&&R.length===1&&(CONTORNO.has(r0)||INGREDIENT.has(r0))&&!CONTORNO.has(l0)&&!INGREDIENT.has(l0)&&(STANDALONE.has(l0)||!HEADW.has(l0))
+   if(!acrossKnown&&(isKnown(start,e-1)||(!bareR&&isKnown(e+1,nextE-1))))v='split'
    else if(locClosed)v='split'
    // 30/10 (chat vera di Luisa «i contorni sono fagiolini e patate, …», decisione Manuel «nel dubbio chiede»): nei Contorni due ortaggi
    // con la «e» possono essere un piatto solo («Fagiolini e patate») o due: senza lessico del locale si chiede, mai si indovina.
