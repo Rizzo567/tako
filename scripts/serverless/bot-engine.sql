@@ -52,8 +52,9 @@ BEGIN
    WHERE id = '26050ecd-2e55-4057-a4c5-bff2b449cd47' AND settings->>'botEngine' IN ('haiku','v2');
   GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'bot-engine v2: attesa 1 riga (QA), aggiornate %', n; END IF;
-  IF (SELECT count(*) FROM restaurants WHERE settings->>'botEngine' = 'v2') <> 1 THEN
-    RAISE EXCEPTION 'bot-engine v2: v2 presente su locali diversi dal QA, stop';
+  -- 31/10: anche Victoria Bar (528e263c…) è su v2 per decisione di Manuel; nessun altro locale
+  IF (SELECT count(*) FROM restaurants WHERE settings->>'botEngine' = 'v2' AND id NOT IN ('26050ecd-2e55-4057-a4c5-bff2b449cd47','528e263c-634e-4695-9632-6c5cc6a3302f')) <> 0 THEN
+    RAISE EXCEPTION 'bot-engine v2: v2 presente su locali diversi da QA/Victoria, stop';
   END IF;
 END $$;
 COMMIT;
