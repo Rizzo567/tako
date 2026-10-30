@@ -180,8 +180,10 @@ describe('7) casi trovati dalla batteria',()=>{
   const r=await play(['Elimina primi menù sera','inserisci pasta al pesto rigatoni al sugo','Elimina secondi menù sera','inserisci tagliata, orata'])
   expect(CENA(last(r),'Primi')).toEqual([]);expect(CENA(last(r),'Secondi')).toEqual(['Tagliata','Orata'])})
  it('vocale senza virgole con piatti «da soli»: proposta divisa bene, nessuna scrittura',async()=>{
-  const r=await play(['Elimina secondi menù sera',{voice:'allora nei secondi stasera mettiamo tagliata orata al forno e salsiccia'} as any])
-  expect(r.replies[1]).toMatch(/• Tagliata\n• Orata al forno\n• Salsiccia/);expect(CENA(r.menus[2],'Secondi')).toEqual([])})
+  // 30/10 (decisione «nel dubbio chiede»): «orata al forno e salsiccia» si chiede, «2» divide
+  const r=await play(['Elimina secondi menù sera',{voice:'allora nei secondi stasera mettiamo tagliata orata al forno e salsiccia'} as any,'2'])
+  expect(r.replies[1]).toMatch(/• Tagliata\n• Orata al forno e salsiccia/);expect(r.replies[1]).toMatch(/Un dubbio: \*Orata al forno e salsiccia\*/);expect(CENA(r.menus[2],'Secondi')).toEqual([])
+  expect(CENA(r.menus[3],'Secondi')).toEqual(['Tagliata','Orata al forno','Salsiccia'])})
  it('PDF di due Menu in un messaggio',async()=>{
   const r=await play(['mandami menù cena e menù pranzo']);expect(r.replies[0]).toMatch(/\*Menu Cena\* e \*Menu Giorno\*/)})
  it('Menu Giorno «alla Luisa»: «Nel menù pranzo da 12 elimina i primi» + «Inserisci lasagna, pasta al forno»',async()=>{

@@ -55,7 +55,8 @@ function sp(text:string,lex:Lexicon=NOLEX){const t=parseInsert(text,SECS,[{name:
 describe('divisione con la «e» — funzioni pure',()=>{
  it('i due casi di Victoria (senza lessico)',()=>{
   expect(sp('nei secondi metti coscia di pollo, nodino con burro e salvia e coppa')).toMatchObject({names:['coscia di pollo','nodino con burro e salvia','coppa'],doubts:[]})
-  expect(sp('mentre nei contorni metti insalata, funghi misti e peperoni')).toMatchObject({names:['insalata','funghi misti','peperoni'],doubts:[]})})
+  // 30/10 (decisione «nel dubbio chiede»): nei Contorni due ortaggi con la «e» si chiedono
+  expect(sp('mentre nei contorni metti insalata, funghi misti e peperoni')).toMatchObject({names:['insalata'],doubts:['funghi misti e peperoni']})})
  it('fuori dai Contorni «funghi misti e peperoni» è un dubbio (si chiede); col lessico o con la regola imparata no',()=>{
   expect(sp('nei secondi metti salsiccia alla griglia, funghi misti e peperoni')).toMatchObject({names:['salsiccia alla griglia'],doubts:['funghi misti e peperoni']})
   expect(sp('nei secondi metti funghi misti e peperoni',VIC)).toMatchObject({names:['funghi misti','peperoni'],doubts:[]})
@@ -68,7 +69,8 @@ describe('divisione con la «e» — funzioni pure',()=>{
   expect(v('spaghetti aglio olio e peperoncino','Primi')).toEqual(['olio|keep'])
   expect(v('fusilli cavolfiore acciughe e pomodorini','Primi')).toEqual(['acciughe|keep'])
   expect(v('arrosto di vitello e patate')).toEqual(['vitello|doubt'])
-  expect(v('arrosto di vitello e patate','Contorni')).toEqual(['vitello|split'])})
+  expect(v('arrosto di vitello e patate','Contorni')).toEqual(['vitello|doubt']) // 30/10: «patate» da sole = dubbio
+  expect(v('patate al forno e insalata mista','Contorni')).toEqual(['forno|split'])})
  it('risposta alla domanda «1 piatto o 2?»',()=>{
   for(const t of ['1','uno','un piatto','un piatto solo','insieme','è un piatto solo','uno solo'])expect(doubtAnswer(t),t).toBe('one')
   for(const t of ['2','due','separati','sono due','due piatti','a parte','divisi'])expect(doubtAnswer(t),t).toBe('split')
@@ -111,7 +113,7 @@ describe('divisione con la «e» — funzioni pure',()=>{
   expect(OWNER_PHONES_MAX).toBe(4);expect(copy.pairLimit).toContain('quattro numeri')})})
 
 // ---------------- BATTERIA «e ambigue» ----------------
-// [frase, attesi (nomi, oppure {doubt}), lessico]. Scritte e trascrizioni di vocali (senza virgole, con riempitivi).
+// [frase, attesi (nomi, oppure {doubt}), lessico]. 30/10 (decisione «nel dubbio chiede»): nei Contorni due ortaggi con la «e» senza preparazione su entrambi i lati sono un dubbio. Scritte e trascrizioni di vocali (senza virgole, con riempitivi).
 type BCase=[string,string[]|{doubt:string,names?:string[]},keyof typeof LEX?]
 const BATTERIA:BCase[]=[
  ['nei secondi metti nodino con burro e salvia e coppa',['nodino con burro e salvia','coppa']],
@@ -155,19 +157,19 @@ const BATTERIA:BCase[]=[
  ['nei primi ravioli burro e salvia e tagliatelle al ragù',['ravioli burro e salvia','tagliatelle al ragù']],
  ['nei primi minestrone e pasta e fagioli',['minestrone','pasta e fagioli']],
  ['nei primi lasagne e tiramisù',['lasagne','tiramisù']],
- ['nei contorni insalata, funghi misti e peperoni',['insalata','funghi misti','peperoni']],
+ ['nei contorni insalata, funghi misti e peperoni',{doubt:'funghi misti e peperoni',names:['insalata']}],
  ['nei contorni patate al forno e insalata mista',['patate al forno','insalata mista']],
  ['nei contorni zucchine fritte e melanzane al sugo',['zucchine fritte','melanzane al sugo']],
  ['nei contorni spinaci al burro e patate fritte',['spinaci al burro','patate fritte']],
- ['nei contorni funghi trifolati e peperoni',['funghi trifolati','peperoni']],
- ['nei contorni patate e cipolle',['patate','cipolle']],
- ['nei contorni insalata mista e pomodori',['insalata mista','pomodori']],
+ ['nei contorni funghi trifolati e peperoni',{doubt:'funghi trifolati e peperoni'}],
+ ['nei contorni patate e cipolle',{doubt:'patate e cipolle'}],
+ ['nei contorni insalata mista e pomodori',{doubt:'insalata mista e pomodori'}],
  ['nei contorni verdure grigliate e patate al forno',['verdure grigliate','patate al forno']],
- ['nei contorni fagiolini e carote',['fagiolini','carote']],
+ ['nei contorni fagiolini e carote',{doubt:'fagiolini e carote'}],
  ['nei contorni patate al forno e rosmarino',['patate al forno e rosmarino']],
  ['nei contorni insalata pomodoro e mozzarella',['insalata pomodoro e mozzarella']],
  ['nei contorni cicoria ripassata e peperonata',['cicoria ripassata','peperonata']],
- ['nei contorni caponata e friarielli',['caponata','friarielli']],
+ ['nei contorni caponata e friarielli',{doubt:'caponata e friarielli'}],
  ['nei contorni piselli e prosciutto',['piselli e prosciutto']],
  ['nei dolci tiramisù e panna cotta',['tiramisù','panna cotta']],
  ['nei dolci crostata e cannoli',['crostata','cannoli']],
@@ -196,7 +198,7 @@ const BATTERIA:BCase[]=[
  ['nei primi pasta e lenticchie',['pasta e lenticchie'],'learned'],
  // vocali (senza virgole, riempitivi)
  ['allora nei secondi mettiamo coscia di pollo nodino con burro e salvia e coppa',['coscia di pollo','nodino con burro e salvia','coppa']],
- ['ehm nei contorni insalata funghi misti e peperoni',['insalata','funghi misti','peperoni']],
+ ['ehm nei contorni insalata funghi misti e peperoni',{doubt:'funghi misti e peperoni',names:['insalata']}],
  ['nei primi mettiamo pasta al pesto linguine allo scoglio e rigatoni al sugo',['pasta al pesto','linguine allo scoglio','rigatoni al sugo']],
  ['poi nei secondi tagliata e coppa',['tagliata','coppa']],
  ['nei contorni patate al forno e poi insalata',['patate al forno','insalata']],
@@ -205,7 +207,7 @@ const BATTERIA:BCase[]=[
  ['nei dolci tiramisù e anche panna cotta',['tiramisù','panna cotta']],
  ['nei secondi ehm funghi misti e peperoni',{doubt:'funghi misti e peperoni'}],
  ['nei secondi metti salsiccia e patate',{doubt:'salsiccia e patate'}],
- ['nei contorni metti salsiccia e patate',['salsiccia','patate']],
+ ['nei contorni metti salsiccia e patate',{doubt:'salsiccia e patate'}],
  ['nei primi metti zuppa di ceci e minestrone',['zuppa di ceci','minestrone']],
  ['nei secondi metti tagliata con rucola e grana e coppa e polpette',['tagliata con rucola e grana','coppa','polpette']],
  ['nei primi inserisci gnocchi al ragù e pasta e fagioli e carbonara',['gnocchi al ragù','pasta e fagioli','carbonara']],
@@ -242,18 +244,18 @@ const vis=(w:any,menu:string,sec:string)=>M(w,menu).sections.find((s:any)=>s.nam
 const habits=()=>[...brainTables.memory.values()].filter(m=>m.kind==='habit').map(m=>m.meaning)
 
 describe('route vero — divisione, domanda, correzione, memoria',()=>{
- it('Victoria 23/10: svuota → primi e secondi (nodino… e coppa) → contorni (funghi misti e peperoni): divisi, niente domande',async()=>{
-  const r=await play(['togli tutti i piatti dal menu pranzo','ok adesso nei primi metti pasta al pesto, linguine allo scoglio, rigatoni al sugo mentre nei secondi metti coscia di pollo, nodino con burro e salvia e coppa','mentre nei contorni metti insalata, funghi misti e peperoni'])
-  const w=r.menus[3]
+ it('Victoria 23/10: svuota → primi e secondi (nodino… e coppa) → contorni (funghi misti e peperoni): 30/10 si chiede, «2» divide',async()=>{
+  const r=await play(['togli tutti i piatti dal menu pranzo','ok adesso nei primi metti pasta al pesto, linguine allo scoglio, rigatoni al sugo mentre nei secondi metti coscia di pollo, nodino con burro e salvia e coppa','mentre nei contorni metti insalata, funghi misti e peperoni','2'])
+  expect(r.replies[2]).toMatch(/Un dubbio: \*Funghi misti e peperoni\* è un piatto solo/);expect(vis(r.menus[3],'Menu Giorno','Contorni')).toEqual([])
+  const w=r.menus[4]
   expect(vis(w,'Menu Giorno','Primi')).toEqual(['Pasta al pesto','Linguine allo scoglio','Rigatoni al sugo'])
   expect(vis(w,'Menu Giorno','Secondi')).toEqual(['Coscia di pollo','Nodino con burro e salvia','Coppa'])
   expect(vis(w,'Menu Giorno','Contorni')).toEqual(['Insalata','Funghi misti','Peperoni'])
-  for(const x of r.replies)expect(x).not.toMatch(/1 piatto o/)
-  expect(r.replies[1]).toMatch(/• Coppa \(nuovo\)/);expect(r.replies[2]).toMatch(/• Peperoni \(nuovo\)/)})
+  expect(r.replies[1]).toMatch(/• Coppa \(nuovo\)/);expect(r.replies[3]).toMatch(/• Peperoni \(nuovo\)/)})
  // 23/10 sera (Manuel): un pezzo dubbio non fa più «1 piatto o 2?»: UNA domanda che mostra la proposta intera; «sì» o una correzione la applicano.
  it('pezzo dubbio: UNA domanda con la proposta intera, niente scritto; la correzione «… sono due piatti» la applica e si ricorda',async()=>{
   const r=await play(['nel menu giorno nei secondi metti salsiccia alla griglia, funghi misti e peperoni','funghi misti e peperoni sono due piatti','nel menu cena nei secondi metti funghi misti e peperoni'])
-  expect(r.replies[0]).toMatch(/Ho capito così, nei \*Secondi\* del \*Menu Giorno\*/);expect(r.replies[0]).toMatch(/• Salsiccia alla griglia/);expect(r.replies[0]).toMatch(/Va bene\? Rispondi \*sì\*/);expect(r.replies[0]).not.toMatch(/1 piatto o/)
+  expect(r.replies[0]).toMatch(/Ho capito così, nei \*Secondi\* del \*Menu Giorno\*/);expect(r.replies[0]).toMatch(/• Salsiccia alla griglia/);expect(r.replies[0]).toMatch(/Un dubbio: \*Funghi misti e peperoni\* è un piatto solo o sono due piatti separati/) // 30/10: domanda esplicita
   expect(vis(r.menus[1],'Menu Giorno','Secondi')).toEqual(vis(r.menus[0],'Menu Giorno','Secondi'))
   expect(vis(r.menus[2],'Menu Giorno','Secondi')).toEqual(['Cotoletta alla milanese','Polpette al sugo','Salsiccia alla griglia','Funghi misti','Peperoni'])
   expect(habits().some(h=>/Divisione dei piatti: «funghi misti e peperoni»/.test(h))).toBe(true)
@@ -264,7 +266,8 @@ describe('route vero — divisione, domanda, correzione, memoria',()=>{
   expect(vis(r.menus[1],'Menu Giorno','Secondi')).toEqual(['Cotoletta alla milanese','Polpette al sugo'])
   expect(vis(r.menus[2],'Menu Giorno','Secondi')).toContain('Arrosto di vitello e patate')
   expect(r.replies[2]).not.toMatch(/Ho capito così|1 piatto o/);expect(vis(r.menus[3],'Menu Cena','Secondi')).toContain('Arrosto di vitello e patate')
-  const r2=await play(['nel menu giorno nei secondi metti salsiccia alla griglia, funghi misti e peperoni','Si']);expect(vis(r2.menus[2],'Menu Giorno','Secondi')).toContain('Salsiccia alla griglia');expect(r2.replies[1]).toMatch(/annulla/)})
+  // 30/10: col dubbio aperto «sì» da solo non basta (si richiede); «2» applica
+  const r2=await play(['nel menu giorno nei secondi metti salsiccia alla griglia, funghi misti e peperoni','Si','2']);expect(r2.replies[1]).toMatch(/Un dubbio/);expect(vis(r2.menus[2],'Menu Giorno','Secondi')).not.toContain('Salsiccia alla griglia');expect(vis(r2.menus[3],'Menu Giorno','Secondi')).toContain('Salsiccia alla griglia');expect(r2.replies[2]).toMatch(/annulla/)})
  it('correzione «coppa è un piatto a parte»: diviso nella stessa sezione subito dopo, «annulla» torna com’era, regola salvata',async()=>{
   const menu=vicd({giornoSecondi:[['Coscia di pollo',0],['Nodino con burro e salvia e coppa',0],['Polpette al sugo',0]]})
   const r=await play(['coppa è un piatto a parte','annulla'],menu)

@@ -23,7 +23,10 @@ export type Doubt={text:string,one:string,parts:string[],/** 29/10: posizione ne
 /** 23/10: `split` = domanda «"X e Y": 1 piatto o 2?» su un pezzo dubbio (gli altri piatti del messaggio sono già scritti). */
 /** `names.ctx` (28/10 sera, chat di Luisa): sottomenu appena svuotato («elimina secondi menù sera» → «Ora scrivimi i piatti nuovi»), il
  * prossimo «inserisci …» senza sottomenu va lì; non è una domanda (`RuleAsk.silent`). */
-export type RuleWait={kind:'menu',text:string,options:string[],del?:boolean}|{kind:'names',menuId:string,secId:string,ctx?:boolean}|{kind:'propose',menuId:string,clearIds:string[],lists:{secId:string,names:string[]}[]}|{kind:'split',menuId:string,items:(Doubt&{secId:string})[]}|{kind:'swap',text:string,word:string,options:string[]}
+export type RuleWait={kind:'menu',text:string,options:string[],del?:boolean}|{kind:'names',menuId:string,secId:string,ctx?:boolean}|{kind:'propose',menuId:string,clearIds:string[],lists:{secId:string,names:string[]}[],doubts?:PropDoubt[]}|{kind:'split',menuId:string,items:(Doubt&{secId:string})[]}|{kind:'swap',text:string,word:string,options:string[]}
+/** 30/10 (decisione Manuel «nel dubbio chiede»): pezzo dubbio dentro una proposta. Nella lista c'è `one` (intero); la risposta
+ * «1/insieme» lo tiene, «2/separati» lo sostituisce con `parts`. Si chiede un dubbio alla volta, poi si scrive. */
+export type PropDoubt={secId:string,one:string,parts:string[]}
 export type RuleSection={secId:string,name:string,created:string[],shown:string[],already:string[]}
 export type RuleReport={menu:string,fixed:boolean,cleared:string[],deleteWord:boolean,sections:RuleSection[],unknownSecs:{word:string,names:string[]}[],notPlaced:string[],notFound?:string[],kept?:string[],
  /** 23/10 (chat Luisa): sottomenu svuotati («elimina i primi»), non il Menu intero */
@@ -170,8 +173,8 @@ export function deleteMenuQuestion(r:{menu:RuleMenu,items:number,sections:string
 type Tok={w:string,raw:string}
 // 23/10 (chat Luisa): il doppio spazio fra due parole è un separatore tra piatti (come la virgola).
 // 29/10 (chat vera di Luisa «impepata di   cozze»): lo spazio doppio divide i piatti, ma mai subito dopo una preposizione o un articolo
-const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S+)[ \t\u00a0]{2,}(?=\S)/g,(m0,w)=>/^(?:di|del|della|dello|dei|degli|delle|al|alla|allo|ai|agli|alle|con|e|ed|in|a|da|su|o|la|il|lo|le|i|gli|l')$/i.test(w)?w+' ':w+' ¦ ').replace(/[’`]/g,"'").replace(/\n+/g,' ; ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
- return s.split(' ').filter(Boolean).flatMap(raw=>{if(raw==='¦')return[{w:',',raw}];if(/^[,;:.!?]$/.test(raw))return[{w:raw===':'?':':raw==='.'||raw==='!'||raw==='?'?';':raw,raw}];const parts=raw.split("'");return parts.map((x,i)=>({w:/^pur[eè]$/i.test(x)&&/è/i.test(x)?'puree':plain(x),raw:i<parts.length-1?x+"'":x})).filter(t=>t.w)})} // 28/10 sera: «purè» non è «pure»
+const tokens=(text:string):Tok[]=>{const s=text.replace(/[🎤*_~`"“”«»]/gu,' ').replace(/(\S+)[ \t\u00a0]{2,}(?=\S)/g,(m0,w)=>/^(?:di|del|della|dello|dei|degli|delle|al|alla|allo|ai|agli|alle|con|e|ed|in|a|da|su|o|la|il|lo|le|i|gli|l')$/i.test(w)?w+' ':w+' ¦ ').replace(/[’`]/g,"'").replace(/\n+/g,' ⏎ ').replace(/([,;:.!?])/g,' $1 ').replace(/\s+/g,' ').trim()
+ return s.split(' ').filter(Boolean).flatMap(raw=>{if(raw==='¦')return[{w:',',raw}];if(raw==='⏎')return[{w:';',raw}];if(/^[,;:.!?]$/.test(raw))return[{w:raw===':'?':':raw==='.'||raw==='!'||raw==='?'?';':raw,raw}];const parts=raw.split("'");return parts.map((x,i)=>({w:/^pur[eè]$/i.test(x)&&/è/i.test(x)?'puree':plain(x),raw:i<parts.length-1?x+"'":x})).filter(t=>t.w)})} // 28/10 sera: «purè» non è «pure»
 /** Posizioni del testo che nominano un Menu («nel menu cena», «a pranzo», «per stasera»): non sono nomi di piatti. */
 function menuSpans(t:Tok[],menus:{name:string}[]):Set<number>{const out=new Set<number>(),W=t.map(x=>x.w)
  const mark=(i:number,n:number)=>{let s=i;while(s>0&&PREP.has(W[s-1]!))s--;if(s>0&&W[s-1]==='menu')s--;while(s>0&&PREP.has(W[s-1]!))s--;for(let k=s;k<i+n;k++)out.add(k)}
@@ -236,12 +239,25 @@ export function splitNamesX(seg:Tok[],known:string[],o:SplitOpts={}):{names:stri
   if(cut.length)res.push(cut);return res}
  // 29/10 (QA dal vivo «Merluzzo in umido Cotoletta di nodino lonza alla griglia con rucola e pomodori» → UN piatto): i confini indovinati
  // (maiuscola a metà, parola che apre un piatto) vengono PRIMA della «e» dubbia, che altrimenti teneva fermo tutto il pezzo.
- const flushPart=(ix:number[])=>{if(!ix.length)return;const rs=cuts(ix);if(rs.length>1){for(const r of rs)flushOne(r);return};flushOne(ix)}
- const flushOne=(ix:number[])=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
-  for(const pc of splitPieces(Wp,{lexicon:lex,section:o.section??null},!!o.ask)){const abs=pc.ix.map(j=>ix[j]!)
+ // 30/10 (chat vera di Luisa «I primi sono linguine al tonno, …, penne pomodoro salsiccia e melanzane» → proposta «Penne pomodoro»,
+ // «Salsiccia», «Melanzane»): chi scrive le virgole le usa per dividere i piatti. Il pezzo fra due virgole resta UN piatto: i confini
+ // indovinati non valgono. Se il pezzo sembra contenere più piatti, nel dubbio si chiede («1 piatto o 3?»), mai si indovina.
+ const typedSep=seg.some(x=>x.raw===','||x.raw===';') // solo virgole/punto e virgola scritti: l'a capo no
+ const flushPart=(ix:number[])=>{if(!ix.length)return
+  if(typedSep){const g0=guessed,rs0=cuts(ix);guessed=g0
+   // fra due virgole scritte un confine vale solo se il pezzo dopo comincia con un piatto «da solo» o con una maiuscola a metà
+   const rs:number[][]=[];for(const r of rs0){const k=r[0]!,prev=rs.length?rs[rs.length-1]![rs[rs.length-1]!.length-1]!:-1;const strong=isStandaloneWord(W[k]!)||(prev>=0&&/^\p{Lu}\p{Ll}/u.test(R[k]??'')&&/^\p{Ll}/u.test(R[prev]??''));if(rs.length&&!strong)rs[rs.length-1]!.push(...r);else rs.push([...r])}
+   if(rs.length>1){const one=clean(txt(ix)),parts=rs.flatMap(r=>{const Wr=r.map(k=>W[k]!);return splitPieces(Wr,{lexicon:lex,section:o.section??null},false).map(pc=>clean(txt(pc.ix.map(j=>r[j]!))))}).filter(Boolean)
+    if(o.ask&&one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:out.length});return}
+    if(one)out.push(one);return}
+   flushOne(ix,true);return}
+  const rs=cuts(ix);if(rs.length>1){for(const r of rs)flushOne(r);return};flushOne(ix)}
+ const ctxS=()=>({lexicon:lex,section:o.section??null,commas:typedSep})
+ const flushOne=(ix:number[],noCut=false)=>{if(!ix.length)return;const Wp=ix.map(k=>W[k]!)
+  for(const pc of splitPieces(Wp,ctxS(),!!o.ask)){const abs=pc.ix.map(j=>ix[j]!)
    if(pc.doubt&&o.ask){const rd=doubtReadings(Wp,pc),one=clean(txt(rd.one.map(j=>ix[j]!))),parts=rd.parts.map(x=>clean(txt(x.map(j=>ix[j]!)))).filter(Boolean)
     if(one&&parts.length>1&&!SKIP.has(plain(one))){doubts.push({text:one,one,parts,at:out.length});continue}}
-   headCut(abs)}}
+   if(noCut)out.push(txt(abs));else headCut(abs)}}
  let cur:number[]=[]
  for(let k=0;k<W.length;k++){if(W[k]===','||W[k]===';'||W[k]===':'){flushPart(cur);cur=[];continue}cur.push(k)}
  flushPart(cur)
@@ -416,6 +432,15 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
  if(o.wait?.kind==='propose'){const w=o.wait,m=o.menus.find(x=>x.id===w.menuId);if(!m)return null
   const info=infoOf(m,o.sections,o.refs),pp=plain(text),one=w.lists.length===1?info.secs.find(x=>x.id===w.lists[0]!.secId):undefined
   const namesOf=(t:string,sec:SectionRef)=>{const toks=tokens(t),sk=menuSpans(toks,o.menus);return splitNamesX(toks.filter((x,i)=>!sk.has(i)),vocab,{lexicon:o.lexicon,section:sec.name,ask:false})}
+  // 0) 30/10: dubbio aperto («Un dubbio: Fagiolini e patate è un piatto solo o sono due?»): «1/insieme» o «2/separati» lo risolve; finiti i
+  // dubbi si scrive (la risposta vale come conferma dell'elenco mostrato). Si impara la risposta. «sì» da solo non basta: si richiede.
+  if(w.doubts?.length&&/^(?:sono\s+)?(\d|due|tre|quattro)(?:\s+piatti)?$/.test(pp)){const n=({due:2,tre:3,quattro:4} as Record<string,number>)[pp.replace(/^sono\s+|\s+piatti$/g,'')]??Number(pp.replace(/\D/g,''));if(n!==1&&n!==w.doubts[0]!.parts.length)return reProposal(info,w,w.lists,'Non ho ancora scritto niente.')}
+  if(w.doubts?.length){const d=w.doubts[0]!,ans=doubtAnswer(text)??(/^(?:separat\w*|divis\w*|sono separati|sono due piatti|due piatti diversi)$/.test(pp)?'split':/^(?:insieme|e un piatto solo|un piatto|piatto solo|uno)$/.test(pp)?'one':null)
+   if(ans){const lists=resolveDoubt(w.lists,d,ans),rest=w.doubts.slice(1),learn=[ruleFromAnswer(d.one,d.parts,ans)]
+    if(rest.length)return{...reProposal(info,{...w,doubts:rest},lists,'Ok.'),learn} as RuleResult
+    const r=applyProposal(info,w,lists,vocab);return{...r,learn} as RuleResult}
+   const yes0=isAffirmative(text)||/^(?:s[iì]+|ok|okay|va bene|esatto|giusto|perfetto|certo|confermo)$/.test(pp)
+   if(yes0)return reProposal(info,w,w.lists,'Non ho ancora scritto niente: prima dimmi questo.')}
   // 1) correzione della divisione («X e Y sono due piatti», «… è un piatto solo»), anche dopo un «no»
   const corr=parseCorrection(text)
   if(corr){const ph=plain(corr.phrase);let hit=false
@@ -443,6 +468,17 @@ export function ruleTurn(o:RuleInput):RuleResult|null{
   if(one&&INSERT_V.test(pp)&&!CLEAR_V.test(pp)){const said=menusIn(text0,o.menus),toks=tokens(text),ms=mentions(toks,info.secs,menuSpans(toks,o.menus))
    if((!said.length||said.some(x=>x.id===m.id))&&!ms.some(x=>x.secId!==one.id)){const r=namesOf(text,one);if(r.names.length&&!r.names.some(n=>NOT_DISH.test(plain(n)))){const names=[...w.lists[0]!.names];for(const n of r.names.map(x=>newName(x,vocab)))if(!names.some(y=>plain(y)===plain(n)))names.push(n)
      return reProposal(info,w,[{secId:one.id,names}],'Ho aggiunto alla proposta. Adesso è così:')}}}
+  // 5b) 30/10 (chat vera di Luisa 10:32: «I secondi sono …» mentre i Primi aspettavano il «sì» → secondi ignorati): un elenco per un ALTRO
+  // sottomenu dello stesso Menu, senza svuotare, si unisce alla proposta. Nessuno dei due si perde; una risposta conferma tutto.
+  if(!CLEAR_V.test(pp)&&!hasDigits(pp)&&!/\?/.test(text)){const said=menusIn(text0,o.menus)
+   if(!said.length||said.some(x=>x.id===m.id)){const ip=parseInsert(text,info.secs,o.menus,vocab,{lexicon:o.lexicon,ask:true})
+    const add=ip.lists.filter(l=>l.secId&&(l.names.length||l.doubts?.length))
+    if(add.length&&!ip.loose.length&&ip.lists.every(l=>l.secId)&&add.some(l=>!w.lists.some(x=>x.secId===l.secId))&&![...add.flatMap(l=>[...l.names,...(l.doubts??[]).map(d=>d.one)])].some(n=>NOT_DISH.test(plain(n)))){
+     const lists=w.lists.map(l=>({...l,names:[...l.names]})),doubts=[...(w.doubts??[])]
+     for(const l of add){const ds=(l.doubts??[]).map(d=>{const one=newName(d.one,vocab),g=guessNames(d,info.secs.find(x=>x.id===l.secId)?.name??null,o.lexicon??null),parts=(g.length>1?g:d.parts).map(n=>newName(n,vocab));if(parts.length>1)doubts.push({secId:l.secId!,one,parts});return{at:d.at,names:[one]}})
+      const names=inOrder(l.names.map(n=>newName(n,vocab)),ds),ex=lists.find(x=>x.secId===l.secId)
+      if(ex){for(const n of names)if(!ex.names.some(y=>plain(y)===plain(n)))ex.names.push(n)}else lists.push({secId:l.secId!,names})}
+     return reProposal(info,{...w,doubts},lists,'Non ho ancora scritto niente. Ho unito tutto in una proposta:')}}}
   // 6) un altro comando: la proposta decade, il messaggio si legge come nuovo
   if(CLEAR_V.test(pp)||INSERT_V.test(pp)||sectionClearParse(text,o))return ruleTurn({...o,wait:null})
   // «nei secondi», «sono secondi»: la proposta va in quel sottomenu (si rimostra, niente scritto); più sottomenu detti = si rispiega
@@ -717,7 +753,11 @@ function guessedPlan(info:MenuInfo,parse:InsertParse):{lists:InsertParse['lists'
   if(s)add(s.id,s.name,n);else unplaced.push(n)}
  return{lists,unplaced}}
 function proposeFrom(info:MenuInfo,parse:InsertParse,clearIds:string[],vocab:string[],lexicon:Lexicon|null,unplaced:string[]=[]):RuleResult{
- const lists=parse.lists.filter(l=>l.secId).map(l=>{const sec=info.secs.find(x=>x.id===l.secId);return{secId:l.secId!,names:inOrder(l.names,(l.doubts??[]).map(d=>({at:d.at,names:guessNames(d,sec?.name??null,lexicon)}))).map(n=>newName(n,vocab))}}).filter(l=>l.names.length)
+ // 30/10 (Manuel: «avrebbe dovuto chiedere fagiolini e patate sono separati o insieme?»): il pezzo dubbio NON si indovina: resta intero
+ // nella proposta e si chiede esplicitamente «1 piatto o 2?».
+ const pdoubts:PropDoubt[]=[]
+ const lists=parse.lists.filter(l=>l.secId).map(l=>{const ds=(l.doubts??[]).map(d=>{const one=newName(d.one,vocab),g=guessNames(d,info.secs.find(x=>x.id===l.secId)?.name??null,lexicon),parts=(g.length>1?g:d.parts).map(n=>newName(n,vocab));if(parts.length>1)pdoubts.push({secId:l.secId!,one,parts});return{at:d.at,names:[one]}})
+  return{secId:l.secId!,names:inOrder(l.names.map(n=>newName(n,vocab)),ds)}}).filter(l=>l.names.length)
  const ids=new Set(clearIds),secs=info.secs.filter(x=>info.items.some(r=>ids.has(r.id)&&r.sectionId===x.id))
  const head=lists.length===1&&!secs.some(x=>x.id!==lists[0]!.secId)?'Ho capito così, nei *'+info.secs.find(x=>x.id===lists[0]!.secId)!.name+'* del '+mLabel(info.menu.name)+':':'Ho capito così, nel '+mLabel(info.menu.name)+':'
  const out=[head]
@@ -726,13 +766,21 @@ function proposeFrom(info:MenuInfo,parse:InsertParse,clearIds:string[],vocab:str
  if(unplaced.length)out.push('Non so in quale sottomenu mettere '+andList(unplaced.map(n=>'*'+newName(n,vocab)+'*'))+': scrivimelo, per esempio «nei secondi inserisci '+newName(unplaced[0]!,vocab).toLowerCase()+'».')
  // nessun piatto da proporre (solo nomi senza sottomenu): una domanda, nessuna scrittura
  if(!lists.length)return{kind:'info',text:'Non ho cambiato nulla. '+out.slice(1).join(' ')}
+ if(pdoubts.length){out.push(doubtLine(pdoubts[0]!));return{kind:'ask',question:out.join('\n\n'),wait:{kind:'propose',menuId:info.menu.id,clearIds,lists,doubts:pdoubts}}}
  out.push(parse.guessed?'Va bene? Rispondi *sì*, oppure riscrivimi i piatti separati da una virgola.':'Va bene? Rispondi *sì* oppure scrivimi cosa correggere.')
  return{kind:'ask',question:out.join('\n\n'),wait:{kind:'propose',menuId:info.menu.id,clearIds,lists}}}
+/** 30/10: la domanda esplicita su un pezzo dubbio. */
+const doubtLine=(d:PropDoubt)=>'Un dubbio: *'+d.one+'* è un piatto solo o sono '+(d.parts.length===2?'due':d.parts.length)+' piatti separati ('+d.parts.join(', ')+')?\nRispondi *1* se è un piatto solo, *'+d.parts.length+'* se sono separati.'
+/** 30/10: risolve il primo dubbio della proposta con la risposta («1/insieme» o «2/separati»). */
+function resolveDoubt(lists:{secId:string,names:string[]}[],d:PropDoubt,ans:'one'|'split'){return lists.map(l=>l.secId!==d.secId?l:{...l,names:l.names.flatMap(n=>plain(n)===plain(d.one)?(ans==='one'?[n]:d.parts):[n])})}
 /** 28/10 sera (audit): la stessa proposta mostrata di nuovo (dopo una risposta che non è sì/no), con una riga davanti. Nessuna scrittura. */
-function reProposal(info:MenuInfo,w:{clearIds:string[]},lists:{secId:string,names:string[]}[],lead:string):RuleResult{
+function reProposal(info:MenuInfo,w:{clearIds:string[],doubts?:PropDoubt[]},lists:{secId:string,names:string[]}[],lead:string):RuleResult{
  const ids=new Set(w.clearIds),out=[lead]
+ // 30/10: i dubbi ancora aperti restano (solo quelli il cui piatto intero è ancora nella proposta)
+ const doubts=(w.doubts??[]).filter(d=>lists.some(l=>l.secId===d.secId&&l.names.some(n=>plain(n)===plain(d.one))))
  if(w.clearIds.length)out.push('Tolgo '+andList(info.items.filter(r=>ids.has(r.id)).map(r=>r.name))+'.')
  for(const l of lists){const sec=info.secs.find(x=>x.id===l.secId);if(sec)out.push('*'+sec.name+'* del '+mLabel(info.menu.name)+'\n'+l.names.map(n=>'• '+n).join('\n'))}
+ if(doubts.length){out.push(doubtLine(doubts[0]!));return{kind:'ask',question:out.join('\n\n'),wait:{kind:'propose',menuId:info.menu.id,clearIds:w.clearIds,lists,doubts}}}
  out.push('Rispondi *sì* per scriverli, *no* per lasciare stare, oppure riscrivimeli separati da una virgola.')
  return{kind:'ask',question:out.join('\n\n'),wait:{kind:'propose',menuId:info.menu.id,clearIds:w.clearIds,lists}}}
 /** «c'è la carbonara (nel menu cena)?», «avete il tiramisù?», «c'è ancora la coppa a pranzo?» → risposta dal menu. null = non è questa domanda. */

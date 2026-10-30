@@ -5,7 +5,7 @@
  *  1. regola imparata dal locale (correzione o risposta «1/2») → vince sempre;
  *  2. locuzione nota (lista curata qui sotto) → la «e» resta nel nome;
  *  3. lessico del locale (nomi in carta/menu, storico, eliminati): il pezzo prima o dopo è per intero un piatto conosciuto → si divide;
- *  4. indizi certi: dopo una locuzione chiusa la «e» separa; nei Contorni ogni ortaggio/contorno semplice è un piatto a sé; «con …»
+ *  4. indizi certi: dopo una locuzione chiusa la «e» separa; nei Contorni due ortaggi con la «e» sono un DUBBIO (30/10); «con …»
  *     tiene unito il pezzo che segue (la prima «e» dopo «con»); una parola che apre un piatto (2+ parole o piatto «da solo») separa;
  *     un ingrediente da solo («… e peperoncino», «… e speck») resta nel nome;
  *  5. nome conosciuto che contiene la «e» (es. «Tagliatelle panna, speck e zucchine») → resta;
@@ -17,7 +17,8 @@ import {plain,type MenuRef,type SectionRef,type MenuAction} from './twilio-menu-
 export type SplitRule={phrase:string,kind:'split'|'join',parts:string[]}
 /** Lessico del locale: nomi conosciuti (attuali + storico) e regole imparate. */
 export type Lexicon={names:string[],rules:SplitRule[]}
-export type SplitCtx={lexicon?:Lexicon|null,section?:string|null}
+/** `commas` (30/10): il titolare ha scritto le virgole fra i piatti (il pezzo è fra due virgole). */
+export type SplitCtx={lexicon?:Lexicon|null,section?:string|null,commas?:boolean}
 export type AndVerdict='keep'|'split'|'doubt'
 
 // ---------- liste curate ----------
@@ -39,6 +40,8 @@ const SOFT=new Set(['poi','anche','pure','mentre','invece','allora','quindi','ok
 export const isContorniSection=(name:string|null|undefined)=>!!name&&CONTORNI_SEC.test(plain(name))
 // 29/10 (banco liste): parole che nei Contorni aprono un contorno nuovo (solo indizio di confine → proposta)
 const CONTORNO_START=new Set(['trevisana','radicchio','patata','patate','patatine','crocchette','verdure','verdura','spinaci','peperoni','peperonata','barbabietole','polenta','cavolfiore','funghi','zucchine','carote','fagiolini','broccoli','cicoria','bietole','melanzane','finocchi','asparagi','piselli','lenticchie','fagioli','ceci','pure','puree','insalata','insalatina','caponata','friarielli','scarola','rucola','pomodori'])
+/** 30/10: contorni già pronti, piatti completi anche da soli («cicoria ripassata e peperonata» = due contorni). */
+const READY=new Set(['peperonata','caponata','puree','pure','polenta','ratatouille'])
 export const isContornoWord=(w:string)=>CONTORNO.has(w)||CONTORNO_START.has(w)
 /** 28/10 sera: parola che è un piatto da sola («tagliata», «orata», «nodino»): indizio di confine, solo per le proposte da confermare. */
 export const isStandaloneWord=(w:string)=>STANDALONE.has(w)
@@ -111,7 +114,11 @@ export function andVerdicts(W:string[],ctx:SplitCtx={}):Map<number,AndVerdict>{
    const acrossKnown=inKnownE.has(e)
    if(!acrossKnown&&(isKnown(start,e-1)||isKnown(e+1,nextE-1)))v='split'
    else if(locClosed)v='split'
-   else if(contorni&&(CONTORNO.has(r0)||STANDALONE.has(r0))&&(CONTORNO.has(l0)||!INGREDIENT.has(l0)))v='split'
+   // 30/10 (chat vera di Luisa «i contorni sono fagiolini e patate, …», decisione Manuel «nel dubbio chiede»): nei Contorni due ortaggi
+   // con la «e» possono essere un piatto solo («Fagiolini e patate») o due: senza lessico del locale si chiede, mai si indovina.
+   // Due contorni completi, ognuno con la sua preparazione («patate al forno e insalata mista»), restano due piatti.
+   else if(contorni&&CONTORNO.has(r0)&&(CONTORNO.has(l0)||!INGREDIENT.has(l0)))v=(L.length>=2||READY.has(l0))&&(R.length>=2||READY.has(r0))?'split':'doubt'
+   else if(contorni&&STANDALONE.has(r0)&&(CONTORNO.has(l0)||!INGREDIENT.has(l0)))v='split'
    else if(conFree)v='keep'
    else if(R.length===1&&(STANDALONE.has(r0)||(dishWord(r0)&&!HEADW.has(r0)&&!CONTORNO.has(r0)&&!DISHES.filter(d=>HEADW.has(d)||CONTORNO.has(d)).some(d=>lev1(d,r0))))&&!INGREDIENT.has(r0))v='split'
    else if(STANDALONE2.has(W.slice(e+1,Math.min(nextE,e+6)).filter(w=>!SOFT.has(w)).slice(0,2).join(' ')))v='split'
@@ -123,6 +130,9 @@ export function andVerdicts(W:string[],ctx:SplitCtx={}):Map<number,AndVerdict>{
    // dopo la «e» un piatto intero con la sua locuzione («… e gamberetti sale e pepe»): si divide
    else if(R.length>=3&&locSpans.some(h=>h.a>e+1&&h.b<nextE)&&(L.length>=2||dishWord(l0)||STANDALONE.has(l0)))v='split'
    else if(INGREDIENT.has(r0)&&(R.length===1||!dishWord(r0)))v='keep'
+   // 30/10 (banco liste con le virgole): fra due virgole scritte, un piatto («risotto», «gnocchi», «penne»…) seguito da «e» + una o due
+   // parole è il suo condimento («risotto funghi porcini e castelmagno», «gnocchi di zucca … e salsiccia»), non un altro piatto.
+   else if(ctx.commas&&!contorni&&(STANDALONE.has(l0)||l0==='pasta'||l0==='riso')&&R.length<=2)v='keep'
    else v='doubt'
    // 5. un nome conosciuto che contiene proprio questa «e» la tiene (ma mai sopra un indizio certo di separazione)
    if((v==='doubt'||v==='keep')&&acrossKnown)v='keep'}
