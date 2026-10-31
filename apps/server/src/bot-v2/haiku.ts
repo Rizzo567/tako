@@ -20,7 +20,7 @@ export const HISTORY_TURNS=6
 
 const nullable=(type:string)=>({type:[type,'null']})
 const strs={type:'array',items:{type:'string'}}
-export const INTENT_KINDS=['clear','list','swap','remove','restore','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','move_recent','ask_info','formula_price','other'] as const
+export const INTENT_KINDS=['clear','list','swap','remove','restore','delete_menu','pdf','undo','yes','no','number','join','split','all','correction','price','availability','move_recent','ask_info','formula_price','as_written','other'] as const
 /** Schema della scheda: un oggetto piatto (tutti i campi sempre presenti) che rispecchia `Intent`; i campi che il `kind` non usa restano
  * vuoti/null. Piatto = più robusto di un anyOf per un modello piccolo; la coerenza col `kind` la controlla `parseHaikuIntent`. */
 export const INTENT_SCHEMA={type:'object',additionalProperties:false,
@@ -70,6 +70,7 @@ kind:
 - "number": risposta con un numero (n) a una domanda con opzioni o «1 piatto o 2?».
 - "join" / "split": risposta a «è un piatto solo o sono due?» (insieme/uniti → join; separati/divisi → split).
 - "all": "tutti/entrambi" come risposta a una domanda con opzioni.
+- "as_written": con una proposta che ha corretto dei nomi, «così com'è», «lascia così», «scrivilo come l'ho scritto» (i nomi come scritti).
 - "correction": "X e Y sono due piatti" (how="split") / "pasta e fagioli è un piatto solo" (how="join"); phrase = le parole del piatto;
   n = quanti piatti se detto ("sono tre piatti" → 3), altrimenti null.
 - "price": prezzo di un piatto alla carta. name, price (euro, numero). Se il bot ha appena chiesto il prezzo di un piatto, name = quel piatto.
@@ -166,7 +167,7 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
    if(many.length>1){const ids:string[]=[];for(const x of many){const m=menuPick(x,snap.menus,false);if(!m||m==='all'||!('id' in m))return null;if(!ids.includes(m.id))ids.push(m.id)}
     return done({kind:'pdf',menu:ids.length===snap.menus.length?'all':ids.length===1?{id:ids[0]!}:{ids}})}
    const m=menuPick(r.menu??many[0]??null,snap.menus,true);if(m===undefined)return null;return done({kind:'pdf',menu:m})}
-  case 'undo':case 'yes':case 'no':case 'join':case 'split':case 'all':return done({kind})
+  case 'undo':case 'yes':case 'no':case 'join':case 'split':case 'all':case 'as_written':return done({kind})
   case 'number':{const n=r.n;return typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=20?done({kind:'number',n}):null}
   case 'correction':{const ph=typeof r.phrase==='string'?r.phrase.trim():'';const n=typeof r.n==='number'&&Number.isInteger(r.n)&&r.n>=2&&r.n<=9?r.n:null;return ph&&(r.how==='join'||r.how==='split')?done({kind:'correction',phrase:ph,how:r.how,...(n?{n}:{})}):null}
   case 'price':{const m=menu(),name=typeof r.name==='string'?r.name.trim():'',price=r.price;if(m===undefined||m==='all'||!name||typeof price!=='number'||!(price>0)||price>10000)return null;return done({kind:'price',name,price,menu:m})}

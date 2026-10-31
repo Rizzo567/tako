@@ -347,4 +347,18 @@ describe('bot v2 motore',()=>{
   for(const t of ['voglio cambiare il nome del menu pranzo','rinomina i primi in paste'])expect(step({kind:'idle'},I({kind:'other',text:t}),victoria()).reply).toBe('I nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.')
   const ie=step({kind:'idle'},I({kind:'restore',menu:null,names:['come ieri']}),victoria());expect(ie.actions).toEqual([]);expect(ie.reply).toMatch(/^Non posso tornare al menu di ieri/)
   const il=step({kind:'idle'},I({kind:'list',menu:{alias:'pranzo'},replace:false,lists:[{section:'primi',names:['come ieri']}]}),victoria());expect(il.actions).toEqual([]);expect(il.reply).toMatch(/^Non posso tornare al menu di ieri/)})
+
+ it('§7.35–37: refusi nei nomi nuovi chiesti, «così com’è», fuori perimetro, «sì» dopo una scrittura',()=>{
+  const c=conv()
+  const r=c.say('nei primi della cena inserisci risoto ai fungi',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['risoto ai fungi']}]})
+  expect(r.actions).toEqual([]);expect(r.state.kind).toBe('propose');expect(r.reply).toContain('Ho letto «risoto ai fungi» come *Risotto ai funghi*. Va bene? Rispondi *sì*, oppure *così com\'è* per scriverlo esattamente come l\'hai scritto.')
+  expect((r.state as any).original).toEqual({'Risotto ai funghi':'Risoto ai fungi'})
+  const st=r.state
+  const y=step(st,I({kind:'yes'}),c.snap);expect(y.actions[0]).toMatchObject({kind:'create',name:'Risotto ai funghi'})
+  const w=step(st,I({kind:'as_written'}),c.snap);expect(w.actions[0]).toMatchObject({kind:'create',name:'Risoto ai fungi'})
+  const ok=conv().say('nei primi della cena inserisci gnocchi sorrentina, carbonara',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['gnocchi sorrentina','carbonara']}]});expect(ok.state.kind).toBe('idle')
+  const d=conv();d.say('nei contorni della cena metti spinaci, carote',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:['spinaci','carote']}]})
+  expect(d.say('sì',{kind:'yes'}).reply).toBe('È già scritto: *Contorni* • Spinaci • Carote. Vuoi cambiare qualcosa?');expect(d.say('ok',{kind:'other',text:'ok'}).reply).toMatch(/^È già scritto/)
+  const sc=step({kind:'idle'},I({kind:'other',text:'voglio fare uno sconto del 10%'}),victoria());expect(sc.actions).toEqual([]);expect(sc.reply).toBe('Gli sconti e le offerte si fanno dalla dashboard.\n\nQui cambio i piatti del menu: per esempio «i primi sono carbonara, lasagne».')
+  expect(step({kind:'idle'},I({kind:'other',text:'come metto la foto della pizza'}),victoria()).reply).toMatch(/^Le foto dei piatti/)})
 })

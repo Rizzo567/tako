@@ -905,16 +905,32 @@
      "m": "svuota il menu cena"
     },
     {
-     "m": "nei primi inserisci risoto ai funghi porcini"
+     "m": "nei primi inserisci risoto ai funghi porcini",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho letto «risoto",
+       "come \\*Risotto ai funghi porcini\\*",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true
+     }
     }
    ],
    "final": {
     "sections": {
      "Menu Cena › Primi": [
-      "Risoto ai funghi porcini"
+      "Risotto ai funghi porcini"
      ]
     }
-   }
+   },
+   "changedFromV1": "§7.35: refuso nel nome nuovo → proposta col nome corretto e «Ho letto … come …», scritto al «sì» (v1 scriveva «Risoto» come digitato)"
   },
   {
    "id": "SV-i24",

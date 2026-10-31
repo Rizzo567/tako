@@ -3370,6 +3370,185 @@
      }
     }
    ]
+  },
+  {
+   "id": "MIG-35b",
+   "source": "migliorie 31/10 §7.35 «così com'è» scrive come digitato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I PRIMI SONO LASAGNA ALFORNO, RISOTO AI FUNGI",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho letto"
+      ]
+     }
+    },
+    {
+     "m": "così com'è",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna alforno",
+        "Risoto ai fungi"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "MIG-35c",
+   "source": "migliorie 31/10 §7.35 nome nel vocabolario del locale: nessuna domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I primi sono gnocchi sorrentina, carbonara",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "Ho letto",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ],
+      "sections": {
+       "Menu Cena › Primi": [
+        "Gnocchi sorrentina",
+        "Carbonara"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "«sorrentina» è nel vocabolario di Victoria (Gnocchi sorrentina del Menu Cena)"
+  },
+  {
+   "id": "MIG-36a",
+   "source": "migliorie 31/10 §7.36 fai uno sconto del 10% sui primi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "fai uno sconto del 10% sui primi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)dashboard",
+       "(?i)scont"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "MIG-36b",
+   "source": "migliorie 31/10 §7.36 carica la foto della carbonara",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "carica la foto della carbonara",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)foto",
+       "(?i)dashboard"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "MIG-36c",
+   "source": "migliorie 31/10 §7.36 traduci il menu in inglese",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "traduci il menu in inglese",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)traduzion"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "MIG-37",
+   "source": "migliorie 31/10 §7.37 «sì»/«ok» dopo una scrittura diretta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I primi sono carbonara, lasagne",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Carbonara",
+        "Lasagne"
+       ]
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)è già scritto",
+       "Carbonara",
+       "Lasagne"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)è già scritto",
+       "Carbonara",
+       "Lasagne"
+      ]
+     }
+    }
+   ]
   }
  ]
 }

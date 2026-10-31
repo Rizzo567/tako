@@ -522,3 +522,13 @@ describe('SPEC §7.34',()=>{
  it('«metti la gricia nei secondi» resta list replace:false sui Secondi',()=>{
   expectRead('metti la gricia nei secondi',{kind:'list',menu:null,lists:[{section:'Secondi',names:['gricia']}],replace:false})})
 })
+
+describe('SPEC §7.35 as_written',()=>{
+ const base={kind:'propose',menuId:CENA,lists:[{secId:'x',names:['Tagliatelle']}],clearIds:[],doubts:[]} as const
+ const ORIG:State={...base,original:{Tagliatelle:'tagliatele'}} as State,NOORIG:State={...base} as State
+ it.each(["così com'è",'cosi com e','lascia così','lascialo così',"scrivilo come l'ho scritto","va bene così com'è","no, come l'ho scritto io",'tienilo così'])('%s',t=>expectRead(t,{kind:'as_written'},ORIG))
+ it('sì/ok/va bene restano yes; senza original niente as_written',()=>{
+  for(const t of ['sì','ok','va bene'])expectRead(t,{kind:'yes'},ORIG)
+  for(const t of ["così com'è",'lascia così'])expect(read(t,NOORIG)?.kind??null).not.toBe('as_written')
+  expect(body(parseHaikuIntent(card({kind:'as_written'}),'x',S))).toEqual({kind:'as_written'})})
+})

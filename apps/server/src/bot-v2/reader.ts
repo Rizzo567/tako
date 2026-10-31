@@ -130,6 +130,7 @@ export function onlyPrice(p:string,raw:string):number|null{
  const a=wordNumber(w[1]!);if(!a)return null
  if(!w[2])return a
  const c=wordNumber(w[2]!);return c&&c<100?a+c/100:null}
+const AS_WRITTEN=/^(?:(?:no|si|ok|va bene|allora)\s+)*(?:(?:scrivil[oaie]|mettil[oaie]|lascial[oaie]|tienil[oaie]|lascia|tieni|scrivi|metti|va bene|e giusto|va)\s+)?(?:(?:cosi|proprio)\s+)?(?:cosi\s+com\s*e|com\s*e|cosi|come\s+(?:l\s*)?(?:ho|li ho|le ho|l ho)\s+scritt[oaie](?:\s+io)?|come\s+te\s+(?:l\s*)?ho\s+scritt[oaie]|come\s+scritt[oaie]|com\s+era\s+scritt[oaie])(?:\s+(?:grazie|per favore|io))?$/
 const KEEP_REST=/^(?:(?:e|ok|si|no)\s+)?(?:(?:il resto|gli altri|le altre|tutto il resto|tutti gli altri|tutte le altre|gli altri piatti|il resto dei piatti|quelli di prima|gli altri sottomenu)\s+(?:resta|restano|rimane|rimangono|lasciali|lascia|lo lasci|li lasci|va bene|vanno bene|sono giusti|e giusto)(?:\s+(?:uguale|uguali|cosi|come (?:prima|sono|e|era|erano)|com e|com erano|invariat\w*))?|basta cosi|va bene cosi|ok cosi|cosi va bene|cosi e giusto|cosi e perfetto|e tutto|nient altro|niente altro)(?:\s+grazie)?$/
 const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mettilo|mettila|spostali|spostale|spostalo|spostala|mettili tutti|mettile tutte)\s+)(?:(?:nei|negli|nelle|nel|nella|tra i|tra le|fra i|in|i|gli|le|dei|degli|delle)\s+)?([a-z]+)(?:\s+grazie)?$/
 /** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
@@ -141,6 +142,8 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   if(/^(?:svuota\w*|svuotal\w*|svuotarl\w*)(?:\s+(?:pure|solo|tutto|il menu))*$/.test(q))return rule({kind:'clear',menu:{id},sections:'all'})
   if(/^(?:elimina\w*|eliminal\w*|cancella\w*|cancellal\w*)(?:\s+(?:pure|tutto|il menu|definitivamente|del tutto))*$/.test(q))return rule({kind:'delete_menu',menu:{id}})}
  if(state.kind==='propose'){
+  // §7.35: con nomi corretti nella proposta, «così com'è» / «lascia così» = scrivili come li ha scritti il titolare
+  if(state.original&&Object.keys(state.original).length&&AS_WRITTEN.test(p))return rule({kind:'as_written'})
   if(KEEP_REST.test(p))return rule({kind:'yes'})
   // «no sono 3: pasta al pesto, rigatoni, sugo» / «no, a, b, c» = l'elenco giusto per il sottomenu della proposta
   {const m=t.match(/^\s*no\b[^,:]*?(?:sono\s+\w+\s*)?[:,]\s*(.+)$/i)

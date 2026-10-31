@@ -5,7 +5,8 @@
  * la risposta riesegue la scheda col Menu/piatto scelto senza rileggere il testo. */
 import {plain,type MenuAction,type MenuRef,type SectionRef} from '../lib/twilio-menu-ai.js'
 import {menusIn,sameName,secMatch,expandAbbr,type RuleMenu} from '../lib/owner-brain-svuota.js'
-import {dishCourse} from '../lib/owner-brain-sera.js'
+import {dishCourse,fixSpelling} from '../lib/owner-brain-sera.js'
+import {foodish} from '../lib/food-words.js'
 import {sameSection} from '../lib/twilio-menu-structure.js'
 import {correctionPlan,correctionReply,ruleFromAnswer,lexKey,type SplitRule} from '../lib/dish-split.js'
 import type {Doubt,Intent,ListPart,MenuPick,Saved,Snapshot,State,StepResult} from './types.js'
@@ -152,6 +153,19 @@ function resolveLists(parts:ListPart[],menu:RuleMenu,snap:Snapshot,ctxSec:string
   for(const d of ds){const s=where(d.one);if(s)out.doubts.push({secId:s.id,one:dn(d.one),parts:d.parts.map(dn)})}}
  out.lists=out.lists.filter(l=>l.names.length)
  return out}
+/** §7.35: refusi nei nomi NUOVI → si chiede (mai correzione silenziosa). Nomi già in carta, nel lessico o nei dubbi restano come sono. */
+function spellFix(lists:Lists,menu:RuleMenu,snap:Snapshot,skip:string[]=[]):{lists:Lists,original:Record<string,string>,lines:string[]}{
+ const vocab=[...vocabOf(snap),...(snap.lexicon?.names??[])],items=itemsOf(snap,menu),original:Record<string,string>={},lines:string[]=[]
+ const out=lists.map(l=>({...l,names:l.names.map(n=>{
+  if(skip.some(x=>plain(x)===plain(n))||findExisting(n,l.secId,items))return n
+  // solo UNA lettera di differenza (§7.35), parola per parola; parole del locale o del lessico mai toccate
+  // candidati SOLO dalla lista fissa di cucina (fixSpelling senza vocabolario), mai dai piatti del locale o dal lessico (errore del 28/10)
+  const known=new Set(vocab.flatMap(v=>plain(v).split(' ')))
+  // parola già nota anche nella lista larga di `food-words` (sonda: una lettera in più resta vicina solo a una parola che c'è davvero)
+  const isKnown=(k:string)=>known.has(k)||foodish(k+'s')
+  const f=n.split(/\s+/).map(w=>{const k=plain(w);if(k.length<5||isKnown(k))return w;const c=plain(fixSpelling(k,[]));return c!==k&&c.length>=5&&lev1(c,k)?c:w}).join(' ');if(plain(f)===plain(n))return n
+  const fixed=dishName(f,vocab);original[fixed]=n;lines.push(R.spellLine(n.toLowerCase(),fixed));return fixed})}))
+ return{lists:out,original,lines}}
 /** Piatti attuali del sottomenu non nominati (si eliminano con la sostituzione). */
 function replaceIds(snap:Snapshot,menu:RuleMenu,secId:string,names:string[]):string[]{
  const items=itemsOf(snap,menu),named=new Set(names.map(n=>findExisting(n,secId,items)?.id).filter((x):x is string=>!!x))
@@ -200,11 +214,11 @@ function withSectionAsk(r:Cmd,menu:RuleMenu,names:string[],snap:Snapshot,prev:St
 // ---------- proposta ----------
 const liveDoubts=(st:Pick<Propose,'lists'|'doubts'>)=>st.doubts.filter(d=>st.lists.some(l=>l.secId===d.secId&&l.names.some(n=>plain(n)===plain(d.one))))
 function tidy(st:Propose):Propose{const lists=st.lists.filter(l=>l.names.length),out:Propose={kind:'propose',menuId:st.menuId,lists,clearIds:st.clearIds,doubts:[]}
- out.doubts=liveDoubts({lists,doubts:st.doubts});if(st.confirm)out.confirm=true;if(st.ctxSec&&!lists.some(l=>l.secId===st.ctxSec))out.ctxSec=st.ctxSec;return out}
+ out.doubts=liveDoubts({lists,doubts:st.doubts});if(st.confirm)out.confirm=true;if(st.original){const o=Object.fromEntries(Object.entries(st.original).filter(([k])=>lists.some(l=>l.names.includes(k))));if(Object.keys(o).length)out.original=o};if(st.ctxSec&&!lists.some(l=>l.secId===st.ctxSec))out.ctxSec=st.ctxSec;return out}
 const emptyProposal=(st:Propose)=>!st.lists.length&&!st.clearIds.length
 const visibleClear=(st:Pick<Propose,'clearIds'>,snap:Snapshot)=>snap.items.filter(r=>st.clearIds.includes(r.id)&&!r.hidden)
 /** Testo della proposta. `new` = appena fatta; `again` = ripetuta dopo una risposta; `pending` = in coda a un altro comando. */
-function proposalText(st:Propose,snap:Snapshot,mode:'new'|'again'|'pending',o:{guessed?:boolean,lead?:string,notes?:string[]}={}):string{
+function proposalText(st:Propose,snap:Snapshot,mode:'new'|'again'|'pending',o:{guessed?:boolean,lead?:string,notes?:string[],spell?:string[]}={}):string{
  const menu=menuById(snap,st.menuId);if(!menu)return ''
  const doubts=liveDoubts(st),rem=visibleClear(st,snap).map(r=>r.name),out:string[]=[]
  if(!st.lists.length){out.push(mode==='pending'?R.PENDING_HEAD:o.lead??'',R.deleteProposal(menu.name,rem),R.CONFIRM_DELETE);return R.join(out)}
@@ -215,6 +229,7 @@ function proposalText(st:Propose,snap:Snapshot,mode:'new'|'again'|'pending',o:{g
   for(const l of lists)out.push(mode==='new'?R.sectionBlock(secName(snap,l.secId),l.names.map(n=>({name:n,isNew:false}))):R.pendingBlock(secName(snap,l.secId),menu.name,l.names))}
  if(mode==='new'&&o.lead)out.unshift(o.lead)
  out.push(...(o.notes??[]))
+ if(!doubts.length&&o.spell?.length){out.push(...o.spell);return R.join(out)}
  out.push(doubts.length?R.doubtLine(doubts[0]!):mode==='new'?(o.guessed?R.CONFIRM_GUESSED:R.CONFIRM_REPLACE):R.CONFIRM_AGAIN)
  return R.join(out)}
 function writeProposal(st:Propose,snap:Snapshot):Cmd{
@@ -244,6 +259,7 @@ function mergeList(st:Propose,intent:Extract<Intent,{kind:'list'}>,snap:Snapshot
   return res(proposalText(next,snap,'new',{guessed:!!next.confirm}),next)}
  const r=resolveLists(intent.lists,menu,snap,st.ctxSec),notes=listNotes(r,menu,snap)
  if(!r.lists.length)return withSectionAsk(res(R.join([r.notPlaced.length?null:R.notUnderstood(menu.name),...notes,proposalText(st,snap,'pending')]),st),menu,r.notPlaced,snap,st)
+ const sp=spellFix(r.lists,menu,snap,r.doubts.map(d=>d.one));if(sp.lines.length)r.lists=sp.lists
  const newSecs=new Set(r.lists.map(l=>l.secId)),newNames=r.lists.flatMap(l=>l.names)
  const items=itemsOf(snap,menu),secOfItem=(id:string)=>items.find(x=>x.id===id)?.sectionId
  let lists=st.lists.filter(l=>!newSecs.has(l.secId)).map(l=>({...l,names:l.names.filter(n=>!newNames.some(x=>sameName(x,n)))}))
@@ -252,15 +268,18 @@ function mergeList(st:Propose,intent:Extract<Intent,{kind:'list'}>,snap:Snapshot
  if(intent.replace)for(const l of r.lists)clearIds=[...clearIds,...replaceIds(snap,menu,l.secId,l.names)]
  const next=tidy({...st,lists,clearIds,doubts:[...st.doubts.filter(d=>!newSecs.has(d.secId)),...r.doubts],confirm:!!st.confirm||!!intent.guessed})
  if(visibleClear(next,snap).length)next.confirm=true
+ if(sp.lines.length){next.original={...(next.original??{}),...sp.original};next.confirm=true}
  // «no sono 3: A, B, C»: elenco riscritto con confini certi sullo stesso sottomenu della proposta = la correzione, si scrive subito
  if(intent.replace&&!intent.guessed&&!r.doubts.length&&!r.notPlaced.length&&r.lists.every(l=>st.lists.some(x=>x.secId===l.secId))&&!liveDoubts(next).length&&!visibleClear(next,snap).length)return writeProposal(next,snap)
- return withSectionAsk(res(proposalText(next,snap,'new',{guessed:true,notes}),next),menu,r.notPlaced,snap,next)}
+ return withSectionAsk(res(proposalText(next,snap,'new',{guessed:true,notes,spell:sp.lines}),next),menu,r.notPlaced,snap,next)}
 const KEEP_REST=/^(?:(?:ok|si|va bene|allora)\s+)?(?:il resto (?:resta|rimane) (?:uguale|cosi|com e)|gli altri (?:restano|rimangono) (?:cosi|uguali|come sono)|basta cosi|il resto (?:va bene|uguale)|tutto il resto (?:resta|rimane) (?:uguale|cosi))$/
 /** Risposta alla proposta in sospeso. null = non è una risposta (comando nuovo). */
 function answerPropose(st:Propose,intent:Intent,snap:Snapshot):Cmd|null{
  const doubts=liveDoubts(st)
  switch(intent.kind){
   case 'yes':return doubts.length?res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st):writeProposal(st,snap)
+  case 'as_written':{if(doubts.length)return res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st)
+   const o=st.original??{};return writeProposal({...st,lists:st.lists.map(l=>({...l,names:l.names.map(n=>o[n]?R.cap(o[n]!.replace(/\s+/g,' ').trim()):n)}))},snap)}
   case 'no':return res(R.PROPOSAL_DROPPED,st.ctxSec?{kind:'names_ctx',menuId:st.menuId,secId:st.ctxSec}:IDLE)
   case 'number':{if(!doubts.length)return res(R.join([R.NUMBER_NO_DOUBT,proposalText(st,snap,'pending')]),st) // mai svuotare la proposta per un numero
    const d=doubts[0]!
@@ -352,9 +371,11 @@ function cmdList(intent:Extract<Intent,{kind:'list'}>,snap:Snapshot,keep:Keep):C
  if(!r.lists.length)return r.notPlaced.length?withSectionAsk(res(R.join(notes)),menu,r.notPlaced,snap,keep):res(R.join([R.NOTHING_TO_DO,...notes]))
  const emptied=intent.replace?intent.lists.filter(l=>plain(l.section)&&!l.names.some(n=>plain(n))&&!(l.doubts??[]).length).map(l=>secOf(l.section,secsOf(snap,menu))).filter((x):x is SectionRef=>!!x&&!r.lists.some(y=>y.secId===x.id)):[]
  const clearIds=intent.replace?[...r.lists.flatMap(l=>replaceIds(snap,menu,l.secId,l.names)),...itemsOf(snap,menu).filter(x=>emptied.some(e=>e.id===x.sectionId)).map(x=>x.id)]:[]
+ const sp=spellFix(r.lists,menu,snap,r.doubts.map(d=>d.one));if(sp.lines.length){r.lists=sp.lists;notes.push(...sp.lines)}
  const st:Propose={kind:'propose',menuId:menu.id,lists:r.lists,clearIds,doubts:r.doubts}
+ if(sp.lines.length){st.original=sp.original;st.confirm=true}
  if(intent.guessed||visibleClear(st,snap).length)st.confirm=true
- if(st.confirm||r.doubts.length)return withSectionAsk(res(proposalText(st,snap,'new',{guessed:!!intent.guessed,notes}),tidy(st)),menu,r.notPlaced,snap,keep)
+ if(st.confirm||r.doubts.length)return withSectionAsk(res(proposalText(st,snap,'new',{guessed:!!intent.guessed,notes:sp.lines.length?notes.filter(n=>!sp.lines.includes(n)):notes,spell:sp.lines}),tidy(st)),menu,r.notPlaced,snap,keep)
  if(!intent.replace){const its=itemsOf(snap,menu),mv=r.lists.flatMap(l=>l.names.map(n=>({l,ex:findExisting(n,l.secId,its)}))).filter(x=>x.ex&&!x.ex.hidden&&x.ex.sectionId!==x.l.secId&&!its.some(i=>i.sectionId===x.l.secId&&sameName(i.name,x.ex!.name)))
   if(mv.length&&!confirmed(intent))return askConfirm({...intent,menu:{id:menu.id}},R.confirmMove(mv.map(x=>x.ex!.name),mv[0]!.ex!.section??'',secName(snap,mv[0]!.l.secId),menu.name,menu.name),keep)
   if(mv.length){const w=writeResult(menu,buildWrite(menu,r.lists,clearIds,snap,new Set(),true),snap,notes,keep);return{...w,reply:w.reply.replace(R.UNDO_TAIL,R.movedLine(mv.map(x=>x.ex!.name))+'\n\n'+R.UNDO_TAIL)}}}
@@ -527,8 +548,11 @@ function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP,keep:Keep=null):Cmd{const
  if(/\b(?:rinomin\w*|cambi\w* (?:il |anche il )?nome|cambia\w* nome|nome del (?:menu|sottomenu)|chiamar\w*|chiamal\w*)\b/.test(p))return res(R.RENAME_DASHBOARD)
  if(YESTERDAY.test(p)&&/\b(?:rimett\w*|torn\w*|ieri)\b/.test(p))return res(R.NO_YESTERDAY)
  {const ms=menusIn(text,snap.menus);if(ms.length===1&&/\b(?:cambi\w*|modific\w*|aggiorn\w*|rifacciamo|rifare|facciamo|sistem\w*|prepar\w*)\b/.test(p))return res(R.sessionGuide(ms[0]!.name),IDLE,{ctxMenuId:ms[0]!.id})}
+ // §7.37 «ok» subito dopo una scrittura diretta: come il «sì»
+ if(/^(?:ok|okay|ok ok|va bene|si|sì)$/.test(p)&&snap.recent&&snap.now-snap.recent.at<=HISTORY_MS&&snap.recent.created.length&&!keep)return command({kind:'yes',confidence:1,source:'rules'},snap,null)
  if(/\bgrazie\b|^(?:ok|okay|perfetto|ottimo|va bene|bene|benissimo|gentilissim\w*|bravo|brava)\b/.test(p))return res(R.THANKS)
  if(/^(?:ciao|buongiorno|buon giorno|buonasera|buona sera|salve|ehi|hey|eccomi)\b/.test(p))return res(R.greeting(ctxName(snap)))
+ for(const [re,line] of R.OFF_TOPIC)if(re.test(p))return res(R.join([line,R.OFF_TOPIC_TAIL]))
  return res(R.notUnderstood(ctxName(snap)))}
 function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,string>={}):Cmd{
  switch(intent.kind){
@@ -539,7 +563,9 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'undo':return snap.lastWriteAt!==undefined&&snap.now-snap.lastWriteAt>HISTORY_MS?res(R.UNDO_EXPIRED):res('',IDLE,{undo:true})
   case 'delete_menu':return cmdDeleteMenu(intent,snap,keep)
   case 'no':return res(R.NO_IDLE)
-  case 'yes':return res(R.NOTHING_PENDING)
+  case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){const by=new Map<string,string[]>();for(const c of rc.created){const l=by.get(c.secId)??[];l.push(c.name);by.set(c.secId,l)}
+   return res(R.alreadyWritten([...by].map(([id,names])=>({sec:secName(snap,id),names}))))}
+   return res(R.NOTHING_PENDING)}
   case 'price':return cmdPrice(intent,snap)
   case 'availability':return cmdAvailability(intent,snap,keep,forced)
   case 'correction':return cmdCorrection(intent,snap,keep)

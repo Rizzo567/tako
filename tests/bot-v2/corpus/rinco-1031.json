@@ -368,7 +368,7 @@
   },
   {
    "id": "RK-6",
-   "source": "da rincoglionito 31/10 dal vivo K6 MAIUSCOLE e refusi grossi (§7.10)",
+   "source": "da rincoglionito 31/10 dal vivo K6 MAIUSCOLE e refusi grossi (§7.10, §7.35)",
    "start": "victoria",
    "steps": [
     {
@@ -386,22 +386,42 @@
      "m": "I PRIMI SONO LASAGNA ALFORNO, RISOTO AI FUNGI",
      "expect": {
       "noModel": true,
-      "sections": {
-       "Menu Giorno › Primi": [
-        "Lasagna alforno",
-        "Risoto ai fungi"
-       ]
-      }
+      "same": true,
+      "reply": [
+       "Ho letto «risoto ai fungi» come \\*Risotto ai funghi\\*",
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
      }
     },
     {
      "m": "i secondi sono cotoleta, arosto",
      "expect": {
       "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)non li ho ancora scritti|ho capito così|non ho ancora scritto"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Primi": [
+        "Risotto ai funghi"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Risoto ai fungi"
+       ]
+      },
       "sections": {
        "Menu Giorno › Secondi": [
-        "Cotoleta",
-        "Arosto"
+        "Cotoletta",
+        "Arrosto"
        ]
       }
      }
@@ -417,7 +437,9 @@
       "noModel": true
      }
     }
-   ]
+   ],
+   "note": "«Lasagna alforno» o «Lasagna al forno» sono accettati entrambi: non si controlla quel nome",
+   "changedFromV1": "§7.35: v218 scriveva subito i nomi con i refusi; ora proposta coi nomi corretti e «Ho letto … come …», scritta al «sì»"
   },
   {
    "id": "RK-7",

@@ -160,3 +160,14 @@ export const RENAME_DASHBOARD='I nomi dei Menu e dei sottomenu si cambiano dalla
 export const NO_YESTERDAY='Non posso tornare al menu di ieri: scrivimi i piatti di oggi, per esempio «i primi sono carbonara, lasagne».'
 export const recentList=(blocks:{sec:string,names:string[]}[])=>'Oggi hai messo:\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.names.map(n=>'• '+n).join('\n')).join('\n\n')
 export const menuNow=(menu:string,blocks:{sec:string,names:string[]}[])=>'Adesso nel '+menuLabel(menu)+':\n\n'+blocks.map(b=>star(b.sec)+'\n'+(b.names.length?b.names.map(n=>'• '+n).join('\n'):'• nessun piatto')).join('\n\n')
+// ---------- §7.35–37 ----------
+export const spellLine=(said:string,fixed:string)=>'Ho letto «'+said+'» come '+star(fixed)+'. Va bene? Rispondi *sì*, oppure *così com\'è* per scriverlo esattamente come l\'hai scritto.'
+export const OFF_TOPIC_TAIL='Qui cambio i piatti del menu: per esempio «i primi sono carbonara, lasagne».'
+export const OFF_TOPIC:[RegExp,string][]=[
+ [/\b(?:scont\w*|offert\w*|promo\w*|promozion\w*)\b/,'Gli sconti e le offerte si fanno dalla dashboard.'],
+ [/\b(?:foto\w*|immagin\w*)\b/,'Le foto dei piatti si caricano dalla dashboard.'],
+ [/\b(?:orari\w*|apertur\w*|chius[oaie]|chiudiamo|apriamo)\b/,'Orari e giorni di apertura si cambiano dalla dashboard.'],
+ [/\b(?:ingles\w*|traduzion\w*|tradurr\w*|tradu\w*)\b/,'Le traduzioni le fa la dashboard in automatico.'],
+ [/\b(?:prenotazion\w*|prenot\w*|tavol\w*)\b/,'Le prenotazioni si vedono nella dashboard.'],
+ [/\b(?:descrizion\w*|ingredient\w*|allergen\w*)\b/,'Descrizioni e allergeni si scrivono dalla dashboard.']]
+export const alreadyWritten=(blocks:{sec:string,names:string[]}[])=>'È già scritto: '+blocks.map(b=>star(b.sec)+' '+b.names.map(n=>'• '+n).join(' ')).join(' ')+'. Vuoi cambiare qualcosa?'
