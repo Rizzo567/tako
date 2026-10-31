@@ -17,6 +17,7 @@ export type Intent=(
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
  |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
  |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}
+ |{kind:'as_written'}                                                          // §7.35 «così com'è», «lascia così»: scrivi i nomi come li ho scritti
  |{kind:'all'}                                                                 // «tutti» come risposta a una domanda con opzioni
  |{kind:'correction',phrase:string,how:'join'|'split',n?:number|null}        // n = «sono tre piatti»
  |{kind:'price',name:string,price:number,menu:MenuPick}
@@ -31,7 +32,7 @@ export type Doubt={secId:string,one:string,parts:string[]}
 export type State=
  |{kind:'idle'}
  /** `confirm` = i confini erano indovinati o la proposta toglie piatti: serve il «sì» anche dopo l'ultimo dubbio. */
- |{kind:'propose',menuId:string,lists:{secId:string,names:string[]}[],clearIds:string[],doubts:Doubt[],ctxSec?:string,confirm?:boolean}
+ |{kind:'propose',menuId:string,lists:{secId:string,names:string[]}[],clearIds:string[],doubts:Doubt[],ctxSec?:string,confirm?:boolean,/** §7.35: nome corretto → nome come scritto dal titolare */original?:Record<string,string>}
  /** `text` NON è il testo del titolare: è la scheda parcheggiata, `JSON {v2:1,intent,prev}` (prev = proposta/names_ctx da ripristinare). Il route non la rilegge col lettore. */
  |{kind:'ask_menu',text:string,options:string[]}
  |{kind:'ask_dish',text:string,word:string,options:string[],forced:Record<string,string>}

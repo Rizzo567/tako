@@ -172,3 +172,15 @@ pulito; test con vitest solo sui propri file.
     (`recent.created`) o, se nessuno, i piatti visibili del Menu di contesto. **Rinomina** («cambia il nome del menu…», «rinomina…»): fuori dal v2 →
     risposta fissa «I nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.» (mai la guida §7.7). **«rimetti come ieri»**
     → `other` («Non posso tornare al menu di ieri: scrivimi i piatti…»), mai un piatto «Come ieri».
+35. **Refusi nei nomi nuovi: chiedere, non correggere** (resta la regola del 28/10: mai correzioni automatiche). Se un piatto NUOVO contiene parole che
+    `fixSpelling` (lib/owner-brain-sera) corregge di una lettera verso una parola nota («risoto» → risotto, «fungi» → funghi, «cotoleta» → cotoletta), la
+    scrittura diretta diventa una proposta che mostra i nomi corretti con la riga «Ho letto «risoto ai fungi» come *Risotto ai funghi*. Va bene? Rispondi
+    *sì*, oppure *così com'è* per scriverlo esattamente come l'hai scritto.» Il «sì» scrive i nomi corretti; «così com'è» / «lascia così» / «scrivilo come
+    l'ho scritto» (intent `as_written`) scrive i nomi originali. Nessuna domanda se la parola è già nel vocabolario del locale.
+36. **«Non ho capito» utile.** Se il messaggio contiene parole di un argomento che il bot non gestisce, la risposta dice cosa fa e dove si fa il resto:
+    sconto/offerta/promo → «Gli sconti e le offerte si fanno dalla dashboard»; foto/immagine → «Le foto dei piatti si caricano dalla dashboard»;
+    orario/apertura/chiuso → «Orari e giorni di apertura si cambiano dalla dashboard»; inglese/traduzione/tradurre → «Le traduzioni le fa la dashboard
+    in automatico»; prenotazione/tavolo → «Le prenotazioni si vedono nella dashboard»; descrizione/ingredienti/allergeni → «Descrizioni e allergeni si
+    scrivono dalla dashboard». Sempre seguito da «Qui cambio i piatti del menu: per esempio «i primi sono carbonara, lasagne».». Nessuna azione.
+37. **«sì» / «ok» subito dopo una scrittura diretta** (`recent.created` ≤ 10 min, niente in sospeso) → «È già scritto: *Primi* • Carbonara • Lasagne. Vuoi
+    cambiare qualcosa?» (il blocco dei piatti appena scritti), invece di «Non ho niente da confermare».
