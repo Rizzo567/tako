@@ -3549,6 +3549,199 @@
      }
     }
    ]
+  },
+  {
+   "id": "MIG-M1",
+   "source": "migliorie 31/10 dal vivo M1 refusi: chiede, poi corregge (§7.35, §7.37)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I primi sono lasagna al forno, risoto ai fungi",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho letto «risoto ai fungi» come \\*Risotto ai funghi\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Lasagna al forno",
+        "Risotto ai funghi"
+       ]
+      }
+     }
+    },
+    {
+     "m": "i secondi sono cotoleta, arosto",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho letto «cotoleta» come \\*Cotoletta\\* e «arosto» come \\*Arrosto\\*"
+      ],
+      "notReply": [
+       "Va bene\\?[\\s\\S]*Va bene\\?"
+      ]
+     }
+    },
+    {
+     "m": "così com'è",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [
+        "Cotoleta",
+        "Arosto"
+       ]
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)è già scritto",
+       "Cotoleta",
+       "Arosto"
+      ],
+      "notReply": [
+       "Lasagna",
+       "\\*\\* "
+      ]
+     }
+    },
+    {
+     "m": "mandami pdf menù giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "\\*(?:Menu )?Menu Giorno\\*|Menu \\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "changedFromV1": "v221 ripeteva «Va bene?» per ogni refuso e nel «sì» finale rielencava anche i Primi: ora una sola riga e solo l’ultima scrittura"
+  },
+  {
+   "id": "MIG-M2",
+   "source": "migliorie 31/10 dal vivo M2 sì dopo scrittura + argomenti fuori perimetro (§7.36, §7.37)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "I primi sono carbonara, gricia",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Carbonara",
+        "Gricia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "È già scritto nel \\*Menu Cena\\*",
+       "Carbonara",
+       "Gricia"
+      ],
+      "notReply": [
+       "Lasagna",
+       "\\*\\* "
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "È già scritto nel \\*Menu Cena\\*",
+       "Carbonara",
+       "Gricia"
+      ],
+      "notReply": [
+       "Lasagna",
+       "\\*\\* "
+      ]
+     }
+    },
+    {
+     "m": "fai uno sconto del 10% sui primi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)scont",
+       "(?i)dashboard"
+      ]
+     }
+    },
+    {
+     "m": "carica la foto della carbonara",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)foto",
+       "(?i)dashboard"
+      ]
+     }
+    },
+    {
+     "m": "traduci il menu in inglese",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)traduzion",
+       "(?i)dashboard"
+      ]
+     }
+    },
+    {
+     "m": "a che ora apriamo domani?",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)orari",
+       "(?i)dashboard"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   },
+   "changedFromV1": "v221 nel «sì» rielencava piatti di un’altra conversazione (Menu Giorno) con etichette vuote «**»: ora solo l’ultima scrittura, col Menu"
   }
  ]
 }

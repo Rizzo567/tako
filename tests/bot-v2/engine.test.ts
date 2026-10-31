@@ -358,7 +358,16 @@ describe('bot v2 motore',()=>{
   const w=step(st,I({kind:'as_written'}),c.snap);expect(w.actions[0]).toMatchObject({kind:'create',name:'Risoto ai fungi'})
   const ok=conv().say('nei primi della cena inserisci gnocchi sorrentina, carbonara',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['gnocchi sorrentina','carbonara']}]});expect(ok.state.kind).toBe('idle')
   const d=conv();d.say('nei contorni della cena metti spinaci, carote',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:['spinaci','carote']}]})
-  expect(d.say('sì',{kind:'yes'}).reply).toBe('È già scritto: *Contorni* • Spinaci • Carote. Vuoi cambiare qualcosa?');expect(d.say('ok',{kind:'other',text:'ok'}).reply).toMatch(/^È già scritto/)
+  expect(d.say('sì',{kind:'yes'}).reply).toBe('È già scritto nel *Menu Cena*: *Contorni* • Spinaci • Carote. Vuoi cambiare qualcosa?');expect(d.say('ok',{kind:'other',text:'ok'}).reply).toMatch(/^È già scritto/)
   const sc=step({kind:'idle'},I({kind:'other',text:'voglio fare uno sconto del 10%'}),victoria());expect(sc.actions).toEqual([]);expect(sc.reply).toBe('Gli sconti e le offerte si fanno dalla dashboard.\n\nQui cambio i piatti del menu: per esempio «i primi sono carbonara, lasagne».')
   expect(step({kind:'idle'},I({kind:'other',text:'come metto la foto della pizza'}),victoria()).reply).toMatch(/^Le foto dei piatti/)})
+
+ it('§7.35/§7.37 forma: più refusi in una riga; «è già scritto» solo dell’ultimo gruppo, col Menu',()=>{
+  const c=conv()
+  const r=c.say('nei secondi della cena cotoleta, arosto',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'secondi',names:['cotoleta','arosto']}]})
+  expect(r.reply).toContain('Ho letto «cotoleta» come *Cotoletta* e «arosto» come *Arrosto*. Va bene? Rispondi *sì*, oppure *così com\'è* per scriverli esattamente come li hai scritti.')
+  expect(r.reply.match(/Ho letto/g)!.length).toBe(1)
+  const d=conv();d.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['lasagne']}]})
+  d.say('primi pranzo',{kind:'list',menu:{alias:'pranzo'},replace:false,lists:[{section:'primi',names:['carbonara','gricia']}]})
+  const y=d.say('sì',{kind:'yes'});expect(y.reply).toBe('È già scritto nel *Menu Giorno*: *Primi* • Carbonara • Gricia. Vuoi cambiare qualcosa?');expect(y.reply).not.toContain('**')})
 })

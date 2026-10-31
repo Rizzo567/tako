@@ -155,7 +155,7 @@ function resolveLists(parts:ListPart[],menu:RuleMenu,snap:Snapshot,ctxSec:string
  return out}
 /** §7.35: refusi nei nomi NUOVI → si chiede (mai correzione silenziosa). Nomi già in carta, nel lessico o nei dubbi restano come sono. */
 function spellFix(lists:Lists,menu:RuleMenu,snap:Snapshot,skip:string[]=[]):{lists:Lists,original:Record<string,string>,lines:string[]}{
- const vocab=[...vocabOf(snap),...(snap.lexicon?.names??[])],items=itemsOf(snap,menu),original:Record<string,string>={},lines:string[]=[]
+ const vocab=[...vocabOf(snap),...(snap.lexicon?.names??[])],items=itemsOf(snap,menu),original:Record<string,string>={},pairs:{said:string,fixed:string}[]=[]
  const out=lists.map(l=>({...l,names:l.names.map(n=>{
   if(skip.some(x=>plain(x)===plain(n))||findExisting(n,l.secId,items))return n
   // solo UNA lettera di differenza (§7.35), parola per parola; parole del locale o del lessico mai toccate
@@ -164,8 +164,8 @@ function spellFix(lists:Lists,menu:RuleMenu,snap:Snapshot,skip:string[]=[]):{lis
   // parola già nota anche nella lista larga di `food-words` (sonda: una lettera in più resta vicina solo a una parola che c'è davvero)
   const isKnown=(k:string)=>known.has(k)||foodish(k+'s')
   const f=n.split(/\s+/).map(w=>{const k=plain(w);if(k.length<5||isKnown(k))return w;const c=plain(fixSpelling(k,[]));return c!==k&&c.length>=5&&lev1(c,k)?c:w}).join(' ');if(plain(f)===plain(n))return n
-  const fixed=dishName(f,vocab);original[fixed]=n;lines.push(R.spellLine(n.toLowerCase(),fixed));return fixed})}))
- return{lists:out,original,lines}}
+  const fixed=dishName(f,vocab);original[fixed]=n;pairs.push({said:n.toLowerCase(),fixed});return fixed})}))
+ return{lists:out,original,lines:pairs.length?[R.spellLine(pairs)]:[]}}
 /** Piatti attuali del sottomenu non nominati (si eliminano con la sostituzione). */
 function replaceIds(snap:Snapshot,menu:RuleMenu,secId:string,names:string[]):string[]{
  const items=itemsOf(snap,menu),named=new Set(names.map(n=>findExisting(n,secId,items)?.id).filter((x):x is string=>!!x))
@@ -563,8 +563,12 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'undo':return snap.lastWriteAt!==undefined&&snap.now-snap.lastWriteAt>HISTORY_MS?res(R.UNDO_EXPIRED):res('',IDLE,{undo:true})
   case 'delete_menu':return cmdDeleteMenu(intent,snap,keep)
   case 'no':return res(R.NO_IDLE)
-  case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){const by=new Map<string,string[]>();for(const c of rc.created){const l=by.get(c.secId)??[];l.push(c.name);by.set(c.secId,l)}
-   return res(R.alreadyWritten([...by].map(([id,names])=>({sec:secName(snap,id),names}))))}
+  case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){
+   // solo l'ultimo gruppo: i piatti creati in coda con lo stesso Menu, nei sottomenu che quel Menu ha ancora
+   const atOf=(c:object)=>Number((c as {at?:number}).at??0),last=rc.created[rc.created.length-1]!,mid=last.menuId,lastAt=atOf(last),m=menuById(snap,mid),tail:typeof rc.created=[]
+   for(let i=rc.created.length-1;i>=0&&rc.created[i]!.menuId===mid&&atOf(rc.created[i]!)===lastAt;i--)tail.unshift(rc.created[i]!)
+   const by=new Map<string,string[]>();if(m)for(const c of tail){if(!secsOf(snap,m).some(x=>x.id===c.secId))continue;const l=by.get(c.secId)??[];l.push(c.name);by.set(c.secId,l)}
+   if(m&&by.size){const order=secsOf(snap,m).map(x=>x.id);return res(R.alreadyWritten(m.name,[...by].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])).map(([id,names])=>({sec:secName(snap,id),names}))),IDLE,{ctxMenuId:m.id})}}
    return res(R.NOTHING_PENDING)}
   case 'price':return cmdPrice(intent,snap)
   case 'availability':return cmdAvailability(intent,snap,keep,forced)
@@ -718,7 +722,8 @@ function recentOf(actions:MenuAction[],snap:Snapshot):StepResult['recent']{
    if(!removed.some(r=>same(r,e)))removed.push({...e,menuId:menuIdOf(it.menu),price:it.price})}
   else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(!sec)continue;const e={name:a.name,secId:sec.id}
    const k=removed.findIndex(r=>same(r,e));if(k>=0)removed.splice(k,1)
-   if(!created.some(c=>same(c,e)))created.push({...e,menuId:menuIdOf(sec.menu)})}}
+   // `at` per voce (campo in più, da aggiungere al contratto): serve a riconoscere l'ultimo gruppo scritto (§7.37)
+   if(!created.some(c=>same(c,e)))created.push({...e,menuId:menuIdOf(sec.menu),at:snap.now} as typeof created[number])}}
  return removed.length||created.length?{removed,created}:undefined}
 // ---------- §7.31–33 ----------
 const confirmed=(i:Intent)=>!!(i as {confirmed?:boolean}).confirmed

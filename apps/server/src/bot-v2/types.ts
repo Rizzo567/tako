@@ -46,7 +46,7 @@ export type State=
  |{kind:'names_ctx',menuId:string,secId:string}
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
 /** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */
-export type Recent={removed:{name:string,secId:string,menuId:string,price:number}[],created:{name:string,secId:string,menuId:string}[],at:number}
+export type Recent={removed:{name:string,secId:string,menuId:string,price:number,at?:number}[],created:{name:string,secId:string,menuId:string,/** istante della scrittura: serve a riconoscere l'ultimo gruppo scritto */at?:number}[],at:number}
 export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number}
 
 export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean}
