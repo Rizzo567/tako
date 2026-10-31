@@ -113,6 +113,8 @@ export function shortAnswer(p:string):IntentBody|null{
 const CHIT=/^(?:(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|buonanotte|grazie|ok|okay|perfetto|benissimo|ottimo|va bene)(?:\s+(?:mille|tante|ancora|grazie|ciao|a te|tutto|cosi|allora))*|tutti|me|a me|in che senso|che vuol dire|cioe|mi capisci(?:\s+(?:ora|adesso))?|(?:ma\s+)?mi hai capito|come funzioni|come funziona|come si usa|chi sei|cosa sai fare|cosa puoi fare|che sai fare)$/
 /** attese: «un attimo», «arrivo», «ora te li mando», «ci penso» (il motore risponde «aspetto») */
 const WAIT=/^(?:(?:ok|allora|si|scusa)\s+)?(?:un attimo|un momento|un secondo|un minuto|aspetta(?:\s+un\s+(?:attimo|momento|secondo|minuto))?|attendi|arrivo|(?:ora|adesso|dopo|tra poco|fra poco|poi)\s+te\s+(?:li|le|lo|la)\s+(?:mando|scrivo|dico|giro)|te\s+(?:li|le|lo|la)\s+(?:mando|scrivo|dico)\s+(?:dopo|tra poco|fra poco|subito)|dopo|piu tardi|tra poco|fra poco|ci penso(?:\s+io)?|ci devo pensare|fammi pensare|vediamo|devo vedere)(?:\s+grazie)?$/
+/** «voglio cambiare il nome del menu pranzo in …», «rinomina il menu …», «cambia nome al sottomenu …» */
+const RENAME=/\b(?:rinomin\w*|(?:cambi\w*|modific\w*|sistem\w*)\s+(?:il\s+|l\s+)?nome\s+(?:del|della|dei|al|alla|ai|a|di)\b|nome\s+(?:del|al|della)\s+(?:menu|sottomenu|sezione|categoria)\b|(?:menu|sottomenu|sezione|categoria)\s+(?:\w+\s+){0,3}(?:si\s+)?(?:chiam\w*|rinomin\w*))/
 const UNDO=/^(?:no\s+)?(?:annull\w*(?:\s+(?:tutto|l ultima(?:\s+(?:modifica|cosa))?|quello che hai fatto|la modifica))?|torna(?:re)? indietro|torna come prima|rimetti (?:tutto )?come (?:prima|era)|ripristina(?: tutto)?|disfa\w*)$/
 
 // ---------------- risposte a uno stato in sospeso ----------------
@@ -312,6 +314,9 @@ function readMoveRecent(t:string,snap:Snapshot):IntentBody|null{
 /** «c'è la carbonara?», «avete il tiramisù?» (presence) · «quanto costa il menu pranzo?», «quanto viene il completo» (formulas) · «cosa c'è nei primi?» (section). */
 function readAskInfo(t:string,snap:Snapshot):IntentBody|null{
  const pick=pickMenu(t,snap.menus),p=plain(t),isSec=SECW(snap),s=stripMenus(t,snap.menus).replace(/\s*\?+\s*$/,'')
+ // §7.34 «quali piatti ho messo oggi?», «cosa ho inserito?», «cosa c'è oggi nel menu pranzo?»
+ if(/^(?:(?:ma|e|allora|senti|scusa)\s+)*(?:quali|che|cosa|che cosa)\s+(?:piatti\s+)?(?:ho|abbiamo|hai)\s+(?:messo|inserito|aggiunto|scritto|cambiato|mess[oi])\b/.test(p)||/^(?:(?:ma|e|allora)\s+)*(?:cosa|che cosa|che)\s+(?:c\s*e|ce|abbiamo|avete)\s+(?:oggi|stasera|adesso|ora)?\s*(?:(?:nel|in|sul)\s+(?:menu|carta)\b.*|oggi|stasera)$/.test(p)||/^(?:(?:ma|e|allora)\s+)*(?:cosa|che cosa|che)\s+(?:c\s*e|ce)\s+(?:nel\s+)?menu\b/.test(p))
+  return{kind:'ask_info',what:'recent',menu:pickMenu(t.replace(/\boggi\b/gi,' '),snap.menus)} // «oggi» qui è il giorno, non il Menu Giorno
  const FORM=new RegExp('\\b(?:completo|solo primo|solo secondo|solo contorno|formul\\w*|opzion\\w*'+[...new Set(snap.menus.flatMap(m=>(m.formulas??[]).map(f=>plain(f.name))))].filter(Boolean).map(x=>'|'+esc(x)).join('')+')\\b')
  // prezzi delle opzioni del Menu
  if(/^(?:(?:ma|e|allora|senti|scusa)\s+)*(?:quanto|quant[oa]|qual\s+e|quali\s+sono|qual\s+e\s+il|mi\s+dici|dimmi)\b/.test(p)&&/\b(?:cost\w*|prezz\w*|viene|vengono|quanto)\b/.test(p)&&(/\bmenu\b/.test(p)&&!!pick||FORM.test(p))&&!/\d/.test(p)){
@@ -434,6 +439,8 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  if(/^(?:(?:i|gli|le|nei|negli|nelle)\s+)?[a-z]+$/.test(p)){const w=p.split(' ').pop()!;if(COURSES.includes(w)||snap.sections.some(x=>plain(x.name)===w))return rule({kind:'other',text:raw})}
  // 3) annulla
  if(UNDO.test(p)||UNDO.test(p0))return rule({kind:'undo'})
+ // 3a) §7.34: «come ieri» (non si torna al menu di ieri) e rinomina di Menu/sottomenu (si fa dalla dashboard) → other, mai un piatto
+ if(/^(?:(?:ok|allora|no|anzi|scusa)\s+)*(?:(?:ri)?mett\w*\s+(?:tutto\s+)?|fai\s+|torna\s+|lascia\s+)?(?:come|com\s*era)\s+(?:ieri|l altro ieri|la settimana scorsa|l altra volta|sabato|domenica|lunedi|martedi|mercoledi|giovedi|venerdi)(?:\s+.{0,20})?$/.test(p)||RENAME.test(p))return rule({kind:'other',text:raw})
  // 3b) parole in testa da scartare («anzi togli la tagliata», «scusa, nei primi metti …»): si rilegge il resto con le stesse regole
  {const t2=t.replace(/^(?:(?:anzi|no|aspetta|scusa|ok|okay|allora|ah|eh|oh)\b[\s,!.;:-]*)+/i,'').trim()
   if(t2&&t2!==t&&plain(t2))return readRules(t2,snap,state)}

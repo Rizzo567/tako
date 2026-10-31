@@ -155,3 +155,8 @@ export const sectionList=(sec:string,menu:string,names:string[])=>star(sec)+' de
 export const confirmFormula=(f:string,menu:string,price:number)=>'Metto '+star(f)+' del '+menuLabel(menu)+' a '+eur(price)+'? Rispondi *sì* per cambiarlo, *no* per lasciare stare.'
 export const askFormula=(menu:string,fs:{name:string,price:number}[])=>'Quale opzione del '+menuLabel(menu)+'?\n'+fs.map((f,k)=>(k+1)+'. '+f.name+' '+eur(f.price)).join('\n')+'\n\nRispondi col numero o col nome.'
 export const formulaSet=(f:string,menu:string,before:number,price:number)=>star(f)+' del '+menuLabel(menu)+': da '+eur(before)+' a *'+eur(price)+'*.'
+// ---------- §7.34 ----------
+export const RENAME_DASHBOARD='I nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.'
+export const NO_YESTERDAY='Non posso tornare al menu di ieri: scrivimi i piatti di oggi, per esempio «i primi sono carbonara, lasagne».'
+export const recentList=(blocks:{sec:string,names:string[]}[])=>'Oggi hai messo:\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.names.map(n=>'• '+n).join('\n')).join('\n\n')
+export const menuNow=(menu:string,blocks:{sec:string,names:string[]}[])=>'Adesso nel '+menuLabel(menu)+':\n\n'+blocks.map(b=>star(b.sec)+'\n'+(b.names.length?b.names.map(n=>'• '+n).join('\n'):'• nessun piatto')).join('\n\n')

@@ -22,7 +22,7 @@ export type Intent=(
  |{kind:'price',name:string,price:number,menu:MenuPick}
  |{kind:'availability',name:string,available:boolean,menu?:MenuPick}
  |{kind:'move_recent',section?:string,menu?:MenuPick}                            // §7.31 «no erano i primi», «era il menu pranzo»: sposta i piatti appena scritti
- |{kind:'ask_info',what:'presence'|'formulas'|'section',name?:string,section?:string,menu:MenuPick} // §7.32 domande di lettura, nessuna azione
+ |{kind:'ask_info',what:'presence'|'formulas'|'section'|'recent',name?:string,section?:string,menu:MenuPick} // recent = «quali piatti ho messo oggi?» // §7.32 domande di lettura, nessuna azione
  |{kind:'formula_price',menu:MenuPick,formula:string|null,price:number}        // §7.33 prezzo di un'opzione del Menu fisso (sempre con conferma)
  |{kind:'other',text:string}
 )&{confidence:number,source:'rules'|'haiku'}

@@ -128,7 +128,8 @@ function blocks(snap:Snapshot,menu:RuleMenu,actions:MenuAction[],secIds:Set<stri
 // ---------- elenchi ----------
 type Resolved={lists:Lists,doubts:Doubt[],unknown:{word:string,names:string[]}[],notPlaced:string[],priceIgnored?:boolean,inferred?:boolean,dropped?:string[],without?:{name:string,secId:string|null}[]}
 /** Pezzi che non sono piatti (rete sotto il lettore): numeri, aggettivi, comandi scritti come nome («sostituisci…», «senza…»). */
-const NOT_DISH=/^(?:\d+|un[oa]?|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tant[ie]|poch[ie]|buon[ie]|buonissim\w*|ottim[ie]|quest[ie]|quell[ie]|tutt[ie]|niente|nulla|uguali?|gli stessi|le stesse|stess[ie])$|^(?:sostituisc\w*|cambi\w*|togli\w*|elimin\w*|senza|leva\w*|via|no|non)\b|\bno$/
+const NOT_DISH=/^(?:\d+|un[oa]?|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tant[ie]|poch[ie]|buon[ie]|buonissim\w*|ottim[ie]|quest[ie]|quell[ie]|tutt[ie]|niente|nulla|uguali?|gli stessi|le stesse|stess[ie])$|\b(?:come (?:ieri|prima|l altra volta|la settimana scorsa|sempre)|di ieri|lo stesso)\b|^(?:sostituisc\w*|cambi\w*|togli\w*|elimin\w*|senza|leva\w*|via|no|non)\b|\bno$/
+const YESTERDAY=/\b(?:come (?:ieri|prima|l altra volta|la settimana scorsa|sempre)|di ieri|uguale|uguali|lo stesso|gli stessi|le stesse)\b/
 const FIXED_PRICE=/^(.*?)\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:€|euro)?$/i
 function addNames(lists:Lists,secId:string,names:string[]){let l=lists.find(x=>x.secId===secId);if(!l){l={secId,names:[]};lists.push(l)}
  for(const n of names)if(!l.names.some(x=>sameName(x,n)))l.names.push(n)}
@@ -165,10 +166,12 @@ const PRICE_TAIL=/^(.*?)\s+(?:a\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?$/i
 type Built={actions:MenuAction[],deleted:string[],already:{name:string,sec:string}[],needPrice:{name:string,secId:string}[],secIds:Set<string>}
 /** Azioni di un elenco: omonimo già nel Menu → riusato (torna visibile/disponibile), nuovo → creato (0 € nei Menu fissi), `clearIds`
  * non nominati → eliminati. Mai altri Menu. */
-function buildWrite(menu:RuleMenu,lists:Lists,clearIds:string[],snap:Snapshot,exclude:Set<string>=new Set()):Built{
+function buildWrite(menu:RuleMenu,lists:Lists,clearIds:string[],snap:Snapshot,exclude:Set<string>=new Set(),move=false):Built{
  const items=itemsOf(snap,menu).filter(r=>!exclude.has(r.id)),fixed=isFixed(menu),touched=new Set<string>(),keys=new Set<string>()
  const adds:MenuAction[]=[],already:Built['already']=[],needPrice:Built['needPrice']=[],secIds=new Set<string>()
  for(const l of lists)for(const n of l.names){const ex=findExisting(n,l.secId,items)
+  if(ex&&move&&!ex.hidden&&ex.sectionId&&ex.sectionId!==l.secId){if(touched.has(ex.id))continue;touched.add(ex.id);secIds.add(ex.sectionId);secIds.add(l.secId)
+   adds.push({kind:'delete',id:ex.id,soft:true},{kind:'create',sectionId:l.secId,name:ex.name,price:fixed?0:ex.price,description:null});continue}
   if(ex){if(touched.has(ex.id))continue;touched.add(ex.id);secIds.add(ex.sectionId??l.secId)
    if(ex.hidden)adds.push({kind:'hidden',id:ex.id,value:false});if(ex.available===false)adds.push({kind:'available',id:ex.id,value:true})
    if(!ex.hidden&&ex.available!==false)already.push({name:ex.name,sec:ex.section??secName(snap,l.secId)});continue}
@@ -345,13 +348,16 @@ function cmdList(intent:Extract<Intent,{kind:'list'}>,snap:Snapshot,keep:Keep):C
   if(hs.length===1){const h=hs[0]!;return res(R.dishTypo(h.name,h.menu,h.section),{kind:'ask_dish',text:park({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},keep),word:plain(w.name),options:[h.id],forced:{}})}
   if(hs.length>1){const opts=hs.slice(0,4);return res(R.dishWhich(w.name,opts),{kind:'ask_dish',text:park({kind:'remove',menu:{id:menu.id},names:[w.name],confidence:1,source:'rules'},keep),word:plain(w.name),options:opts.map(h=>h.id),forced:{}})}
   return res(R.dishNotFound([w.name],menu.name))}
- if(!r.lists.length&&!r.notPlaced.length&&r.dropped?.length)return res(R.notUnderstood(menu.name))
+ if(!r.lists.length&&!r.notPlaced.length&&r.dropped?.length)return res(r.dropped.some(n=>YESTERDAY.test(plain(n)))?R.NO_YESTERDAY:R.notUnderstood(menu.name))
  if(!r.lists.length)return r.notPlaced.length?withSectionAsk(res(R.join(notes)),menu,r.notPlaced,snap,keep):res(R.join([R.NOTHING_TO_DO,...notes]))
  const emptied=intent.replace?intent.lists.filter(l=>plain(l.section)&&!l.names.some(n=>plain(n))&&!(l.doubts??[]).length).map(l=>secOf(l.section,secsOf(snap,menu))).filter((x):x is SectionRef=>!!x&&!r.lists.some(y=>y.secId===x.id)):[]
  const clearIds=intent.replace?[...r.lists.flatMap(l=>replaceIds(snap,menu,l.secId,l.names)),...itemsOf(snap,menu).filter(x=>emptied.some(e=>e.id===x.sectionId)).map(x=>x.id)]:[]
  const st:Propose={kind:'propose',menuId:menu.id,lists:r.lists,clearIds,doubts:r.doubts}
  if(intent.guessed||visibleClear(st,snap).length)st.confirm=true
  if(st.confirm||r.doubts.length)return withSectionAsk(res(proposalText(st,snap,'new',{guessed:!!intent.guessed,notes}),tidy(st)),menu,r.notPlaced,snap,keep)
+ if(!intent.replace){const its=itemsOf(snap,menu),mv=r.lists.flatMap(l=>l.names.map(n=>({l,ex:findExisting(n,l.secId,its)}))).filter(x=>x.ex&&!x.ex.hidden&&x.ex.sectionId!==x.l.secId&&!its.some(i=>i.sectionId===x.l.secId&&sameName(i.name,x.ex!.name)))
+  if(mv.length&&!confirmed(intent))return askConfirm({...intent,menu:{id:menu.id}},R.confirmMove(mv.map(x=>x.ex!.name),mv[0]!.ex!.section??'',secName(snap,mv[0]!.l.secId),menu.name,menu.name),keep)
+  if(mv.length){const w=writeResult(menu,buildWrite(menu,r.lists,clearIds,snap,new Set(),true),snap,notes,keep);return{...w,reply:w.reply.replace(R.UNDO_TAIL,R.movedLine(mv.map(x=>x.ex!.name))+'\n\n'+R.UNDO_TAIL)}}}
  return withSectionAsk(writeResult(menu,buildWrite(menu,r.lists,clearIds,snap),snap,notes,keep),menu,r.notPlaced,snap,keep)}
 /** Piatti esistenti con quel nome: nome intero → inizio del nome / parole uguali o stessa radice → refuso; il primo livello che trova vince. */
 const SIGSTOP=new Set(['al','alla','alle','allo','all','ai','agli','di','del','della','dello','dei','degli','delle','dell','con','e','ed','in','la','il','lo','l','le','i','gli','un','una','uno','da','nel','nella','sul','sulla','a'])
@@ -490,8 +496,11 @@ function recentRemoval(name:string,snap:Snapshot):{menu:RuleMenu,secId:string|nu
  return{menu,secId:snap.sections.some(s=>s.id===x.secId)?x.secId:null,last:snap.lastWriteAt===undefined||Math.abs(snap.lastWriteAt-rc.at)<1000,names:[x.name,...rc.removed.filter(r=>r!==x).map(r=>r.name)],price:x.price}}
 function cmdRestore(names0:string[],pick:MenuPick,snap:Snapshot,keep:Keep):Cmd{
  const prices=new Map<string,string>()
+ // «rimettilo/rimettila»: l'ultimo piatto tolto
+ if(!names0.some(n=>plain(n))){const rc=snap.recent,last=rc&&snap.now-rc.at<=HISTORY_MS?rc.removed[rc.removed.length-1]:undefined;if(last)names0=[last.name]}
  const names=names0.filter(n=>plain(n)).map(n=>{const m=n.trim().match(PRICE_TAIL);if(m&&plain(m[1]!)){prices.set(m[1]!.trim(),m[2]!);return m[1]!.trim()}return n})
  if(!names.length)return res(R.notUnderstood(ctxName(snap)))
+ if(names.every(n=>YESTERDAY.test(plain(n))))return res(R.NO_YESTERDAY)
  const scope=pick?dishScopes(pick,snap,keep)[0]!:snap.items
  const hidden=names.map(n=>scope.find(r=>r.hidden&&(sameName(r.name,n)||findDish(n,[r]).length>0))),rest=names.filter((_,i)=>!hidden[i])
  const recs=rest.map(n=>({n,r:recentRemoval(n,snap)}))
@@ -509,9 +518,14 @@ function cmdRestore(names0:string[],pick:MenuPick,snap:Snapshot,keep:Keep):Cmd{
 /** «cambiamo il menu cena di stasera» e simili (`other` che nomina un Menu): guida fissa (§7.7), nessuna azione. */
 const WAIT=/^(?:(?:ok|okay|va bene|si|allora)\s+)?(?:un attimo|un momento|attimo|momento|aspetta|aspettami|arrivo|ora te li (?:mando|scrivo)|adesso te li (?:mando|scrivo)|te li (?:mando|scrivo)(?: dopo| tra poco)?|dopo|ci penso|fammi pensare|tra poco|fra poco)(?:\s+(?:e|che)\s+.*)?$/
 function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP,keep:Keep=null):Cmd{const p=plain(text)
+ // «rimettilo/rimettila/rimettili»: l'ultimo piatto tolto (rete sotto il lettore)
+ if(/^(?:(?:ok|si|allora|no)\s+)?(?:rimett\w*l[oaie]|rimett\w*l[oaie] (?:pure|dai|subito)|mettil[oaie] di nuovo)$/.test(p)){const lastOwner=[...snap.history].filter(t=>t.role==='owner'&&plain(t.text)!==p).sort((x,y)=>y.at-x.at)[0]
+  if(lastOwner&&/\b(?:togli\w*|elimin\w*|lev[ai]\w*|cancell\w*|rimuov\w*|via)\b/.test(plain(lastOwner.text)))return cmdRestore([],null,snap,keep)}
  // attesa/cortesia: niente «Non ho capito», lo stato resta com'è
  if(WAIT.test(p)){const nc=keep?.kind==='names_ctx'?keep:null,m=nc&&menuById(snap,nc.menuId)
   return res(nc&&m?R.waitingFor(secName(snap,nc.secId),m.name):R.WAITING)}
+ if(/\b(?:rinomin\w*|cambi\w* (?:il |anche il )?nome|cambia\w* nome|nome del (?:menu|sottomenu)|chiamar\w*|chiamal\w*)\b/.test(p))return res(R.RENAME_DASHBOARD)
+ if(YESTERDAY.test(p)&&/\b(?:rimett\w*|torn\w*|ieri)\b/.test(p))return res(R.NO_YESTERDAY)
  {const ms=menusIn(text,snap.menus);if(ms.length===1&&/\b(?:cambi\w*|modific\w*|aggiorn\w*|rifacciamo|rifare|facciamo|sistem\w*|prepar\w*)\b/.test(p))return res(R.sessionGuide(ms[0]!.name),IDLE,{ctxMenuId:ms[0]!.id})}
  if(/\bgrazie\b|^(?:ok|okay|perfetto|ottimo|va bene|bene|benissimo|gentilissim\w*|bravo|brava)\b/.test(p))return res(R.THANKS)
  if(/^(?:ciao|buongiorno|buon giorno|buonasera|buona sera|salve|ehi|hey|eccomi)\b/.test(p))return res(R.greeting(ctxName(snap)))
@@ -665,13 +679,20 @@ function gated(intent:Intent,snap:Snapshot,keep:Keep):Cmd{
  else q=R.confirmGeneric(r.reply.split('\n\n').filter(x=>x!==R.UNDO_TAIL).join('\n\n'))
  const st:State={kind:'ask_confirm',intent:asRules(fixed),question:q};if(keep)st.prev=keep
  return res(q,st)}
-/** Piatti tolti/creati da questa scrittura (il route li salva in `Saved.recent`). */
+/** Piatti tolti/creati nella finestra di 10 minuti (il route li salva in `Saved.recent`): quelli di prima + questa scrittura, senza doppioni.
+ * Un piatto creato e poi tolto passa dai creati ai tolti (si può rimettere); uno tolto e poi rimesso torna fra i creati. */
 function recentOf(actions:MenuAction[],snap:Snapshot):StepResult['recent']{
- const removed:NonNullable<StepResult['recent']>['removed']=[],created:NonNullable<StepResult['recent']>['created']=[]
+ const old=snap.recent&&snap.now-snap.recent.at<=HISTORY_MS?snap.recent:null
+ const removed:NonNullable<StepResult['recent']>['removed']=[...(old?.removed??[])],created:NonNullable<StepResult['recent']>['created']=[...(old?.created??[])]
+ const same=(a:{name:string,secId:string},b:{name:string,secId:string})=>a.secId===b.secId&&plain(a.name)===plain(b.name)
  const menuIdOf=(menuName:string)=>snap.menus.find(m=>m.name===menuName)?.id??''
  for(const a of actions){const x=a as any
-  if(a.kind==='delete'){const it=snap.items.find(i=>i.id===x.id);if(it&&it.sectionId)removed.push({name:it.name,secId:it.sectionId,menuId:menuIdOf(it.menu),price:it.price})}
-  else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(sec)created.push({name:a.name,secId:sec.id,menuId:menuIdOf(sec.menu)})}}
+  if(a.kind==='delete'){const it=snap.items.find(i=>i.id===x.id);if(!it||!it.sectionId)continue;const e={name:it.name,secId:it.sectionId}
+   const k=created.findIndex(c=>same(c,e));if(k>=0)created.splice(k,1)
+   if(!removed.some(r=>same(r,e)))removed.push({...e,menuId:menuIdOf(it.menu),price:it.price})}
+  else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(!sec)continue;const e={name:a.name,secId:sec.id}
+   const k=removed.findIndex(r=>same(r,e));if(k>=0)removed.splice(k,1)
+   if(!created.some(c=>same(c,e)))created.push({...e,menuId:menuIdOf(sec.menu)})}}
  return removed.length||created.length?{removed,created}:undefined}
 // ---------- §7.31–33 ----------
 const confirmed=(i:Intent)=>!!(i as {confirmed?:boolean}).confirmed
@@ -699,6 +720,12 @@ function cmdInfo(intent:Extract<Intent,{kind:'ask_info'}>,snap:Snapshot,keep:Kee
   if(!hs.length)return res(R.presenceNo(name,menu?.name??null))
   const av=hs.filter(h=>h.available!==false);if(!av.length)return res(R.presenceSoldOut(hs[0]!.name,hs[0]!.section,hs[0]!.menu))
   return res(R.presenceYes(av.slice(0,3),av.length>3))}
+ if(intent.what==='recent'){const rc=snap.recent
+  if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){const bySec=new Map<string,string[]>();for(const c of rc.created){const l=bySec.get(c.secId)??[];l.push(c.name);bySec.set(c.secId,l)}
+   const order=snap.sections.map(x=>x.id),m=menuById(snap,rc.created[0]!.menuId)
+   return res(R.recentList([...bySec].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])).map(([id,names])=>({sec:secName(snap,id),names}))),IDLE,m?{ctxMenuId:m.id}:{})}
+  const m=menuById(snap,ctxMenu(keep))??historyMenu(snap);if(!m)return res(R.askPdf(snap.menus.map(x=>x.name)).split('\n')[0]!.replace('ti mando in PDF','vuoi vedere'))
+  return res(R.menuNow(m.name,secsOf(snap,m).map(sc=>({sec:sc.name,names:itemsOf(snap,m).filter(i=>i.sectionId===sc.id&&!i.hidden).map(i=>i.name)}))),IDLE,{ctxMenuId:m.id})}
  const words=intent.what==='section'&&intent.section?[intent.section]:[]
  const mr=resolveMenu(intent.menu,snap,{sections:words,ctxMenuId:ctxMenu(keep)})
  if(mr.kind==='ask'){const opts=intent.what==='formulas'?mr.options.filter(m=>isFixed(m)):mr.options;return askMenuState(intent,opts.length?opts:mr.options,keep)}

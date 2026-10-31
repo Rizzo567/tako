@@ -509,3 +509,16 @@ describe('rifiniture §7.29–33',()=>{
   const PROP:State={kind:'propose',menuId:CENA,lists:[{secId:'x',names:['Coppa']}],clearIds:[],doubts:[]}
   expectRead('grazie ciao',{kind:'other',text:'grazie ciao'},PROP);expectRead('ok',{kind:'yes'},PROP)})
 })
+
+describe('SPEC §7.34',()=>{
+ it('ask_info recent',()=>{
+  expectRead('quali piatti ho messo oggi?',{kind:'ask_info',what:'recent',menu:null})
+  expectRead('cosa ho inserito?',{kind:'ask_info',what:'recent',menu:null})
+  expectRead("cosa c'è oggi nel menu pranzo?",{kind:'ask_info',what:'recent',menu:{id:GIORNO}})
+  expectRead("cosa c'è nei primi?",{kind:'ask_info',what:'section',section:'Primi',menu:null})
+  expect(body(parseHaikuIntent(card({kind:'ask_info',what:'recent',menu:'Menu Cena'}),'x',S))).toEqual({kind:'ask_info',what:'recent',menu:{id:CENA}})})
+ it('«come ieri» e rinomina → other dalle regole',()=>{
+  for(const t of ['rimetti come ieri','metti come ieri','come ieri','voglio cambiare il nome del menu pranzo in Pranzo veloce','rinomina il menu cena','cambia nome al sottomenu contorni']){const r=read(t);expect(r,t).toMatchObject({kind:'other',text:t,source:'rules',confidence:1})}})
+ it('«metti la gricia nei secondi» resta list replace:false sui Secondi',()=>{
+  expectRead('metti la gricia nei secondi',{kind:'list',menu:null,lists:[{section:'Secondi',names:['gricia']}],replace:false})})
+})

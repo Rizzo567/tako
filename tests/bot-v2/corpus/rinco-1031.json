@@ -575,6 +575,143 @@
     ]
    },
    "changedFromV1": "§7.29/§7.32/§7.33: v218 svuotava il Menu Giorno con «cancella tutto» e non rispondeva alle domande"
+  },
+  {
+   "id": "RK-9",
+   "source": "frasi per Haiku 31/10 dal vivo H2 frasi per Haiku (§7.34)",
+   "start": "victoria",
+   "script": {
+    "aumenta tutti i primi di 1 euro": {
+     "kind": "other",
+     "text": "aumenta tutti i primi di 1 euro",
+     "confidence": 0.5,
+     "source": "haiku"
+    }
+   },
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [],
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono carbonara, gricia",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Primi": [
+        "Carbonara",
+        "Gricia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "aumenta tutti i primi di 1 euro",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)non ho capito|prezzo fisso"
+      ]
+     }
+    },
+    {
+     "m": "la carbonara non è piu disponibile",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Menu Giorno › Primi › Carbonara": false
+      }
+     }
+    },
+    {
+     "m": "metti la gricia nei secondi",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Sposto",
+       "\\*Gricia\\*",
+       "\\*Secondi\\*",
+       "\\?"
+      ],
+      "notReply": [
+       "(?i)già nel"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Gricia"
+       ]
+      },
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Gricia"
+       ]
+      }
+     }
+    },
+    {
+     "m": "quali piatti ho messo oggi?",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Carbonara",
+       "Gricia"
+      ]
+     }
+    },
+    {
+     "m": "rimetti come ieri",
+     "expect": {
+      "same": true,
+      "hasNot": {
+       "Menu Giorno › Primi": [
+        "Come ieri"
+       ],
+       "Menu Giorno › Secondi": [
+        "Come ieri"
+       ],
+       "Menu Giorno › Contorni": [
+        "Come ieri"
+       ]
+      }
+     }
+    },
+    {
+     "m": "voglio cambiare il nome del menu pranzo in menu del giorno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "(?i)dashboard"
+      ],
+      "notReply": [
+       "(?i)scrivimi i piatti per portata"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Alla carta",
+     "Drinks"
+    ],
+    "menuPresent": [
+     "Menu Giorno"
+    ]
+   }
   }
  ]
 }

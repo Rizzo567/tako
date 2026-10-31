@@ -242,6 +242,8 @@ describe('bot v2 motore',()=>{
   const c=conv()
   c.say('togli il nodino',{kind:'remove',menu:{alias:'cena'},names:['nodino alla griglia']})
   const back=c.say('rimetti il nodino',{kind:'restore',menu:null,names:['nodino']});expect(back.undo).toBe(true)
+  { const d=conv();d.say('togli la cotoletta',{kind:'remove',menu:{alias:'pranzo'},names:['cotoletta di nodino']});const rr=d.say('rimettila',{kind:'other',text:'rimettila'});expect(rr.undo).toBe(true)
+    const e2=conv();e2.say('la cotoletta è finita',{kind:'availability',name:'cotoletta di nodino',available:false});expect(e2.say('rimettila',{kind:'other',text:'rimettila'}).actions).toEqual([]) }
   const nf=step({kind:'idle'},I({kind:'restore',menu:null,names:['tiramisù']}),victoria());expect(nf.reply).toMatch(/^Non trovo \*Tiramisù\* fra i piatti tolti/)
   const k=step({kind:'idle'},I({kind:'clear',menu:{alias:'cena'},sections:'all',keep:['patate al forno']}),victoria());expect(k.actions.length).toBe(9);expect(k.reply).toContain('Restano: *Patate al forno*.')
   const g=step({kind:'idle'},I({kind:'other',text:'cambiamo il menu cena di stasera'}),victoria());expect(g.reply).toBe('Ok, il *Menu Cena*: scrivimi i piatti per portata, per esempio «i primi sono carbonara, lasagne». I sottomenu che non nomini restano come sono.')
@@ -333,4 +335,16 @@ describe('bot v2 motore',()=>{
   const y=step(q.state,I({kind:'yes'}),s);expect(y.actions[0]).toMatchObject({kind:'set_formula',name:'Completo',price:13,before:12})
   const w=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:null,price:15}),s);expect(w.reply).toMatch(/^Quale opzione del \*Menu Giorno\*\?\n1\. Completo 12 €/)
   const w2=step(w.state,I({kind:'number',n:2}),s);expect(w2.reply).toBe('Metto *Solo primo* del *Menu Giorno* a 15 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.')})
+
+ it('§7.34: sposta un piatto già in carta, «cosa ho messo oggi», rinomina, «come ieri»',()=>{
+  const c=conv()
+  const q=c.say('nei primi della cena metti il nodino alla griglia',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['nodino alla griglia']}]})
+  expect(q.actions).toEqual([]);expect(q.reply).toBe('Sposto *Nodino alla griglia* dai *Secondi* ai *Primi* del *Menu Cena*? Rispondi *sì* per spostarlo, *no* per lasciare stare.')
+  const y=c.say('sì',{kind:'yes'});expect(vis(c.snap,'Menu Cena','Primi')).toContain('Nodino alla griglia');expect(vis(c.snap,'Menu Cena','Secondi')).not.toContain('Nodino alla griglia');expect(y.reply).toContain('Spostato: *Nodino alla griglia*.')
+  c.say('nei contorni della cena metti spinaci, carote',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:['spinaci','carote']}]})
+  expect(c.say('cosa ho messo oggi?',{kind:'ask_info',what:'recent',menu:null}).reply).toBe('Oggi hai messo:\n\n*Primi*\n• Nodino alla griglia\n\n*Contorni*\n• Spinaci\n• Carote')
+  const now=step({kind:'idle'},I({kind:'ask_info',what:'recent',menu:null}),{...victoria(),ctxMenuId:menuId(victoria(),'Menu Giorno')});expect(now.reply).toMatch(/^Adesso nel \*Menu Giorno\*:\n\n\*Primi\*\n• nessun piatto/);expect(now.actions).toEqual([])
+  for(const t of ['voglio cambiare il nome del menu pranzo','rinomina i primi in paste'])expect(step({kind:'idle'},I({kind:'other',text:t}),victoria()).reply).toBe('I nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.')
+  const ie=step({kind:'idle'},I({kind:'restore',menu:null,names:['come ieri']}),victoria());expect(ie.actions).toEqual([]);expect(ie.reply).toMatch(/^Non posso tornare al menu di ieri/)
+  const il=step({kind:'idle'},I({kind:'list',menu:{alias:'pranzo'},replace:false,lists:[{section:'primi',names:['come ieri']}]}),victoria());expect(il.actions).toEqual([]);expect(il.reply).toMatch(/^Non posso tornare al menu di ieri/)})
 })

@@ -33,7 +33,7 @@ export const INTENT_SCHEMA={type:'object',additionalProperties:false,
   all_sections:{type:'boolean'},
   keep:strs,
   section:nullable('string'),
-  what:{type:'string',enum:['presence','formulas','section','none']},
+  what:{type:'string',enum:['presence','formulas','section','recent','none']},
   formula:nullable('string'),
   lists:{type:'array',items:{type:'object',additionalProperties:false,required:['section','names'],properties:{section:{type:'string'},names:strs}}},
   replace:{type:'boolean'},
@@ -76,7 +76,8 @@ kind:
 - "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name; menu se detto.
 - "move_recent": ripensamento sui piatti APPENA scritti: «no erano i primi», «erano secondi» → section; «era il menu pranzo» → menu.
 - "ask_info": domanda di lettura, nessuna modifica. what="presence" («c'è la carbonara?», name = il piatto), what="formulas»
-  («quanto costa il menu pranzo?», «quanto viene il completo»), what="section" («cosa c'è nei primi?», section = il sottomenu); menu se detto.
+  («quanto costa il menu pranzo?», «quanto viene il completo»), what="section" («cosa c'è nei primi?», section = il sottomenu), what="recent" («quali piatti ho messo oggi?», «cosa c'è oggi nel menu
+  pranzo?»); menu se detto. «rinomina il menu…», «cambia il nome al sottomenu…», «come ieri» → "other".
 - "formula_price": prezzo di un'opzione del Menu a prezzo fisso («metti il menu pranzo a 15 euro», «il completo a 13», «solo primo a 10»):
   menu, formula (il nome dell'opzione detta, o null), price.
 - "other": tutto il resto (saluti, domande, lamentele, richieste che non sono nell'elenco sopra, aumenti di prezzo in blocco, ecc.).
@@ -174,6 +175,7 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
   case 'ask_info':{const m=menu();if(m===undefined||m==='all')return null
    if(r.what==='presence'){const name=typeof r.name==='string'?r.name.trim():'';return name?done({kind:'ask_info',what:'presence',name,menu:m}):null}
    if(r.what==='formulas')return done({kind:'ask_info',what:'formulas',menu:m})
+   if(r.what==='recent')return done({kind:'ask_info',what:'recent',menu:m})
    if(r.what==='section'){const sec=typeof r.section==='string'?r.section.trim():'';return sec?done({kind:'ask_info',what:'section',section:sec,menu:m}):null}
    return null}
   case 'formula_price':{const m=menu(),price=r.price;if(m===undefined||m==='all'||typeof price!=='number'||!(price>0)||price>1000)return null;const f=typeof r.formula==='string'&&r.formula.trim()?r.formula.trim():null;return done({kind:'formula_price',menu:m,formula:f,price})}
