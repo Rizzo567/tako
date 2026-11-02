@@ -342,6 +342,8 @@ describe('bot v2 motore',()=>{
   const b=step(a.state,I({kind:'other',text:'completo'}),s);expect(b.actions).toEqual([]);expect(b.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(b.reply).toBe('A che prezzo metto *Completo* del *Menu Giorno* (ora 12 €)? Scrivimi per esempio «16» o «16,50».')
   const c=step(b.state,I({kind:'number',n:16}),s);expect(c.actions).toEqual([expect.objectContaining({kind:'set_formula',name:'Completo',price:16,before:12})]);expect(c.state.kind).toBe('idle');expect(c.reply).toContain('*Completo* del *Menu Giorno*: da 12 € a *16 €*.')
   const n=step(b.state,I({kind:'no'}),s);expect(n.actions).toEqual([]);expect(n.state.kind).toBe('idle')
+  // «2» alla domanda sulla cifra sembra un numero di opzione: conferma, non scrittura
+  const two=step(b.state,I({kind:'number',n:2}),s);expect(two.actions).toEqual([]);expect(two.reply).toBe('Metto *Completo* del *Menu Giorno* a 2 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.');expect(step(two.state,I({kind:'no'}),s).actions).toEqual([])
   // un comando nuovo non spegne la domanda: si ripete in coda (§7.22)
   const k=step(b.state,I({kind:'pdf',menu:{alias:'cena'}}),s);expect(k.pdf).toBeDefined();expect(k.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(k.reply).toContain('A che prezzo metto *Completo*')
   const d=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'cena'},formula:'completo',price:0}),s);expect(d.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(d.reply).toContain('(ora 16,90 €)')

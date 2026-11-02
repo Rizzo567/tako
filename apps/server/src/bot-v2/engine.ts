@@ -651,7 +651,9 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   const price=intent.kind==='formula_price'||intent.kind==='price'?intent.price:intent.kind==='number'?intent.n:NaN
   if(!(price>0)||!Number.isFinite(price))return null
   if(intent.kind==='formula_price'&&intent.formula&&intent.formula!=='*'&&state.formula!=='*'&&plain(intent.formula)!==plain(state.formula))return null
-  return finish(cmdFormula({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price,confirmed:true,...RULES} as unknown as Extract<Intent,{kind:'formula_price'}>,snap,keep),keep,snap)}
+  // a prova di sbaglio: una cifra che sembra il numero di un'opzione («2» per «Solo primo») non si scrive, si conferma
+  const nOpts=(menuById(snap,state.menuId)?.formulas??[]).length,sure=Number.isInteger(price)&&price<=Math.max(nOpts,3)?false:true
+  return finish(cmdFormula({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price,confirmed:sure,...RULES} as unknown as Extract<Intent,{kind:'formula_price'}>,snap,keep),keep,snap)}
  if(state.kind==='ask_section'){
   const menu=menuById(snap,state.menuId);if(!menu)return null
   const secs=state.options.map(id=>snap.sections.find(s=>s.id===id)).filter((s):s is SectionRef=>!!s)

@@ -3890,6 +3890,17 @@
      "note": "senza Menu detto vale il Menu di contesto (appena toccato)"
     },
     {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 2 €\\? Rispondi \\*sì\\*"
+      ]
+     },
+     "note": "«2» alla domanda sulla cifra: sembra un'opzione → conferma, mai scrittura"
+    },
+    {
      "m": "no",
      "expect": {
       "noModel": true,

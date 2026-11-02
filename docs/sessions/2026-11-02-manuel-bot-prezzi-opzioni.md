@@ -23,7 +23,7 @@ e quanto si vuole mettere». Ramo `codex/manuel-bot-luisa-1028`.
 
 ## Rilascio (candidato v223, non ancora online)
 - Bundle = online v222 + solo il delta del ramo (merge a tre vie con i percorsi temporanei della build normalizzati; delta identico, 64 righe), avvio
-  locale Deno PASS. sha256 `fe97fa47327f32048d07d5a4cbd6f9e317b368917545a36b26a6b6418178d202`.
+  locale Deno PASS. sha256 `23aa9b40f1720bcaeb4bf3933889728294addd55e60239791ec1e723a6aa68ca`.
 - `~/.config/tako-webapp/bot-rl-20261029/release-backend-v223.mjs --apply` (controlla online = v222 sha `596ec4c6…` prima di pubblicare), poi
   `verify-post-v223.mjs`. Rollback: `pre-release-*` creato dal rilascio (sorgente v222) o `candidate-v222-backup.ts`.
 
