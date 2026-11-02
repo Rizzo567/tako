@@ -21,7 +21,7 @@ e quanto si vuole mettere». Ramo `codex/manuel-bot-luisa-1028`.
   harness (route vero, Twilio finto). `tsc` server pulito.
 - Documenti: SPEC §7.38, STATO, README del corpus.
 
-## Rilascio (candidato v223, non ancora online)
+## Rilascio — v223 ONLINE dal 02/11 (Manuel: «procedi»; ricevuta `release-receipt-v223.json`, verify-post matches:true)
 - Bundle = online v222 + solo il delta del ramo (merge a tre vie con i percorsi temporanei della build normalizzati; delta identico, 64 righe), avvio
   locale Deno PASS. sha256 `b90992ce957b5fc66d45fb8cc5236c9dced9c11ed1ba3f514a79023aca346576`.
 - `~/.config/tako-webapp/bot-rl-20261029/release-backend-v223.mjs --apply` (controlla online = v222 sha `596ec4c6…` prima di pubblicare), poi

@@ -8,7 +8,7 @@
   risposta alla cifra scrive subito con «annulla»), risposte nuove. Prove: reader/engine §7.38, corpus FP-1/2/3 (674 casi), banco harness 15 conversazioni.
 - Candidato v223 = online v222 + solo il delta (merge a tre vie normalizzato, delta identico 64 righe, avvio locale PASS):
   sha256 `b90992ce957b5fc66d45fb8cc5236c9dced9c11ed1ba3f514a79023aca346576`, scripts `release-backend-v223.mjs` / `verify-post-v223.mjs` in
-  `~/.config/tako-webapp/bot-rl-20261029/` (copia del candidato v222 in `candidate-v222-backup.ts`). **Non ancora online**: rilascio su autorizzazione di Manuel.
+  `~/.config/tako-webapp/bot-rl-20261029/` (copia del candidato v222 in `candidate-v222-backup.ts`). **Online: v223 dal 02/11 (Manuel: «procedi»)**, ACTIVE, sorgente riscaricato = candidato. Rollback: `pre-release-*` più recente (sorgente v222) o `candidate-v222-backup.ts`.
 - Il cambio prezzi vero di Victoria (pranzo come cena) non è stato fatto: lo fa Luisa in chat (anche col v222: «metti menù giorno 16.90» → «completo» → «sì»)
   oppure Manuel lo autorizza esplicitamente.
 
