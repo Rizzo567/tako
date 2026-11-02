@@ -336,6 +336,21 @@ describe('bot v2 motore',()=>{
   const w=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:null,price:15}),s);expect(w.reply).toMatch(/^Quale opzione del \*Menu Giorno\*\?\n1\. Completo 12 €/)
   const w2=step(w.state,I({kind:'number',n:2}),s);expect(w2.reply).toBe('Metto *Solo primo* del *Menu Giorno* a 15 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.')})
 
+ it('§7.38: prezzo non detto → opzione, poi cifra, poi scrittura diretta; «tutti» = tutte le opzioni (conferma se la cifra era nel comando)',()=>{
+  const s=victoria()
+  const a=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:null,price:0}),s);expect(a.actions).toEqual([]);expect(a.reply).toMatch(/^Quale opzione del \*Menu Giorno\*\?/)
+  const b=step(a.state,I({kind:'other',text:'completo'}),s);expect(b.actions).toEqual([]);expect(b.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(b.reply).toBe('A che prezzo metto *Completo* del *Menu Giorno* (ora 12 €)? Scrivimi per esempio «16» o «16,50».')
+  const c=step(b.state,I({kind:'number',n:16}),s);expect(c.actions).toEqual([expect.objectContaining({kind:'set_formula',name:'Completo',price:16,before:12})]);expect(c.state.kind).toBe('idle');expect(c.reply).toContain('*Completo* del *Menu Giorno*: da 12 € a *16 €*.')
+  const n=step(b.state,I({kind:'no'}),s);expect(n.actions).toEqual([]);expect(n.state.kind).toBe('idle')
+  // un comando nuovo non spegne la domanda: si ripete in coda (§7.22)
+  const k=step(b.state,I({kind:'pdf',menu:{alias:'cena'}}),s);expect(k.pdf).toBeDefined();expect(k.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(k.reply).toContain('A che prezzo metto *Completo*')
+  const d=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'cena'},formula:'completo',price:0}),s);expect(d.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(d.reply).toContain('(ora 16,90 €)')
+  const t=step(a.state,I({kind:'all'}),s);expect(t.state).toMatchObject({kind:'ask_formula_price',formula:'*'});expect(t.reply).toMatch(/^A che prezzo metto tutte le opzioni del \*Menu Giorno\*/)
+  const t2=step(t.state,I({kind:'number',n:16}),s);expect(t2.actions.map((x:any)=>x.name)).toEqual(['Completo','Solo primo','Solo secondo']);expect(t2.actions.every((x:any)=>x.kind==='set_formula'&&x.price===16)).toBe(true)
+  const w=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'pranzo'},formula:null,price:15}),s)
+  const wa=step(w.state,I({kind:'all'}),s);expect(wa.actions).toEqual([]);expect(wa.reply).toBe('Metto *Completo*, *Solo primo* e *Solo secondo* del *Menu Giorno* a 15 €? Rispondi *sì* per cambiarli, *no* per lasciare stare.')
+  const wy=step(wa.state,I({kind:'yes'}),s);expect(wy.actions).toHaveLength(3);expect(wy.actions.every((x:any)=>x.kind==='set_formula'&&x.price===15)).toBe(true)})
+
  it('§7.34: sposta un piatto già in carta, «cosa ho messo oggi», rinomina, «come ieri»',()=>{
   const c=conv()
   const q=c.say('nei primi della cena metti il nodino alla griglia',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['nodino alla griglia']}]})

@@ -491,6 +491,19 @@ describe('SPEC §7.29–33',()=>{
   expectRead('solo primo a 10',{kind:'formula_price',menu:null,formula:'Solo primo',price:10})
   expectRead('il menu giorno costa 14',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:14})
   expectRead('nel menu pranzo la carbonara a 12',{kind:'price',name:'carbonara',price:12,menu:{id:GIORNO}})})
+ it('§7.38 prezzo non detto → formula_price price 0; «tutti» → formula *; stato ask_formula_price; Haiku price null',()=>{
+  expectRead('voglio cambiare i prezzi del menu pranzo',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:0})
+  expectRead('cambia il prezzo del menu giorno',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:0})
+  expectRead('il prezzo del menu pranzo',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:0})
+  expectRead('vorrei cambiare i prezzi del menù pranzo',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:0})
+  expectRead('voglio cambiare il completo',{kind:'formula_price',menu:null,formula:'Completo',price:0})
+  expectRead('cambiare il prezzo del completo del menu cena',{kind:'formula_price',menu:{id:CENA},formula:'Completo',price:0})
+  expectRead('cambia tutti i prezzi del menu pranzo',{kind:'formula_price',menu:{id:GIORNO},formula:'*',price:0})
+  expectRead('quali sono i prezzi del menu giorno',{kind:'ask_info',what:'formulas',menu:{id:GIORNO}})
+  expect(read('cambia il menu pranzo')?.kind).not.toBe('formula_price');expect(read('nel menu pranzo la carbonara')?.kind).not.toBe('formula_price')
+  const st:State={kind:'ask_formula_price',menuId:GIORNO,formula:'Completo'}
+  expectRead('16',{kind:'formula_price',menu:{id:GIORNO},formula:'Completo',price:16},st);expectRead('16,50 euro',{kind:'formula_price',menu:{id:GIORNO},formula:'Completo',price:16.5},st)
+  expect(body(parseHaikuIntent(card({kind:'formula_price',menu:'Menu Giorno',formula:null,price:null}),'x',S))).toEqual({kind:'formula_price',menu:{id:GIORNO},formula:null,price:0})})
  it('§7.29 «cancella/svuota tutto», «togli tutti i piatti» senza Menu = clear menu null',()=>{
   for(const t of ['cancella tutto','svuota tutto','togli tutti i piatti'])expectRead(t,{kind:'clear',menu:null,sections:'all'})
   expectRead('svuota menù pranzo',{kind:'clear',menu:{id:GIORNO},sections:'all'})})

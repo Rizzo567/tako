@@ -24,7 +24,7 @@ export type Intent=(
  |{kind:'availability',name:string,available:boolean,menu?:MenuPick}
  |{kind:'move_recent',section?:string,menu?:MenuPick}                            // §7.31 «no erano i primi», «era il menu pranzo»: sposta i piatti appena scritti
  |{kind:'ask_info',what:'presence'|'formulas'|'section'|'recent',name?:string,section?:string,menu:MenuPick} // recent = «quali piatti ho messo oggi?» // §7.32 domande di lettura, nessuna azione
- |{kind:'formula_price',menu:MenuPick,formula:string|null,price:number}        // §7.33 prezzo di un'opzione del Menu fisso (sempre con conferma)
+ |{kind:'formula_price',menu:MenuPick,formula:string|null,price:number}        // §7.33 prezzo di un'opzione del Menu fisso (sempre con conferma); §7.38 `price:0` = prezzo non detto («voglio cambiare i prezzi del menu pranzo»: si chiede), `formula:'*'` = tutte le opzioni
  |{kind:'other',text:string}
 )&{confidence:number,source:'rules'|'haiku'}
 
@@ -41,6 +41,8 @@ export type State=
  |{kind:'ask_section',menuId:string,names:string[],options:string[],prev?:State}
  /** alla carta: «A che prezzo metto X nei Y?» */
  |{kind:'ask_price',menuId:string,secId:string,name:string,prev?:State}
+ /** §7.38 Menu fisso: «A che prezzo metto *Completo* del *Menu Giorno*?» (`formula:'*'` = tutte le opzioni) */
+ |{kind:'ask_formula_price',menuId:string,formula:string,prev?:State}
  /** §7.25 (engine): scheda di Haiku che scriverebbe → si chiede conferma; «sì» esegue `intent`, «no» lo scarta */
  |{kind:'ask_confirm',intent:Intent,question:string,prev?:State}
  |{kind:'names_ctx',menuId:string,secId:string}

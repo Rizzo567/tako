@@ -3742,6 +3742,200 @@
     ]
    },
    "changedFromV1": "v221 nel «sì» rielencava piatti di un’altra conversazione (Menu Giorno) con etichette vuote «**»: ora solo l’ultima scrittura, col Menu"
+  },
+  {
+   "id": "FP-1",
+   "source": "02/11 Manuel: «voglio cambiare i prezzi del menu pranzo» → opzione → cifra → scrittura diretta; annulla (SPEC §7.38)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "voglio cambiare i prezzi del menu pranzo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Quale opzione del \\*Menu Giorno\\*\\?",
+       "1\\. Completo 12 €",
+       "2\\. Solo primo 9 €",
+       "3\\. Solo secondo 10 €"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\* \\(ora 12 €\\)\\?"
+      ]
+     }
+    },
+    {
+     "m": "16",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^\\*Completo\\* del \\*Menu Giorno\\*: da 12 € a \\*16 €\\*\\.",
+       "annulla"
+      ]
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Annullato"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   },
+   "note": "il corpus non legge i prezzi delle opzioni: la scrittura (set_formula 12→16) e l'annulla sono coperti da engine.test §7.38 e dal banco dal vivo"
+  },
+  {
+   "id": "FP-2",
+   "source": "chat vera Luisa 01/11 11:45 «Metti menù giorno 16.90» (senza risposta a «Quale opzione?») + «tutti» → conferma → sì (SPEC §7.38)",
+   "start": "victoria",
+   "at": "2026-11-01 11:45 Europe/Rome",
+   "steps": [
+    {
+     "m": "Metti menù giorno 16.90",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Quale opzione del \\*Menu Giorno\\*\\?",
+       "1\\. Completo 12 €",
+       "2\\. Solo primo 9 €",
+       "3\\. Solo secondo 10 €"
+      ]
+     }
+    },
+    {
+     "m": "tutti",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Metto \\*Completo\\*, \\*Solo primo\\* e \\*Solo secondo\\* del \\*Menu Giorno\\* a 16,90 €\\? Rispondi \\*sì\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "added": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Completo\\* del \\*Menu Giorno\\*: da 12 € a \\*16,90 €\\*",
+       "\\*Solo primo\\* del \\*Menu Giorno\\*: da 9 € a \\*16,90 €\\*",
+       "\\*Solo secondo\\* del \\*Menu Giorno\\*: da 10 € a \\*16,90 €\\*",
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "FP-3",
+   "source": "02/11 «cambia tutti i prezzi del menu pranzo» → cifra; «voglio cambiare il completo» senza Menu = Menu di contesto (Giorno); «… del menu cena» → cifra chiesta, sopravvive a un comando nuovo (§7.22) e «no» la chiude (SPEC §7.38)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia tutti i prezzi del menu pranzo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto tutte le opzioni del \\*Menu Giorno\\* \\(\\*Completo\\* 12 €, \\*Solo primo\\* 9 €, \\*Solo secondo\\* 10 €\\)\\?"
+      ]
+     }
+    },
+    {
+     "m": "16",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Completo\\* del \\*Menu Giorno\\*: da 12 € a \\*16 €\\*",
+       "\\*Solo secondo\\* del \\*Menu Giorno\\*: da 10 € a \\*16 €\\*",
+       "annulla"
+      ]
+     }
+    },
+    {
+     "m": "voglio cambiare il completo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\* \\(ora 16 €\\)\\?"
+      ]
+     },
+     "note": "senza Menu detto vale il Menu di contesto (appena toccato)"
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Ok, non ho cambiato niente\\."
+      ]
+     }
+    },
+    {
+     "m": "voglio cambiare il prezzo del completo del menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto \\*Completo\\* del \\*Menu Cena\\* \\(ora 16,90 €\\)\\?"
+      ]
+     }
+    },
+    {
+     "m": "mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "A che prezzo metto \\*Completo\\* del \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Ok, non ho cambiato niente\\."
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
   }
  ]
 }

@@ -1,9 +1,22 @@
-# Bot v2 — stato (aggiornato 30/10/2026, notte)
+# Bot v2 — stato (aggiornato 02/11/2026)
+
+## 02/11 — prezzi delle opzioni senza la cifra (SPEC §7.38), candidato v223
+- Richiesta di Manuel (Victoria): il titolare deve poter dire «voglio cambiare i prezzi del menu pranzo» e il bot chiede l'opzione (Completo / Solo primo /
+  Solo secondo, anche «tutti») e poi la cifra. Con la cifra nel comando («metti menù giorno 16.90») il v222 già chiedeva l'opzione e confermava: Luisa l'ha
+  fatto l'01/11 alle 11:45 e non ha risposto a «Quale opzione?». Senza cifra il v222 rispondeva con la guida «Ok, il Menu Giorno: scrivimi i piatti…».
+- Fatto: lettore (`readFormulaAsk`, stato `ask_formula_price`, Haiku `price:null`), motore (`cmdFormula` chiede la cifra, «tutti» = tutte le opzioni,
+  risposta alla cifra scrive subito con «annulla»), risposte nuove. Prove: reader/engine §7.38, corpus FP-1/2/3 (674 casi), banco harness 15 conversazioni.
+- Candidato v223 = online v222 + solo il delta (merge a tre vie normalizzato, delta identico 64 righe, avvio locale PASS):
+  sha256 `fe97fa47327f32048d07d5a4cbd6f9e317b368917545a36b26a6b6418178d202`, scripts `release-backend-v223.mjs` / `verify-post-v223.mjs` in
+  `~/.config/tako-webapp/bot-rl-20261029/` (copia del candidato v222 in `candidate-v222-backup.ts`). **Non ancora online**: rilascio su autorizzazione di Manuel.
+- Il cambio prezzi vero di Victoria (pranzo come cena) non è stato fatto: lo fa Luisa in chat (anche col v222: «metti menù giorno 16.90» → «completo» → «sì»)
+  oppure Manuel lo autorizza esplicitamente.
+
+## Dove siamo (30/10 notte → 31/10)
 
 Capitolato: `SPEC.md` (§1–6 disegno, §7 decisioni dell'orchestratore sui punti incerti). Decisione nel Brain:
 `decisioni/2026-10-30-takomenu-bot-motore-v2-da-rifare.md`.
 
-## Dove siamo (30/10 notte)
 - Codice in `apps/server/src/bot-v2/` (~2.000 righe). Acceso solo con `settings.botEngine='v2'` (agganci: messaggi scritti, vocali e coda in
   `routes/twilio-menu.ts`). v1 intatto altrimenti.
 - Corpus di accettazione `tests/bot-v2/corpus/*.json`: **671 casi** (prove v1 + 164 frasi vere + decisioni §7 + casi dal vivo + conversazioni «alla titolare», «da rincoglionito» e delle migliorie) → **671/671**.

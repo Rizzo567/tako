@@ -80,7 +80,8 @@ kind:
   («quanto costa il menu pranzo?», «quanto viene il completo»), what="section" («cosa c'è nei primi?», section = il sottomenu), what="recent" («quali piatti ho messo oggi?», «cosa c'è oggi nel menu
   pranzo?»); menu se detto. «rinomina il menu…», «cambia il nome al sottomenu…», «come ieri» → "other".
 - "formula_price": prezzo di un'opzione del Menu a prezzo fisso («metti il menu pranzo a 15 euro», «il completo a 13», «solo primo a 10»):
-  menu, formula (il nome dell'opzione detta, o null), price.
+  menu, formula (il nome dell'opzione detta, o null), price. Se il titolare vuole cambiare il prezzo ma NON dice la cifra («voglio cambiare i prezzi
+  del menu pranzo», «cambia il completo»): price = null (il bot chiederà l'opzione e la cifra).
 - "other": tutto il resto (saluti, domande, lamentele, richieste che non sono nell'elenco sopra, aumenti di prezzo in blocco, ecc.).
 
 Regole:
@@ -115,6 +116,7 @@ export function describeState(state:State,snap:Snapshot):string{
   case 'ask_pdf':return 'il bot ha chiesto quale Menu mandare in PDF: '+state.options.map((id,i)=>(i+1)+'. '+menuName(snap,id)).join(' ')
   case 'ask_section':return 'il bot ha chiesto in quale sottomenu del '+menuName(snap,state.menuId)+' mettere '+state.names.join(', ')+': '+state.options.map((id,i)=>(i+1)+'. '+secName(snap,id)).join(' ')
   case 'ask_price':return 'il bot ha chiesto a che prezzo mettere «'+state.name+'» nei '+secName(snap,state.secId)+' del '+menuName(snap,state.menuId)
+  case 'ask_formula_price':return 'il bot ha chiesto a che prezzo mettere '+(state.formula==='*'?'tutte le opzioni':'l’opzione «'+state.formula+'»')+' del '+menuName(snap,state.menuId)+' (rispondi con la cifra)'
   case 'names_ctx':return 'il bot ha appena svuotato '+secName(snap,state.secId)+' del '+menuName(snap,state.menuId)+': il prossimo elenco senza sottomenu va lì'
   default:return 'nessuno'}}
 
@@ -179,7 +181,7 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
    if(r.what==='recent')return done({kind:'ask_info',what:'recent',menu:m})
    if(r.what==='section'){const sec=typeof r.section==='string'?r.section.trim():'';return sec?done({kind:'ask_info',what:'section',section:sec,menu:m}):null}
    return null}
-  case 'formula_price':{const m=menu(),price=r.price;if(m===undefined||m==='all'||typeof price!=='number'||!(price>0)||price>1000)return null;const f=typeof r.formula==='string'&&r.formula.trim()?r.formula.trim():null;return done({kind:'formula_price',menu:m,formula:f,price})}
+  case 'formula_price':{const m=menu(),price=r.price==null?0:r.price;if(m===undefined||m==='all'||typeof price!=='number'||price<0||price>1000)return null;const f=typeof r.formula==='string'&&r.formula.trim()?r.formula.trim():null;return done({kind:'formula_price',menu:m,formula:f,price})}
   case 'other':return done({kind:'other',text})
   default:return null}}
 

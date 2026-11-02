@@ -586,7 +586,7 @@ function finish(r:Cmd,keep:Keep,snap:Snapshot):StepResult{
  const {wrote,...out}=r
  if(!keep)return out
  if(keep.kind==='names_ctx')return out.state.kind==='idle'&&!out.actions.length&&!out.undo?{...out,state:keep}:out
- if(out.state.kind==='ask_menu'||out.state.kind==='ask_dish'||out.state.kind==='ask_section'||out.state.kind==='ask_price'||out.state.kind==='ask_confirm')return out
+ if(out.state.kind==='ask_menu'||out.state.kind==='ask_dish'||out.state.kind==='ask_section'||out.state.kind==='ask_price'||out.state.kind==='ask_formula_price'||out.state.kind==='ask_confirm')return out
  if(out.state.kind==='propose')return{...out,reply:R.join([R.ONE_PROPOSAL,proposalText(keep,snap,'pending')]),state:keep}
  let pend=keep
  if(wrote&&wrote.menuId===keep.menuId){const gone=new Set(wrote.secIds),sec=(id:string)=>snap.items.find(x=>x.id===id)?.sectionId??''
@@ -608,11 +608,11 @@ function chosenMenu(options:string[],intent:Intent,snap:Snapshot):string|null{
 /** Menu scelto in risposta a `ask_menu` (export per il route). */
 export function askMenuChoice(state:State,intent:Intent,snap:Snapshot):string|null{return state.kind==='ask_menu'?chosenMenu(state.options,intent,snap):null}
 const prevOf=(text:string):State=>{const p=unpark(text);return p?.prev&&(p.prev.kind==='propose'||p.prev.kind==='names_ctx')?p.prev:IDLE}
-type Ask=Extract<State,{kind:'ask_menu'|'ask_dish'|'ask_pdf'|'ask_section'|'ask_price'}>
+type Ask=Extract<State,{kind:'ask_menu'|'ask_dish'|'ask_pdf'|'ask_section'|'ask_price'|'ask_formula_price'}>
 /** Stato da ripristinare quando la domanda decade o è risolta. */
 function prevState(state:Ask):State{
  if(state.kind==='ask_pdf')return IDLE
- if(state.kind==='ask_section'||state.kind==='ask_price')return state.prev??IDLE
+ if(state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price')return state.prev??IDLE
  return prevOf(state.text)}
 const asKeep=(s:State):Keep=>s.kind==='propose'||s.kind==='names_ctx'?s:null
 const ALL_WORDS=/^(?:tutt[ieoa]|tutti i menu|tutti quanti|tutte e due|tutti e due|entrambi|entrambe)$/
@@ -646,6 +646,12 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   const r=writeResult(menu,b,snap)
   if(prev.kind==='ask_price')return{...r,state:prev,reply:R.join([r.reply,R.askPrice(prev.name,secName(snap,prev.secId))])}
   return finish(r,keep,snap)}
+ // §7.38: il prezzo detto in risposta a «A che prezzo metto *Completo*…?» scrive subito (il titolare ha già scelto opzione e cifra)
+ if(state.kind==='ask_formula_price'){
+  const price=intent.kind==='formula_price'||intent.kind==='price'?intent.price:intent.kind==='number'?intent.n:NaN
+  if(!(price>0)||!Number.isFinite(price))return null
+  if(intent.kind==='formula_price'&&intent.formula&&intent.formula!=='*'&&state.formula!=='*'&&plain(intent.formula)!==plain(state.formula))return null
+  return finish(cmdFormula({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price,confirmed:true,...RULES} as unknown as Extract<Intent,{kind:'formula_price'}>,snap,keep),keep,snap)}
  if(state.kind==='ask_section'){
   const menu=menuById(snap,state.menuId);if(!menu)return null
   const secs=state.options.map(id=>snap.sections.find(s=>s.id===id)).filter((s):s is SectionRef=>!!s)
@@ -663,6 +669,7 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   if(parked?.mode==='formula'&&parked.intent.kind==='formula_price'){const pi=parked.intent,m=menuById(snap,pi.menu&&'id' in pi.menu?pi.menu.id:null),fs=(m?.formulas??[]) as {id?:string,name:string,price:number}[]
    let f=intent.kind==='number'?fs[intent.n-1]:intent.kind==='other'?fs.find(x=>plain(x.name)===plain(intent.text)||plain(intent.text).includes(plain(x.name))):undefined
    if(!f&&intent.kind==='formula_price'&&intent.formula)f=fs.find(x=>plain(x.name)===plain(intent.formula!))
+   if(!f&&isAll(intent)&&fs.length>1)f={name:'*',price:0} // §7.38 «tutti»: tutte le opzioni
    if(!f)return null
    return step(prev,{...pi,formula:f.name,price:intent.kind==='formula_price'&&intent.price>0?intent.price:pi.price},snap)}
   if(parked?.mode==='delete_menu'){const m=menuById(snap,state.options[0]);if(!m)return null
@@ -773,10 +780,16 @@ function cmdFormula(intent:Extract<Intent,{kind:'formula_price'}>,snap:Snapshot,
  if(mr.kind==='ask'){const o=mr.options.filter(m=>fixed.includes(m));mr=o.length===1?{kind:'one',menu:o[0]!}:{kind:'ask',options:o.length?o:fixed}}
  if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return fixed.length===1?cmdFormula({...intent,menu:{id:fixed[0]!.id}},snap,keep):menuNotFound(snap)
  const m=mr.menu,fs=(m.formulas??[]) as {id?:string,name:string,price:number}[]
- const want=plain(intent.formula??''),f=want?fs.find(x=>plain(x.name)===want)??fs.find(x=>plain(x.name).startsWith(want)||want.startsWith(plain(x.name))||sameName(x.name,want)):fs.length===1?fs[0]:undefined
+ // §7.38 tutte le opzioni («tutti» alla domanda, «cambia tutti i prezzi del menu pranzo»): prezzo da chiedere se manca, poi conferma, poi tutte insieme
+ if(intent.formula==='*'&&fs.length>1){
+  if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.askFormulaPriceAll(m.name,fs),{kind:'ask_formula_price',menuId:m.id,formula:'*',...(keep?{prev:keep}:{})})
+  if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id}},R.confirmFormulaAll(fs.map(x=>x.name),m.name,intent.price),keep)
+  return res(R.join([...fs.map(x=>R.formulaSet(x.name,m.name,Number(x.price),intent.price)),R.UNDO_TAIL]),IDLE,{actions:fs.map(x=>({kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:x.id??x.name,isNew:false,name:x.name,price:intent.price,before:Number(x.price)} as MenuAction)),ctxMenuId:m.id})}
+ const want=intent.formula&&intent.formula!=='*'?plain(intent.formula):'',f=want?fs.find(x=>plain(x.name)===want)??fs.find(x=>plain(x.name).startsWith(want)||want.startsWith(plain(x.name))||sameName(x.name,want)):fs.length===1?fs[0]:undefined
  if(!f){if(want)return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id},formula:null},keep,'formula'),options:fs.map(x=>x.id??x.name)})
   return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id}},keep,'formula'),options:fs.map(x=>x.id??x.name)})}
- if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.notUnderstood(m.name))
+ // §7.38 prezzo non detto («voglio cambiare il prezzo del completo»): si chiede la cifra
+ if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.askFormulaPrice(f.name,m.name,Number(f.price)),{kind:'ask_formula_price',menuId:m.id,formula:f.name,...(keep?{prev:keep}:{})})
  if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id},formula:f.name},R.confirmFormula(f.name,m.name,intent.price),keep)
  return res(R.join([R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
 /** Testo della domanda aperta (per ripeterla). */
@@ -784,6 +797,8 @@ function askText(st:Ask,snap:Snapshot):string{
  if(st.kind==='ask_pdf')return R.askPdf(st.options.map(id=>menuById(snap,id)?.name??''))
  if(st.kind==='ask_section'){const secs=st.options.map(id=>secName(snap,id));return R.askSection(st.names,secs)}
  if(st.kind==='ask_price')return R.askPrice(st.name,secName(snap,st.secId))
+ if(st.kind==='ask_formula_price'){const m=menuById(snap,st.menuId),fs=(m?.formulas??[]) as {name:string,price:number}[]
+  if(!m)return R.notUnderstood(ctxName(snap));return st.formula==='*'?R.askFormulaPriceAll(m.name,fs):R.askFormulaPrice(st.formula,m.name,Number(fs.find(f=>f.name===st.formula)?.price??0))}
  const p=unpark(st.text)
  if(st.kind==='ask_menu'){if(p?.mode==='delete_menu')return R.deleteMenuAgain
   if(p?.mode==='formula'&&p.intent.kind==='formula_price'){const pi=p.intent,m=menuById(snap,pi.menu&&'id' in pi.menu?pi.menu.id:null);if(m)return R.askFormula(m.name,m.formulas??[])}return R.askMenu(st.options.map(id=>menuById(snap,id)?.name??''))}
@@ -814,13 +829,13 @@ function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
   if(intent.kind==='yes')return finish(command(state.intent,snap,keep),keep,snap)
   if(intent.kind==='no')return finish(res(R.NO_CHANGE),keep,snap)
   return stepInner(prev,intent,snap)}
- if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'){
+ if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'){
   const r=answerAsk(state,intent,snap);if(r){const {wrote:_w,...o}=r as Cmd;return o}
   // un «sì» che non risponde alla domanda la ripete (§7.22)
   if(intent.kind==='yes')return res(askText(state,snap),state)
   const prev=prevState(state)
   // ask_section / ask_price sopravvivono a un comando nuovo come la proposta: si ripetono in coda (§7.22)
-  if(state.kind==='ask_section'||state.kind==='ask_price'){const out=stepInner(prev,intent,snap)
+  if(state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'){const out=stepInner(prev,intent,snap)
    if(out.state.kind==='idle'||out.state.kind==='propose'||out.state.kind==='names_ctx'){const st={...state} as Ask&{prev?:State};if(out.state.kind==='idle')delete st.prev;else st.prev=out.state
     return{...out,state:st,reply:R.join([out.reply,askText(state,snap)])}}
    return out}

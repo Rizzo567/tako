@@ -158,6 +158,8 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   // §7.27: «Contorni» / «nei contorni» da soli (senza verbo) non spostano la proposta
   {const m2=p.match(/^(?:(?:nei|negli|nelle|nel|nella|i|gli|le)\s+)?([a-z]+)$/);if(m2&&(COURSES.includes(m2[1]!)||snap.sections.some(x=>x.menu===snap.menus.find(y=>y.id===state.menuId)?.name&&secMatch(x.name,m2[1]!))))return rule({kind:'other',text:t})}}
  if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})}
+ // §7.38 «A che prezzo metto *Completo* del *Menu Giorno*?» → «16», «16,50 euro», «a 16»
+ if(state.kind==='ask_formula_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price:v})}
  if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section')&&ALL.test(p))return rule({kind:'all'})
  if(state.kind==='ask_section'){
   const opts=state.options.map(id=>snap.sections.find(s=>s.id===id))
@@ -348,6 +350,20 @@ function readFormulaPrice(t:string,snap:Snapshot):IntentBody|null{
  const left=rest.split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:metti|mettimi|porta|portalo|fai|cambia|imposta|aggiorna|alza|abbassa|prezzo|costa|viene|a|al|da|e|lo|con|il|la|del|dello|della|opzione|formula|menu|fisso|giornaliero)$/.test(w))
  if(left.length)return null
  return{kind:'formula_price',menu:pick,formula:formula?(snap.menus.flatMap(x=>(x.formulas??[]).map(f=>f.name)).find(f=>plain(f)===plain(formula))??formula):null,price}}
+/** §7.38 «voglio cambiare i prezzi del menu pranzo», «cambia il prezzo del menu giorno», «cambiare il completo», «cambia tutti i prezzi del menu pranzo»:
+ * prezzo non detto → `price:0` (il motore chiede l'opzione e poi la cifra); «tutti/tutte» senza opzione → `formula:'*'`. Mai con una cifra o un «?» nel testo. */
+function readFormulaAsk(t:string,snap:Snapshot):IntentBody|null{
+ const p=plain(t);if(/\d|\?/.test(t))return null
+ const fnames=[...new Set(snap.menus.flatMap(x=>(x.formulas??[]).map(f=>f.name)).concat(['Completo','Solo primo','Solo secondo']))].sort((a,b)=>b.length-a.length)
+ const formula=fnames.find(f=>new RegExp('\\b'+esc(plain(f))+'\\b').test(p))??null
+ const pick=pickMenu(t,snap.menus),said=/\bmenu\b/.test(p),price=/\bprezz\w*\b/.test(p),verb=/\b(?:cambi\w*|modific\w*|aggiorn\w*|impost\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|ritocc\w*|sistem\w*)\b/.test(p)
+ if(!(formula||(said&&pick)))return null
+ if(!price&&!(formula&&verb))return null
+ let rest=plain(stripMenus(t,snap.menus));if(formula)rest=rest.replace(new RegExp('\\b'+esc(plain(formula))+'\\b'),' ')
+ const all=!formula&&/\btutt[ei]\b/.test(rest)
+ const left=rest.split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:voglio|vorrei|devo|dovrei|posso|possiamo|vogliamo|dobbiamo|cambia|cambiare|cambiamo|cambi|modifica|modificare|modifichiamo|aggiorna|aggiornare|aggiorniamo|imposta|impostare|alza|alzare|abbassa|abbassare|aumenta|aumentare|diminuisci|diminuire|ritocca|ritoccare|sistema|sistemare|prezzo|prezzi|costo|costi|il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|un|una|opzione|opzioni|formula|formule|menu|fisso|giornaliero|tutti|tutte|tutto|e|a|di|da|per|me|mi|ci|nel|nella|nei|sul|sulla)$/.test(w))
+ if(left.length)return null
+ return{kind:'formula_price',menu:pick,formula:formula?(snap.menus.flatMap(x=>(x.formulas??[]).map(f=>f.name)).find(f=>plain(f)===plain(formula))??formula):all?'*':null,price:0}}
 /** L'ultimo messaggio del titolare (10 min, prima di questo) ha svuotato un Menu intero. */
 function afterWholeClear(raw:string,snap:Snapshot):boolean{
  const own=[...snap.history].filter(h=>h.role==='owner'&&snap.now-h.at<=10*60*1000).sort((a,b)=>b.at-a.at)
@@ -465,7 +481,7 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  const pick=pickMenu(t,snap.menus)
  // 5a) §7.32 domande di lettura e §7.33 prezzo delle opzioni del Menu fisso
  {const q=readAskInfo(t,snap);if(q)return rule(q)}
- {const f=readFormulaPrice(t,snap);if(f)return rule(f)}
+ {const f=readFormulaPrice(t,snap)??readFormulaAsk(t,snap);if(f)return rule(f)}
  // 5b) «MENU», «stampa», «vorrei il menu», «mi serve il menu (cena)»: PDF (Menu detto o null)
  {const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!/^(?:vorrei|voglio|mi|serve|servirebbe|posso|potrei|avere|un|stampa\w*|per|favore)$/.test(w))
   if(/^(?:il\s+)?menu$/.test(p)||/^(?:stampa|stampalo|stampami|stampamelo|stampare)$/.test(p)||(/^(?:vorrei|voglio|mi serve|mi servirebbe|posso avere|potrei avere)\s+(?:il\s+|un\s+)?menu\b/.test(p)&&!rest.length))

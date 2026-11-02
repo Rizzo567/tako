@@ -155,6 +155,10 @@ export const sectionList=(sec:string,menu:string,names:string[])=>star(sec)+' de
 export const confirmFormula=(f:string,menu:string,price:number)=>'Metto '+star(f)+' del '+menuLabel(menu)+' a '+eur(price)+'? Rispondi *sì* per cambiarlo, *no* per lasciare stare.'
 export const askFormula=(menu:string,fs:{name:string,price:number}[])=>'Quale opzione del '+menuLabel(menu)+'?\n'+fs.map((f,k)=>(k+1)+'. '+f.name+' '+eur(f.price)).join('\n')+'\n\nRispondi col numero o col nome.'
 export const formulaSet=(f:string,menu:string,before:number,price:number)=>star(f)+' del '+menuLabel(menu)+': da '+eur(before)+' a *'+eur(price)+'*.'
+// ---------- §7.38 prezzo delle opzioni senza cifra, «tutti» ----------
+export const askFormulaPrice=(f:string,menu:string,now:number)=>'A che prezzo metto '+star(f)+' del '+menuLabel(menu)+' (ora '+eur(now)+')? Scrivimi per esempio «16» o «16,50».'
+export const askFormulaPriceAll=(menu:string,fs:{name:string,price:number}[])=>'A che prezzo metto tutte le opzioni del '+menuLabel(menu)+' ('+fs.map(f=>star(f.name)+' '+eur(f.price)).join(', ')+')? Scrivimi per esempio «16» o «16,50».'
+export const confirmFormulaAll=(fs:string[],menu:string,price:number)=>'Metto '+andList(fs.map(star))+' del '+menuLabel(menu)+' a '+eur(price)+'? Rispondi *sì* per cambiarli, *no* per lasciare stare.'
 // ---------- §7.34 ----------
 export const RENAME_DASHBOARD='I nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.'
 export const NO_YESTERDAY='Non posso tornare al menu di ieri: scrivimi i piatti di oggi, per esempio «i primi sono carbonara, lasagne».'

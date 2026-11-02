@@ -184,3 +184,14 @@ pulito; test con vitest solo sui propri file.
     scrivono dalla dashboard». Sempre seguito da «Qui cambio i piatti del menu: per esempio «i primi sono carbonara, lasagne».». Nessuna azione.
 37. **«sì» / «ok» subito dopo una scrittura diretta** (`recent.created` ≤ 10 min, niente in sospeso) → «È già scritto: *Primi* • Carbonara • Lasagne. Vuoi
     cambiare qualcosa?» (il blocco dei piatti appena scritti), invece di «Non ho niente da confermare».
+38. **Prezzo delle opzioni senza la cifra** (02/11, Manuel: il bot «chiede completo / solo primo / solo secondo e quanto si vuole mettere»):
+    «voglio cambiare i prezzi del menu pranzo», «cambia il prezzo del menu giorno», «il prezzo del menu pranzo», «cambiare il completo» →
+    `formula_price` con `price:0` (regole; Haiku: `price:null`). Il motore chiede prima l'opzione (se più d'una e non detta: «Quale opzione del *Menu
+    Giorno*? 1. Completo 12 € …», vale anche «tutti»), poi la cifra: «A che prezzo metto *Completo* del *Menu Giorno* (ora 12 €)? Scrivimi per esempio
+    «16» o «16,50».» (stato `ask_formula_price`). La cifra data in risposta scrive subito, con «annulla» (niente terza domanda: opzione e cifra le ha
+    appena dette il titolare); «no» chiude la domanda; un comando nuovo non la spegne, si ripete in coda (§7.22). «tutti» a «Quale opzione?» oppure
+    «cambia tutti i prezzi del menu pranzo» (`formula:'*'`) = tutte le opzioni allo stesso prezzo: con la cifra nel comando → conferma «Metto *Completo*,
+    *Solo primo* e *Solo secondo* del *Menu Giorno* a 16,90 €? Rispondi *sì*…»; senza → «A che prezzo metto tutte le opzioni del *Menu Giorno* (…)?».
+    Restano com'erano: «quanto costa / quali sono i prezzi del menu…» = domanda di lettura (§7.32); «cambia il menu pranzo» senza «prezzo» = guida §7.7;
+    la cifra nel comando («metti il menu pranzo a 15») = §7.33 con conferma. Caso vero: Luisa 01/11 11:45 «Metti menù giorno 16.90» → «Quale opzione?»
+    senza risposta.
