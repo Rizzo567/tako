@@ -344,6 +344,13 @@ describe('bot v2 motore',()=>{
   const n=step(b.state,I({kind:'no'}),s);expect(n.actions).toEqual([]);expect(n.state.kind).toBe('idle')
   // «2» alla domanda sulla cifra sembra un numero di opzione: conferma, non scrittura
   const two=step(b.state,I({kind:'number',n:2}),s);expect(two.actions).toEqual([]);expect(two.reply).toBe('Metto *Completo* del *Menu Giorno* a 2 €? Rispondi *sì* per cambiarlo, *no* per lasciare stare.');expect(step(two.state,I({kind:'no'}),s).actions).toEqual([])
+  // revisione 02/11: cifre fuori misura e schede di Haiku → conferma; piatto, altro Menu, opzione diversa → non è la risposta (la domanda si ripete in coda)
+  for(const n of [1650,3.5,45,1.5]){const r=step(b.state,I({kind:'number',n}),s);expect(r.actions,String(n)).toEqual([]);expect(r.state.kind,String(n)).toBe('ask_confirm')}
+  const hk=step(b.state,{kind:'number',n:15,confidence:0.95,source:'haiku'},s);expect(hk.actions).toEqual([]);expect(hk.state.kind).toBe('ask_confirm')
+  const dish=step(b.state,I({kind:'price',name:'margherita',price:8,menu:null}),s);expect(dish.actions).toEqual([expect.objectContaining({kind:'price',price:8})]);expect(dish.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(dish.reply).toContain('A che prezzo metto *Completo*')
+  const oth=step(b.state,I({kind:'formula_price',menu:{alias:'cena'},formula:'completo',price:18}),s);expect(oth.actions).toEqual([]);expect(oth.reply).toContain('Metto *Completo* del *Menu Cena* a 18 €?')
+  const all=step(a.state,I({kind:'all'}),s);const one=step(all.state,I({kind:'formula_price',menu:null,formula:'completo',price:16}),s);expect(one.actions).toEqual([]);expect(one.reply).toContain('Metto *Completo* del *Menu Giorno* a 16 €?')
+  const allDish=step(all.state,I({kind:'price',name:'margherita',price:8,menu:null}),s);expect(allDish.actions).toHaveLength(1);expect(allDish.actions[0]).toMatchObject({kind:'price',price:8})
   // un comando nuovo non spegne la domanda: si ripete in coda (§7.22)
   const k=step(b.state,I({kind:'pdf',menu:{alias:'cena'}}),s);expect(k.pdf).toBeDefined();expect(k.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(k.reply).toContain('A che prezzo metto *Completo*')
   const d=step({kind:'idle'},I({kind:'formula_price',menu:{alias:'cena'},formula:'completo',price:0}),s);expect(d.state).toMatchObject({kind:'ask_formula_price',formula:'Completo'});expect(d.reply).toContain('(ora 16,90 €)')

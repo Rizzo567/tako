@@ -23,7 +23,7 @@ e quanto si vuole mettere». Ramo `codex/manuel-bot-luisa-1028`.
 
 ## Rilascio (candidato v223, non ancora online)
 - Bundle = online v222 + solo il delta del ramo (merge a tre vie con i percorsi temporanei della build normalizzati; delta identico, 64 righe), avvio
-  locale Deno PASS. sha256 `23aa9b40f1720bcaeb4bf3933889728294addd55e60239791ec1e723a6aa68ca`.
+  locale Deno PASS. sha256 `b90992ce957b5fc66d45fb8cc5236c9dced9c11ed1ba3f514a79023aca346576`.
 - `~/.config/tako-webapp/bot-rl-20261029/release-backend-v223.mjs --apply` (controlla online = v222 sha `596ec4c6…` prima di pubblicare), poi
   `verify-post-v223.mjs`. Rollback: `pre-release-*` creato dal rilascio (sorgente v222) o `candidate-v222-backup.ts`.
 
@@ -31,3 +31,10 @@ e quanto si vuole mettere». Ramo `codex/manuel-bot-luisa-1028`.
 - Nessuna scrittura sui dati di Victoria: il «menu pranzo a 16 come la cena» lo scrive Luisa in chat o lo autorizza Manuel.
 - «il menu pranzo a 16 euro come il menu cena» / «metti il menu pranzo come il menu cena» (copiare i prezzi dell'altro Menu) non è gestito dalle regole:
   va a Haiku o «Non ho capito».
+
+## Revisione indipendente (Opus 5.5, 02/11) e correzioni
+Cinque bug riprodotti sul harness, tutti nello stato `ask_formula_price`, tutti chiusi: (1) «la margherita a 8» scriveva 8 € sull'opzione; (2) «il completo
+del menu cena a 18» / «il menu cena costa 20» scrivevano sul Menu della domanda; (3) con «tutte» le opzioni, «il completo a 16» o un piatto cambiavano tutte
+e tre; (4) «1650», «3,5», «1,50» scritti senza conferma; (5) scheda di Haiku scritta senza conferma. Ora: piatto / altro Menu / altra opzione non sono la
+risposta (vanno per la loro strada, domanda ripetuta in coda); cifra fuori misura o da Haiku → conferma; «alza/aumenta/abbassa» non letti dalle regole;
+«volevo/bisogna/serve» accettati. Prove: engine.test §7.38, corpus FP-4 (675 casi). Candidato v223 ricostruito (hash nello STATO).

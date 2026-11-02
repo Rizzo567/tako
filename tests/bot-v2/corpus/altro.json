@@ -3947,6 +3947,128 @@
      "*"
     ]
    }
+  },
+  {
+   "id": "FP-4",
+   "source": "revisione Opus 02/11: mentre il bot aspetta la cifra, piatti, altro Menu, «tutte» vs una, cifre fuori misura non scrivono l'opzione (SPEC §7.38)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia il prezzo del completo del menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\* \\(ora 12 €\\)\\?"
+      ]
+     }
+    },
+    {
+     "m": "la margherita a 8",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Pizze e calzoni › Margherita": 8
+      },
+      "reply": [
+       "^\\*Margherita\\*: ora costa 8,00 €",
+       "A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\*"
+      ]
+     },
+     "note": "il piatto cambia alla carta, l'opzione no, la domanda si ripete"
+    },
+    {
+     "m": "metti il completo del menu cena a 18",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Metto \\*Completo\\* del \\*Menu Cena\\* a 18 €\\? Rispondi \\*sì\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Ok, non ho cambiato niente\\."
+      ]
+     }
+    },
+    {
+     "m": "cambia tutti i prezzi del menu pranzo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto tutte le opzioni del \\*Menu Giorno\\*"
+      ]
+     }
+    },
+    {
+     "m": "il completo a 16",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 16 €\\? Rispondi \\*sì\\*"
+      ]
+     },
+     "note": "una sola opzione, non tutte"
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Ok, non ho cambiato niente\\."
+      ]
+     }
+    },
+    {
+     "m": "cambia il prezzo del completo del menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\* \\(ora 12 €\\)\\?"
+      ]
+     }
+    },
+    {
+     "m": "1650",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 1650 €\\? Rispondi \\*sì\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "^Ok, non ho cambiato niente\\."
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Giorno",
+     "Menu Cena",
+     "Drinks"
+    ],
+    "prices": {
+     "Alla carta › Pizze e calzoni › Margherita": 8
+    }
+   }
   }
  ]
 }

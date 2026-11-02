@@ -189,7 +189,11 @@ pulito; test con vitest solo sui propri file.
     `formula_price` con `price:0` (regole; Haiku: `price:null`). Il motore chiede prima l'opzione (se più d'una e non detta: «Quale opzione del *Menu
     Giorno*? 1. Completo 12 € …», vale anche «tutti»), poi la cifra: «A che prezzo metto *Completo* del *Menu Giorno* (ora 12 €)? Scrivimi per esempio
     «16» o «16,50».» (stato `ask_formula_price`). La cifra data in risposta scrive subito, con «annulla» (niente terza domanda: opzione e cifra le ha
-    appena dette il titolare; eccezione: una cifra intera ≤ 3 o ≤ numero delle opzioni, che sembra la scelta di un'opzione, si conferma); «no» chiude la domanda; un comando nuovo non la spegne, si ripete in coda (§7.22). «tutti» a «Quale opzione?» oppure
+    appena dette il titolare) **solo se la cifra è plausibile** (4–200 €, fra la metà e il doppio del prezzo attuale, non un intero ≤ 3 o ≤ numero delle
+    opzioni) e viene dalle regole; altrimenti («2», «1650», «3,5», «45», scheda di Haiku) → conferma «Metto … a X €? Rispondi *sì*». NON è la risposta,
+    e va per la sua strada con la domanda ripetuta in coda: il prezzo di un piatto («la margherita a 8» → cambia la Margherita alla carta), un'altra
+    opzione o un altro Menu («il completo del menu cena a 18» → conferma sul Menu Cena; «il completo a 16» mentre si cambiano tutte → conferma sul solo
+    Completo). «alza/aumenta/abbassa il completo» (variazione, non prezzo) non è letto dalle regole: va al modello. «no» chiude la domanda; un comando nuovo non la spegne, si ripete in coda (§7.22). «tutti» a «Quale opzione?» oppure
     «cambia tutti i prezzi del menu pranzo» (`formula:'*'`) = tutte le opzioni allo stesso prezzo: con la cifra nel comando → conferma «Metto *Completo*,
     *Solo primo* e *Solo secondo* del *Menu Giorno* a 16,90 €? Rispondi *sì*…»; senza → «A che prezzo metto tutte le opzioni del *Menu Giorno* (…)?».
     Restano com'erano: «quanto costa / quali sono i prezzi del menu…» = domanda di lettura (§7.32); «cambia il menu pranzo» senza «prezzo» = guida §7.7;

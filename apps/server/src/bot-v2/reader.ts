@@ -356,12 +356,12 @@ function readFormulaAsk(t:string,snap:Snapshot):IntentBody|null{
  const p=plain(t);if(/\d|\?/.test(t))return null
  const fnames=[...new Set(snap.menus.flatMap(x=>(x.formulas??[]).map(f=>f.name)).concat(['Completo','Solo primo','Solo secondo']))].sort((a,b)=>b.length-a.length)
  const formula=fnames.find(f=>new RegExp('\\b'+esc(plain(f))+'\\b').test(p))??null
- const pick=pickMenu(t,snap.menus),said=/\bmenu\b/.test(p),price=/\bprezz\w*\b/.test(p),verb=/\b(?:cambi\w*|modific\w*|aggiorn\w*|impost\w*|alz\w*|abbass\w*|aument\w*|diminu\w*|ritocc\w*|sistem\w*)\b/.test(p)
+ const pick=pickMenu(t,snap.menus),said=/\bmenu\b/.test(p),price=/\bprezz\w*\b/.test(p),verb=/\b(?:cambi\w*|modific\w*|aggiorn\w*|impost\w*|ritocc\w*|sistem\w*)\b/.test(p) // alza/aumenta/abbassa = variazione, non prezzo nuovo: al modello
  if(!(formula||(said&&pick)))return null
  if(!price&&!(formula&&verb))return null
  let rest=plain(stripMenus(t,snap.menus));if(formula)rest=rest.replace(new RegExp('\\b'+esc(plain(formula))+'\\b'),' ')
  const all=!formula&&/\btutt[ei]\b/.test(rest)
- const left=rest.split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:voglio|vorrei|devo|dovrei|posso|possiamo|vogliamo|dobbiamo|cambia|cambiare|cambiamo|cambi|modifica|modificare|modifichiamo|aggiorna|aggiornare|aggiorniamo|imposta|impostare|alza|alzare|abbassa|abbassare|aumenta|aumentare|diminuisci|diminuire|ritocca|ritoccare|sistema|sistemare|prezzo|prezzi|costo|costi|il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|un|una|opzione|opzioni|formula|formule|menu|fisso|giornaliero|tutti|tutte|tutto|e|a|di|da|per|me|mi|ci|nel|nella|nei|sul|sulla)$/.test(w))
+ const left=rest.split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:voglio|vorrei|volevo|vorremmo|devo|dovrei|dovremmo|bisogna|bisognerebbe|serve|posso|possiamo|vogliamo|dobbiamo|cambia|cambiare|cambiamo|cambi|cambiato|modifica|modificare|modifichiamo|aggiorna|aggiornare|aggiorniamo|imposta|impostare|ritocca|ritoccare|sistema|sistemare|prezzo|prezzi|costo|costi|il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|un|una|opzione|opzioni|formula|formule|menu|fisso|giornaliero|tutti|tutte|tutto|e|a|di|da|per|me|mi|ci|nel|nella|nei|sul|sulla)$/.test(w))
  if(left.length)return null
  return{kind:'formula_price',menu:pick,formula:formula?(snap.menus.flatMap(x=>(x.formulas??[]).map(f=>f.name)).find(f=>plain(f)===plain(formula))??formula):all?'*':null,price:0}}
 /** L'ultimo messaggio del titolare (10 min, prima di questo) ha svuotato un Menu intero. */

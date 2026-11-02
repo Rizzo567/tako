@@ -648,11 +648,19 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   return finish(r,keep,snap)}
  // §7.38: il prezzo detto in risposta a «A che prezzo metto *Completo*…?» scrive subito (il titolare ha già scelto opzione e cifra)
  if(state.kind==='ask_formula_price'){
+  // risposta valida: solo una cifra («16», «16,50 euro») o la stessa opzione dello stesso Menu; «la margherita a 8» (piatto), «il menu cena costa 20»
+  // (altro Menu), «il completo a 16» mentre si cambiano tutte → NON è la risposta: la domanda si ripete in coda e la frase va per la sua strada
   const price=intent.kind==='formula_price'||intent.kind==='price'?intent.price:intent.kind==='number'?intent.n:NaN
   if(!(price>0)||!Number.isFinite(price))return null
-  if(intent.kind==='formula_price'&&intent.formula&&intent.formula!=='*'&&state.formula!=='*'&&plain(intent.formula)!==plain(state.formula))return null
-  // a prova di sbaglio: una cifra che sembra il numero di un'opzione («2» per «Solo primo») non si scrive, si conferma
-  const nOpts=(menuById(snap,state.menuId)?.formulas??[]).length,sure=Number.isInteger(price)&&price<=Math.max(nOpts,3)?false:true
+  if(intent.kind==='price'&&plain(intent.name)&&!(state.formula!=='*'&&sameName(intent.name,state.formula)))return null
+  if(intent.kind==='formula_price'){if(intent.formula&&intent.formula!==state.formula&&!(state.formula!=='*'&&intent.formula!=='*'&&plain(intent.formula)===plain(state.formula)))return null
+   if(intent.menu){const r=resolveMenu(intent.menu,snap,{ctxMenuId:state.menuId});if(r.kind!=='one'||r.menu.id!==state.menuId)return null}}
+  const m=menuById(snap,state.menuId);if(!m)return null
+  const fs=(m.formulas??[]) as {name:string,price:number}[],cur=state.formula==='*'?fs.map(f=>Number(f.price)):[Number(fs.find(f=>f.name===state.formula)?.price??0)]
+  // a prova di sbaglio: si scrive subito solo una cifra plausibile dalle regole; altrimenti (numero di un'opzione, «1650» per 16,50, «1,50» per +1,50,
+  // scheda di Haiku) si conferma
+  const lo=Math.min(...cur),hi=Math.max(...cur),plausible=price>=4&&price<=200&&(!(hi>0)||(price>=lo/2&&price<=hi*2))&&!(Number.isInteger(price)&&price<=Math.max(fs.length,3))
+  const sure=plausible&&intent.source!=='haiku'
   return finish(cmdFormula({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price,confirmed:sure,...RULES} as unknown as Extract<Intent,{kind:'formula_price'}>,snap,keep),keep,snap)}
  if(state.kind==='ask_section'){
   const menu=menuById(snap,state.menuId);if(!menu)return null
