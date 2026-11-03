@@ -38,6 +38,7 @@ export type V2Deps={
  /** `restaurants.settings` del locale (già letti dall'aggancio del webhook; assenti = letti qui, una volta) */settings?:unknown,
  /** NON usato (il contatore v1 `recordUsage` scrive sul `db` globale): i consumi v2 vanno sulla `tx` del turno (`flushLog`) */meter?:GroqOptions['meter'],
  /** «Ci sto lavorando…» (solo se il lettore impiega più di 5 s: mai col lettore deterministico) */working?:()=>void,
+ /** 03/11: il messaggio è un vocale (trascrizione Whisper): il motore non scrive una proposta su un «sì» letto dal modello */voice?:boolean,
  /** lettore da usare (test); altrimenti quello impostato con `setV2Reader`, altrimenti regole → Haiku */reader?:Reader}
 
 export const V2_FAILED='Non sono riuscito a leggere il menu adesso, riprova tra un minuto.'
@@ -173,7 +174,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   // Menu di contesto (SPEC §7.18) e piatti appena tolti/creati: dal Saved, solo se più recenti di 10 minuti
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
   const intent=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit

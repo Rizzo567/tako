@@ -115,7 +115,7 @@ const CHIT=/^(?:(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon p
 const WAIT=/^(?:(?:ok|allora|si|scusa)\s+)?(?:un attimo|un momento|un secondo|un minuto|aspetta(?:\s+un\s+(?:attimo|momento|secondo|minuto))?|attendi|arrivo|(?:ora|adesso|dopo|tra poco|fra poco|poi)\s+te\s+(?:li|le|lo|la)\s+(?:mando|scrivo|dico|giro)|te\s+(?:li|le|lo|la)\s+(?:mando|scrivo|dico)\s+(?:dopo|tra poco|fra poco|subito)|dopo|piu tardi|tra poco|fra poco|ci penso(?:\s+io)?|ci devo pensare|fammi pensare|vediamo|devo vedere)(?:\s+grazie)?$/
 /** «voglio cambiare il nome del menu pranzo in …», «rinomina il menu …», «cambia nome al sottomenu …» */
 const RENAME=/\b(?:rinomin\w*|(?:cambi\w*|modific\w*|sistem\w*)\s+(?:il\s+|l\s+)?nome\s+(?:del|della|dei|al|alla|ai|a|di)\b|nome\s+(?:del|al|della)\s+(?:menu|sottomenu|sezione|categoria)\b|(?:menu|sottomenu|sezione|categoria)\s+(?:\w+\s+){0,3}(?:si\s+)?(?:chiam\w*|rinomin\w*))/
-const UNDO=/^(?:no\s+)?(?:annull\w*(?:\s+(?:tutto|l ultima(?:\s+(?:modifica|cosa))?|quello che hai fatto|la modifica))?|torna(?:re)? indietro|torna come prima|rimetti (?:tutto )?come (?:prima|era)|ripristina(?: tutto)?|disfa\w*)$/
+const UNDO=/^(?:no\s+)?(?:annull\w*(?:\s+(?:tutto|l ultima(?:\s+(?:modifica|cosa))?|quello che hai fatto|la modifica|ti ho detto|ho detto))?(?:\s+annull\w*)?|torna(?:re)? indietro|torna come prima|rimetti (?:tutto )?come (?:prima|era)|ripristina(?: tutto)?|disfa\w*)$/
 
 // ---------------- risposte a uno stato in sospeso ----------------
 const MEAL_W=/^(?:pranzo|cena|sera|serale|stasera|mezzogiorno|giorno)$/
@@ -443,8 +443,15 @@ function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
 
 // ---------------- lettore ----------------
 /** Lettore deterministico. null = non è una frase nota: decide Haiku. */
+/** 03/11 (test dal vivo di Manuel): errori ricorrenti di Whisper sui comandi corti. «a nulla» = annulla; «in un giorno» con un prezzo = menu giorno;
+ * «16 e 90» = 16,90; «mettimelo» = metti il. Vale anche per il testo (frasi che nessuno scrive). */
+export function voiceFix(s:string):string{
+ s=s.replace(/\ba\s+nulla\b/gi,'annulla').replace(/\bmettimel[oa]\b/gi,'metti il')
+ if(/\d/.test(s))s=s.replace(/\bin\s+un\s+giorno\b/gi,'menu giorno')
+ s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
+ return s}
 export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
- const raw=String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim();if(!plain(raw))return null
+ const raw=voiceFix(String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim());if(!plain(raw))return null
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
  // 1) risposta allo stato in sospeso (prima di tutto)
  {const a=stateAnswer(t,p,snap,state);if(a)return a}

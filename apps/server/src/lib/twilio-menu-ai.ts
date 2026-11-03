@@ -399,6 +399,8 @@ export async function downloadTwilioMedia(url:string,accountSid:string,token:str
 }
 // 17/10: parole di servizio sempre presenti nel `prompt` di Whisper (prima era solo questo).
 export const whisperServiceWords='CONFERMA, ANNULLA, prezzo, euro, esaurito, finito, disponibile, togli, nascondi, mostra, promo, ultime porzioni'
+/** 03/11: frase di esempio in coda al prompt (la coda pesa di più): elenchi con le virgole e i comandi che Whisper storpiava («annulla»→«a nulla», «menù giorno»→«in un giorno»). */
+export const whisperTail='Svuota il menù cena. I primi sono carbonara, lasagne, gnocchi al ragù. Annulla. Metti il menù giorno a 16,90.'
 /** `prompt` di Whisper con i nomi del locale (17/10): parole di servizio, categorie, poi i piatti. Whisper usa solo la coda
  * (circa 224 token): i piatti più importanti (visibili, i più recenti) vanno in fondo. Tetto ~200 token (≈600 caratteri).
  * Nessun costo LLM: è testo inviato con l'audio. */
@@ -411,9 +413,9 @@ export function whisperPrompt(refs:{name:string,hidden?:boolean}[],sections:{nam
  const rounds=(list:typeof refs)=>{const groups=new Map<string,typeof refs>();for(const r of list){const k=String((r as any).sectionId??(r as any).section??'');groups.set(k,[...(groups.get(k)??[]),r])}const lanes=[...groups.values()].map(g=>[...g].reverse()),out:typeof refs=[];for(let i=0;lanes.some(l=>i<l.length);i++)for(const l of lanes)if(i<l.length)out.push(l[i]!);return out}
  const ordered=[...rounds(refs.filter(r=>!r.hidden)),...rounds(refs.filter(r=>r.hidden))]
  const cats=sections.slice(0,12).map(s=>take(s.name)).filter((x):x is string=>!!x)
- let budget=maxChars-whisperServiceWords.length-2-cats.reduce((n,c)=>n+c.length+2,0);const dishes:string[]=[]
+ let budget=maxChars-whisperServiceWords.length-2-whisperTail.length-2-cats.reduce((n,c)=>n+c.length+2,0);const dishes:string[]=[]
  for(const r of ordered){const c=take(r.name);if(!c)continue;if(budget-c.length-2<0)break;budget-=c.length+2;dishes.push(c)}
- return [whisperServiceWords,...cats,...dishes.reverse()].join(', ')
+ return [whisperServiceWords,...cats,...dishes.reverse(),whisperTail].join(', ')
 }
 export async function transcribeAudio(bytes:Uint8Array,type:string,key:string,opts:GroqOptions={},vocab?:string){
  const ext=/mpeg|mp3/.test(type)?'mp3':/mp4|m4a|aac/.test(type)?'m4a':/wav/.test(type)?'wav':/webm/.test(type)?'webm':'ogg'

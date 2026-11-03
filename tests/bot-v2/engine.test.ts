@@ -395,3 +395,14 @@ describe('bot v2 motore',()=>{
   d.say('primi pranzo',{kind:'list',menu:{alias:'pranzo'},replace:false,lists:[{section:'primi',names:['carbonara','gricia']}]})
   const y=d.say('sì',{kind:'yes'});expect(y.reply).toBe('È già scritto nel *Menu Giorno*: *Primi* • Carbonara • Gricia. Vuoi cambiare qualcosa?');expect(y.reply).not.toContain('**')})
 })
+
+describe('03/11 vocali: un «sì» letto dal modello su un vocale non scrive la proposta',()=>{
+ it('vocale + sì da Haiku → chiede per testo, proposta intatta; sì dalle regole → scrive; testo + sì da Haiku → scrive come prima',()=>{
+  const mk=(voice:boolean)=>{const s=victoria();const c=conv(voice?{...s,voice:true}:s)
+   const r1=c.say('primi …',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'primi',names:['tortellini','panna e prosciutto','linguine']}],guessed:true})
+   expect(r1.actions).toEqual([]);expect(r1.state.kind).toBe('propose');return c}
+  const v=mk(true);const r=v.say('si va bene dai',{kind:'yes',confidence:0.9,source:'haiku'} as any)
+  expect(r.actions).toEqual([]);expect(r.state.kind).toBe('propose');expect(r.reply).toContain('Dal vocale non sono sicuro che sia un sì');expect(r.reply).toContain('Tortellini')
+  const r2=v.say('sì',{kind:'yes'});expect(r2.actions.length).toBeGreaterThan(0);expect(r2.state.kind).toBe('idle')
+  const t=mk(false);const r3=t.say('si va bene dai',{kind:'yes',confidence:0.9,source:'haiku'} as any);expect(r3.actions.length).toBeGreaterThan(0)})
+})

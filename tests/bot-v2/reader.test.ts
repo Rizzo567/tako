@@ -1,7 +1,7 @@
 // Bot titolare v2 · lettore deterministico (SPEC §1.3, §3). Frasi vere dei titolari + varianti, sulla struttura di Victoria (29/10).
 import {describe,expect,it,vi} from 'vitest'
 import {readFileSync} from 'node:fs'
-import {readRules,shortAnswer,pickMenu} from '../../apps/server/src/bot-v2/reader.js'
+import {readRules,shortAnswer,pickMenu,voiceFix} from '../../apps/server/src/bot-v2/reader.js'
 import {FakeReader,HaikuReader,RulesThenHaikuReader,haikuRequestBody,parseHaikuIntent,HAIKU_MODEL,HAIKU_TIMEOUT_MS} from '../../apps/server/src/bot-v2/haiku.js'
 import type {Intent,Reader,Snapshot,State} from '../../apps/server/src/bot-v2/types.js'
 
@@ -544,4 +544,14 @@ describe('SPEC §7.35 as_written',()=>{
   for(const t of ['sì','ok','va bene'])expectRead(t,{kind:'yes'},ORIG)
   for(const t of ["così com'è",'lascia così'])expect(read(t,NOORIG)?.kind??null).not.toBe('as_written')
   expect(body(parseHaikuIntent(card({kind:'as_written'}),'x',S))).toEqual({kind:'as_written'})})
+})
+
+describe('03/11 vocali di Manuel: storpiature di Whisper sui comandi corti',()=>{
+ it('«a nulla» = annulla, anche ripetuto o con «ti ho detto»',()=>{
+  expectRead('A nulla',{kind:'undo'});expectRead('A nulla ti ho detto, A nulla',{kind:'undo'});expectRead('a nulla, annulla',{kind:'undo'})})
+ it('«Mettimelo in un giorno a 16 e 90» = metti il menu giorno a 16,90',()=>{
+  expectRead('Mettimelo in un giorno a 16 e 90',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:16.9})
+  expectRead('metti menù giorno 16.90',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:16.9})})
+ it('«in un giorno» senza prezzo e «2 e 3 piatti» non si toccano',()=>{
+  expect(voiceFix('ci vediamo in un giorno')).toBe('ci vediamo in un giorno');expect(voiceFix('sono 2 e 3 piatti')).toBe('sono 2 e 3 piatti');expect(voiceFix('a 12 e 50 euro')).toBe('a 12,50 euro')})
 })

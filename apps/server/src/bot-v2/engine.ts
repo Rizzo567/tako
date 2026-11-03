@@ -277,7 +277,8 @@ const KEEP_REST=/^(?:(?:ok|si|va bene|allora)\s+)?(?:il resto (?:resta|rimane) (
 function answerPropose(st:Propose,intent:Intent,snap:Snapshot):Cmd|null{
  const doubts=liveDoubts(st)
  switch(intent.kind){
-  case 'yes':return doubts.length?res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st):writeProposal(st,snap)
+  case 'yes':if(snap.voice&&intent.source!=='rules')return res(R.join([R.VOICE_YES_ASK,proposalText(st,snap,'pending')]),st) // 03/11: dal vocale «sì» vale solo se lo dicono le regole
+   return doubts.length?res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st):writeProposal(st,snap)
   case 'as_written':{if(doubts.length)return res(R.join([R.DOUBT_FIRST,R.doubtLine(doubts[0]!)]),st)
    const o=st.original??{};return writeProposal({...st,lists:st.lists.map(l=>({...l,names:l.names.map(n=>o[n]?R.cap(o[n]!.replace(/\s+/g,' ').trim()):n)}))},snap)}
   case 'no':return res(R.PROPOSAL_DROPPED,st.ctxSec?{kind:'names_ctx',menuId:st.menuId,secId:st.ctxSec}:IDLE)
