@@ -22,7 +22,7 @@ export type StructAction=
   withItems?:boolean,items?:number}
  |{kind:'delete_section',sectionId:string,name:string,menuName?:string}
  // run Haiku 21/10: Menu nuovo (livello menus[]), vuoto; i Sottomenu dello stesso piano lo indicano con menuId=newMenuId.
- |{kind:'create_menu',newMenuId:string,name:string,type:'main'|'lunch'|'dinner'|'drinks'}
+ |{kind:'create_menu',newMenuId:string,name:string,type:'main'|'lunch'|'dinner'|'drinks'|'event'|'seasonal'}
  |{kind:'rename_section',sectionId:string,name:string,before?:string}
  // Prova dal vivo 21/10 sera («cambia il nome del menù da menù di verifica a menù di prova»): rinomina di un Menu (livello menus[]).
  |{kind:'rename_menu',menuId:string,name:string,before:string}

@@ -497,6 +497,34 @@ function cmdDeleteMenu(intent:Extract<Intent,{kind:'delete_menu'}>,snap:Snapshot
  if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return menuNotFound(snap)
  const m=mr.menu
  return res(R.deleteMenuQuestion(m.name,itemsOf(snap,m).length,secsOf(snap,m).map(s=>s.name),isFixed(m)),{kind:'ask_menu',text:park({...intent,menu:{id:m.id}},keep,'delete_menu'),options:[m.id]})}
+// 04/11: «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro» / «… come il menu giorno». Sempre con conferma; il Menu nasce
+// NASCOSTO ai clienti (applyStructAction create_menu → active:false): si riempie con le frasi di sempre, poi «pubblica il menu di Natale».
+const menuTypeOf=(n:string):'main'|'lunch'|'dinner'|'drinks'|'event'=>{const k=plain(n);return /\b(?:natal\w*|capodann\w*|cenon\w*|pasqu\w*|fest\w*|event\w*|san valentino|ferragosto|halloween|matrimon\w*|compleann\w*|cerimon\w*|carneval\w*|epifania|befana)\b/.test(k)?'event':/\b(?:pranz\w*|giorno|mezzogiorno)\b/.test(k)?'lunch':/\b(?:cen[ae]|sera|serale)\b/.test(k)?'dinner':/\b(?:bevand\w*|bibit\w*|vin[io]|drink\w*|cocktail|bar)\b/.test(k)?'drinks':'main'}
+const freshId=()=>globalThis.crypto.randomUUID()
+function cmdCreateMenu(intent:Extract<Intent,{kind:'create_menu'}>,snap:Snapshot,keep:Keep):Cmd{
+ const name=intent.name.replace(/\s+/g,' ').trim();if(!name)return res(R.CREATE_NEED_NAME)
+ const exists=snap.menus.find(m=>plain(m.name)===plain(name)||plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')===plain(name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,''))
+ if(exists)return res(R.menuExists(exists.name),IDLE,{ctxMenuId:exists.id})
+ let like:RuleMenu|null=null
+ if(intent.like){const mr=resolveMenu(intent.like,snap,{ctxMenuId:ctxMenu(keep)});if(mr.kind==='one')like=mr.menu;else if(mr.kind==='ask')return res(R.whichMenuLike(mr.options.map(m=>m.name)));else return menuNotFound(snap)}
+ let sections=intent.sections.map(s=>R.cap(s.replace(/\s+/g,' ').trim())).filter(Boolean).filter((s,i,a)=>a.findIndex(x=>plain(x)===plain(s))===i)
+ if(!sections.length&&like)sections=secsOf(snap,like).map(s=>s.name).filter((s,i,a)=>a.findIndex(x=>plain(x)===plain(s))===i)
+ if(!sections.length){const st:State={kind:'ask_create',intent:{...intent,name}};if(keep)st.prev=keep;return res(R.askCreateSections(name),st)}
+ const fixed=intent.price!==null||!!(like&&isFixed(like))
+ const formulas=intent.formulas?.length?intent.formulas:intent.price!==null?[{name:'Completo',price:intent.price}]:like&&isFixed(like)?(like.formulas??[]).map(f=>({name:f.name,price:Number(f.price)})):[]
+ if(!confirmed(intent))return askConfirm({...intent,name,sections,formulas,like:like?{id:like.id}:null},R.confirmCreateMenu(name,sections,fixed?formulas:null),keep)
+ const menuId=freshId(),secIds=sections.map(()=>freshId())
+ const actions:MenuAction[]=[{kind:'create_menu',newMenuId:menuId,name,type:menuTypeOf(name)} as MenuAction]
+ sections.forEach((s,i)=>actions.push({kind:'create_section',newSectionId:secIds[i]!,name:s,menuId,menuName:name} as MenuAction))
+ if(fixed){actions.push({kind:'set_menu_pricing',menuId,name,value:'fisso'} as MenuAction);for(const f of formulas)actions.push({kind:'set_formula',menuId,menuName:name,formulaId:freshId(),isNew:true,name:f.name,price:f.price,before:null} as MenuAction)}
+ return res(R.menuCreated(name,sections,fixed?formulas:null),IDLE,{actions,ctxMenuId:menuId,wrote:{menuId,secIds}})}
+// 04/11: «pubblica / nascondi il menu di Natale» (campo `active` del Menu: i clienti lo vedono o no). Niente «annulla»: si rifà col comando opposto.
+function cmdMenuVisible(intent:Extract<Intent,{kind:'menu_visible'}>,snap:Snapshot,keep:Keep):Cmd{
+ const mr=resolveMenu(intent.menu,snap,{ctxMenuId:ctxMenu(keep)})
+ if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return menuNotFound(snap)
+ const m=mr.menu,n=itemsOf(snap,m).length
+ if((m.active!==false)===intent.value)return res(R.menuVisibilitySame(m.name,intent.value),IDLE,{ctxMenuId:m.id})
+ return res(R.menuVisibilitySet(m.name,intent.value,n),IDLE,{actions:[{kind:'set_menu_active',menuId:m.id,name:m.name,value:intent.value,items:n} as MenuAction],ctxMenuId:m.id})}
 function execDeleteMenu(m:RuleMenu,snap:Snapshot):Cmd{
  const n=itemsOf(snap,m).length,secs=secsOf(snap,m)
  return res(R.join([R.menuDeleted(m.name,n,secs.map(s=>s.name)),R.UNDO_TAIL]),IDLE,{actions:[{kind:'delete_menu',menuId:m.id,name:m.name,withItems:true,items:n}],wrote:{menuId:m.id,secIds:secs.map(s=>s.id)}})}
@@ -563,6 +591,8 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'pdf':return cmdPdf(intent,snap,keep)
   case 'undo':return snap.lastWriteAt!==undefined&&snap.now-snap.lastWriteAt>HISTORY_MS?res(R.UNDO_EXPIRED):res('',IDLE,{undo:true})
   case 'delete_menu':return cmdDeleteMenu(intent,snap,keep)
+  case 'create_menu':return cmdCreateMenu(intent,snap,keep)
+  case 'menu_visible':return cmdMenuVisible(intent,snap,keep)
   case 'no':return res(R.NO_IDLE)
   case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){
    // solo l'ultimo gruppo: i piatti creati in coda con lo stesso Menu, nei sottomenu che quel Menu ha ancora
@@ -609,11 +639,11 @@ function chosenMenu(options:string[],intent:Intent,snap:Snapshot):string|null{
 /** Menu scelto in risposta a `ask_menu` (export per il route). */
 export function askMenuChoice(state:State,intent:Intent,snap:Snapshot):string|null{return state.kind==='ask_menu'?chosenMenu(state.options,intent,snap):null}
 const prevOf=(text:string):State=>{const p=unpark(text);return p?.prev&&(p.prev.kind==='propose'||p.prev.kind==='names_ctx')?p.prev:IDLE}
-type Ask=Extract<State,{kind:'ask_menu'|'ask_dish'|'ask_pdf'|'ask_section'|'ask_price'|'ask_formula_price'}>
+type Ask=Extract<State,{kind:'ask_menu'|'ask_dish'|'ask_pdf'|'ask_section'|'ask_price'|'ask_formula_price'|'ask_create'}>
 /** Stato da ripristinare quando la domanda decade o è risolta. */
 function prevState(state:Ask):State{
  if(state.kind==='ask_pdf')return IDLE
- if(state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price')return state.prev??IDLE
+ if(state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'||state.kind==='ask_create')return state.prev??IDLE
  return prevOf(state.text)}
 const asKeep=(s:State):Keep=>s.kind==='propose'||s.kind==='names_ctx'?s:null
 const ALL_WORDS=/^(?:tutt[ieoa]|tutti i menu|tutti quanti|tutte e due|tutti e due|entrambi|entrambe)$/
@@ -632,6 +662,10 @@ function runAll(p:Parked,options:string[],snap:Snapshot,keep:Keep):Cmd|null{
  return res(R.join([...replies,actions.length?R.UNDO_TAIL:null]),IDLE,{actions,...(wrote?{wrote}:{})})}
 function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
  const prev=prevState(state),keep=asKeep(prev)
+ if(state.kind==='ask_create'){ // 04/11: «Con quali sottomenu?» → il lettore ha già costruito la scheda completa (create_menu con i sottomenu)
+  if(intent.kind==='create_menu')return finish(cmdCreateMenu({...state.intent,...intent,name:state.intent.name},snap,keep),keep,snap)
+  if(intent.kind==='no')return finish(res(R.NO_CHANGE),keep,snap)
+  return null}
  if(state.kind==='ask_pdf'){
   if(isAll(intent))return pdfOf(state.options.map(id=>menuById(snap,id)).filter((m):m is RuleMenu=>!!m),snap,false)
   const m=menuById(snap,chosenMenu(state.options,intent,snap));if(m)return pdfOf([m],snap,false)
@@ -709,7 +743,7 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
 // ---------- passo ----------
 /** Un messaggio: prima RISPOSTA allo stato in sospeso, altrimenti COMANDO nuovo. Puro: nessun I/O. */
 // ---------- §7.25: niente scritture dirette da Haiku ----------
-const WRITES=new Set(['list','swap','remove','clear','price','availability','correction','restore'])
+const WRITES=new Set(['list','swap','remove','clear','price','availability','correction','restore','create_menu','menu_visible'])
 const asRules=(i:Intent):Intent=>({...i,source:'rules',confidence:1})
 /** Una scheda di Haiku che scriverebbe: l'elenco e la sostituzione diventano proposta; il resto una domanda «…? Rispondi *sì*». */
 function gated(intent:Intent,snap:Snapshot,keep:Keep):Cmd{
@@ -805,6 +839,7 @@ function cmdFormula(intent:Extract<Intent,{kind:'formula_price'}>,snap:Snapshot,
  return res(R.join([R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
 /** Testo della domanda aperta (per ripeterla). */
 function askText(st:Ask,snap:Snapshot):string{
+ if(st.kind==='ask_create')return R.askCreateSections(st.intent.name)
  if(st.kind==='ask_pdf')return R.askPdf(st.options.map(id=>menuById(snap,id)?.name??''))
  if(st.kind==='ask_section'){const secs=st.options.map(id=>secName(snap,id));return R.askSection(st.names,secs)}
  if(st.kind==='ask_price')return R.askPrice(st.name,secName(snap,st.secId))
@@ -840,7 +875,7 @@ function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
   if(intent.kind==='yes')return finish(command(state.intent,snap,keep),keep,snap)
   if(intent.kind==='no')return finish(res(R.NO_CHANGE),keep,snap)
   return stepInner(prev,intent,snap)}
- if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'){
+ if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'||state.kind==='ask_create'){
   const r=answerAsk(state,intent,snap);if(r){const {wrote:_w,...o}=r as Cmd;return o}
   // un «sì» che non risponde alla domanda la ripete (§7.22)
   if(intent.kind==='yes')return res(askText(state,snap),state)

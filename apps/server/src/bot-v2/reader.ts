@@ -136,6 +136,9 @@ const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mett
 /** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
 function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return j&&typeof j==='object'&&typeof j.mode==='string'?j.mode:null}catch{return null}}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
+ // 04/11 «Con quali sottomenu creo il Menu X?» → elenco di parole separate da virgola/«e» → scheda completa; «no» lascia stare
+ if(state.kind==='ask_create'){if(NO.test(p))return rule({kind:'no'})
+  const secs=sectionWords(t);if(secs.length)return rule({...state.intent,sections:secs});return null}
  // «Vuoi svuotare il Menu X o eliminarlo?»: «svuota» → clear, «elimina/eliminalo/sì elimina» → delete_menu, mai Haiku
  if(state.kind==='ask_menu'&&parkedMode(state.text)==='delete_menu'&&state.options[0]){const id=state.options[0]
   const q=p.replace(/^(?:(?:si|ok|allora|no)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'')
@@ -445,6 +448,50 @@ function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
 /** Lettore deterministico. null = non è una frase nota: decide Haiku. */
 /** 03/11 (test dal vivo di Manuel): errori ricorrenti di Whisper sui comandi corti. «a nulla» = annulla; «in un giorno» con un prezzo = menu giorno;
  * «16 e 90» = 16,90; «mettimelo» = metti il. Vale anche per il testo (frasi che nessuno scrive). */
+// ---------------- 04/11: creazione di un Menu e visibilità ai clienti ----------------
+const SEC_STOP=/^(?:i|gli|le|il|la|lo|l|un|una|uno|dei|degli|delle|del|della|dello|con|e|ed|più|sottomenu|sezioni|portate|categorie|sezione|categoria)$/
+/** «antipasti, primi, secondi e dolci» → ['Antipasti','Primi','Secondi','Dolci'] (1–3 parole per sottomenu, senza articoli). */
+export function sectionWords(text:string):string[]{
+ const out:string[]=[]
+ for(const piece of text.replace(/[.;:!?]/g,',').split(/\s*(?:,|\s+e\s+|\s+ed\s+|\s+più\s+|\s+poi\s+)\s*/i)){
+  const ws=piece.trim().split(/\s+/).filter(w=>w&&!SEC_STOP.test(plain(w)));if(!ws.length||ws.length>3)continue
+  const name=cap(ws.join(' ').replace(/\s+/g,' '));if(!/\p{L}/u.test(name)||/\d/.test(name))continue
+  if(!out.some(x=>plain(x)===plain(name)))out.push(name)}
+ return out.slice(0,12)}
+const CREATE_A=/^(?:crea(?:mi|re|te|ci|lo|la)?|apri(?:mi)?|prepara(?:mi)?|imposta(?:mi)?|costruisci(?:mi)?|genera(?:mi)?)\s+(?:un\s+|uno\s+|il\s+|lo\s+|anche\s+(?:un\s+|il\s+)?)?(?:nuovo\s+)?men[uù]\s+(?:nuovo\s+)?(.+)$/i
+const CREATE_B=/^(?:fai(?:mi)?|fammi|facciamo|aggiungi(?:mi)?|aggiungiamo|metti(?:mi)?|mettiamo|inserisci(?:mi)?|vorrei|voglio|mi serve|serve)\s+(?:un\s+|uno\s+|anche\s+un\s+)(?:nuovo\s+)?men[uù]\s+(?:nuovo\s+)?(.+)$/i
+const CREATE_C=/^(?:un\s+)?nuovo\s+men[uù]\s+(.+)$/i
+const NAMED=/^(?:che\s+si\s+chiam[ai]|chiamato|chiamalo|di\s+nome|dal\s+nome|col\s+nome|intitolato|nome)\s*[:]?\s+/i
+const LIKE=/\s*(?:,\s*)?\b(?:come|uguale\s+a|uguale\s+al|identico\s+a|identico\s+al|copiando|copia\s+del|copia\s+di|con\s+(?:le\s+stesse|gli\s+stessi|la\s+stessa|lo\s+stesso)\s+(?:opzioni|sottomenu|portate|prezzi|prezzo|struttura|sezioni)\s+(?:del|di|dello|della))\s+(?:il\s+|al\s+)?(men[uù]\s+[^,]+?|[^,]+?)\s*$/i
+const PRICE_ANY=/\s*(?:,\s*)?\b(?:a|al\s+prezzo\s+(?:fisso\s+)?(?:di|a)?|prezzo\s+fisso(?:\s+(?:di|a))?|al\s+costo\s+di|costo|costa|tutto\s+a|fisso\s+a|fisso)\s+(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?(?:\s+a\s+(?:testa|persona))?(?=\s|,|$)/i
+const PRICE_TAILD=/\s*(?:,\s*)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)(?:\s+a\s+(?:testa|persona))?\s*$/i
+const WITH=/\s*(?:,\s*)?\bcon\s+(?:i\s+|gli\s+|le\s+|questi\s+|queste\s+)?(?:sottomenu|sezioni|portate|categorie)?\s*[:]?\s*(.+)$/i
+const capName=(s:string)=>{const ws=s.replace(/\s+/g,' ').trim().split(' ');return ws.map((w,i)=>ws.length>1&&/^(?:di|del|della|dello|dei|degli|delle|e|ed|con|per|da|a|al|alla|in|the|of)$/i.test(w)?w.toLocaleLowerCase('it'):cap(w)).join(' ')}
+/** «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro» → {kind:'create_menu'}; null se non è una creazione. */
+export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'create_menu'}>|null{
+ const raw=text.replace(/[«»"“”']/g,'').trim();let m=raw.match(CREATE_A)??raw.match(CREATE_B)??raw.match(CREATE_C);if(!m)return null
+ let rest=m[1]!.trim(),named=false
+ if(NAMED.test(rest)){rest=rest.replace(NAMED,'').trim();named=true}
+ let like:MenuPick|null=null,price:number|null=null,sections:string[]=[]
+ const lk=rest.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)like={id:ms[0]!.id};else if(ms.length>1)like={alias:'giorno'};rest=rest.slice(0,lk.index).trim()}
+ const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).trim()}
+ const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
+ rest=rest.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').replace(/\s+(?:per|di)\s*$/i,'').trim()
+ if(!rest||/\d/.test(rest))return null
+ const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(rest)||/^men[uù]\b/i.test(rest)?capName(rest):'Menu '+capName(rest) // sempre «Menu …»: così valgono le frasi di sempre («nei primi del menu X», «metti il menu X a 60»); `named` resta per il futuro
+ void named
+ return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,confidence:1,source:'rules'}}
+const SHOW=/^(?:pubblica(?:lo|la|mi)?|metti\s+on\s*line|attiva(?:mi|lo)?|rendi\s+visibile|fai\s+vedere|fa\s+vedere|mostra(?:mi|lo)?)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|on\s*line|sul\s+sito|sul\s+menu\s+digitale))?$/i
+const HIDE=/^(?:nascondi(?:lo|mi)?|metti\s+off\s*line|disattiva(?:lo)?|togli\s+dal\s+sito|togli\s+on\s*line|non\s+far\s+vedere|spegni)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|dal\s+sito|on\s*line|sul\s+sito))?$/i
+/** «pubblica il menu di Natale» / «nascondi il menu cena» → {kind:'menu_visible'}. «mostra il menu X» vale solo se X è un Menu nascosto (altrimenti è un PDF o un piatto). */
+export function readMenuVisible(text:string,snap:Snapshot):Extract<Intent,{kind:'menu_visible'}>|null{
+ const raw=text.replace(/[«»"“”']/g,'').trim()
+ for(const [re,value] of [[SHOW,true],[HIDE,false]] as const){const m=raw.match(re);if(!m)continue
+  const what=m[1]!.trim();if(!/^men[uù]\b/i.test(what))continue
+  const f=fullMenu(what,snap.menus);const ms=f?[f]:menusIn(what,snap.menus);if(ms.length!==1)continue
+  const menu=ms[0]!;if(value&&/^mostra/i.test(raw)&&!/ai\s+clienti/i.test(raw)&&menu.active!==false)continue
+  return{kind:'menu_visible',menu:{id:menu.id},value,confidence:1,source:'rules'}}
+ return null}
 export function voiceFix(s:string):string{
  s=s.replace(/\ba\s+nulla\b/gi,'annulla').replace(/\bmettimel[oa]\b/gi,'metti il')
  if(/\d/.test(s))s=s.replace(/\bin\s+un\s+giorno\b/gi,'menu giorno')
@@ -465,6 +512,9 @@ export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  if(/^(?:(?:i|gli|le|nei|negli|nelle)\s+)?[a-z]+$/.test(p)){const w=p.split(' ').pop()!;if(COURSES.includes(w)||snap.sections.some(x=>plain(x.name)===w))return rule({kind:'other',text:raw})}
  // 3) annulla
  if(UNDO.test(p)||UNDO.test(p0))return rule({kind:'undo'})
+ // 3-bis) 04/11: «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro», «nuovo menu … come il menu giorno»; «pubblica / nascondi il menu X»
+ {const c=readCreateMenu(t,snap);if(c)return rule(c)}
+ {const v=readMenuVisible(t,snap);if(v)return rule(v)}
  // 3a) §7.34: «come ieri» (non si torna al menu di ieri) e rinomina di Menu/sottomenu (si fa dalla dashboard) → other, mai un piatto
  if(/^(?:(?:ok|allora|no|anzi|scusa)\s+)*(?:(?:ri)?mett\w*\s+(?:tutto\s+)?|fai\s+|torna\s+|lascia\s+)?(?:come|com\s*era)\s+(?:ieri|l altro ieri|la settimana scorsa|l altra volta|sabato|domenica|lunedi|martedi|mercoledi|giovedi|venerdi)(?:\s+.{0,20})?$/.test(p)||RENAME.test(p))return rule({kind:'other',text:raw})
  // 3b) parole in testa da scartare («anzi togli la tagliata», «scusa, nei primi metti …»): si rilegge il resto con le stesse regole

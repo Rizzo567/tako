@@ -15,6 +15,8 @@ export type Intent=(
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
+ |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,formulas?:{name:string,price:number}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
+ |{kind:'menu_visible',menu:MenuPick,value:boolean}                            // 04/11 «pubblica / nascondi il menu di Natale»
  |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
  |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}
  |{kind:'as_written'}                                                          // §7.35 «così com'è», «lascia così»: scrivi i nomi come li ho scritti
@@ -45,6 +47,8 @@ export type State=
  |{kind:'ask_formula_price',menuId:string,formula:string,prev?:State}
  /** §7.25 (engine): scheda di Haiku che scriverebbe → si chiede conferma; «sì» esegue `intent`, «no» lo scarta */
  |{kind:'ask_confirm',intent:Intent,question:string,prev?:State}
+ /** 04/11 «Con quali sottomenu creo il Menu X?» */
+ |{kind:'ask_create',intent:Extract<Intent,{kind:'create_menu'}>,prev?:State}
  |{kind:'names_ctx',menuId:string,secId:string}
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
 /** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */

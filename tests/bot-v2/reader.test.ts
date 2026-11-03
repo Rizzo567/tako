@@ -555,3 +555,18 @@ describe('03/11 vocali di Manuel: storpiature di Whisper sui comandi corti',()=>
  it('«in un giorno» senza prezzo e «2 e 3 piatti» non si toccano',()=>{
   expect(voiceFix('ci vediamo in un giorno')).toBe('ci vediamo in un giorno');expect(voiceFix('sono 2 e 3 piatti')).toBe('sono 2 e 3 piatti');expect(voiceFix('a 12 e 50 euro')).toBe('a 12,50 euro')})
 })
+
+describe('04/11 creazione di un Menu e visibilità ai clienti',()=>{
+ it('«crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro»',()=>{
+  expectRead('crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro',{kind:'create_menu',name:'Menu di Natale',sections:['Antipasti','Primi','Secondi','Dolci'],price:45,like:null})
+  expectRead('nuovo menu che si chiama Cenone di Capodanno come il menu giorno',{kind:'create_menu',name:'Menu Cenone di Capodanno',sections:[],price:null,like:{id:GIORNO}})
+  expectRead('fammi un nuovo menu San Valentino con antipasti, primi, secondi, dolci, prezzo fisso 55',{kind:'create_menu',name:'Menu San Valentino',sections:['Antipasti','Primi','Secondi','Dolci'],price:55,like:null})
+  expectRead('crea il menu della festa',{kind:'create_menu',name:'Menu della Festa',sections:[],price:null,like:null})})
+ it('le frasi di sempre non sono creazioni',()=>{
+  expect(read('metti il menu giorno a 16.90')!.kind).toBe('formula_price');expect(read('fai il menu cena con tagliatelle, carbonara')?.kind).not.toBe('create_menu')
+  expect(read('crea')?.kind).not.toBe('create_menu');expect(read('mettimi i primi del menu cena')?.kind).not.toBe('create_menu')})
+ it('«pubblica / nascondi il menu cena»; «mostra il menu cena» solo se nascosto',()=>{
+  expectRead('pubblica il menu cena',{kind:'menu_visible',menu:{id:CENA},value:true});expectRead('nascondi il menu cena',{kind:'menu_visible',menu:{id:CENA},value:false})
+  expectRead('metti online il menu giorno',{kind:'menu_visible',menu:{id:GIORNO},value:true});expect(read('mostra il menu cena')?.kind).not.toBe('menu_visible')
+  const hidden={...S,menus:S.menus.map(m=>m.id===CENA?{...m,active:false}:m)};expect(readRules('mostra il menu cena',hidden,IDLE)?.kind).toBe('menu_visible')})
+})

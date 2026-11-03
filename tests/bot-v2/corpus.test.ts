@@ -81,11 +81,13 @@ function schemaErrors(c:Case,file:string):string[]{const err:string[]=[],P=`${fi
  if(!Array.isArray(c.steps)||!c.steps.length)err.push(`${P}: steps vuoto`)
  let w0:any;try{w0=startMenu(c.start)}catch(e){err.push(`${P}: ${(e as Error).message}`);return err}
  const menus=new Set(w0.menus.map((m:any)=>m.name)),secs=new Set(w0.menus.flatMap((m:any)=>m.sections.map((s:any)=>m.name+SEP+s.name)))
+ // 04/11: Menu creati DURANTE la conversazione («crea il menu di Natale…»): nominati in menuPresent/menuAbsent, non stanno nella fixture
+ const created=new Set<string>([...c.steps.flatMap((s:any)=>[...(s.expect?.menuPresent??[]),...(s.expect?.menuAbsent??[])]),...(c.final?.menuPresent??[]),...(c.final?.menuAbsent??[])].filter((m:string)=>!menus.has(m)))
  const chkE=(e:any,where:string,keys:Set<string>)=>{if(!e)return
   for(const k of Object.keys(e))if(!keys.has(k))err.push(`${P} ${where}: attesa sconosciuta «${k}»`)
-  for(const k of sectionKeysOf(e))if(!secs.has(k))err.push(`${P} ${where}: sottomenu «${k}» non esiste nella fixture ${c.start}`)
-  for(const k of itemKeysOf(e)){const p=k.split(SEP);p.pop();if(!secs.has(p.join(SEP)))err.push(`${P} ${where}: sottomenu del piatto «${k}» non esiste`)}
-  for(const m of [...(e.untouched??[]).filter((x:string)=>x!=='*'),...(e.menuAbsent??[]),...(e.menuPresent??[])])if(!menus.has(m))err.push(`${P} ${where}: Menu «${m}» non esiste`)
+  for(const k of sectionKeysOf(e))if(!secs.has(k)&&!created.has(k.split(SEP)[0]!))err.push(`${P} ${where}: sottomenu «${k}» non esiste nella fixture ${c.start}`)
+  for(const k of itemKeysOf(e)){const p=k.split(SEP);p.pop();if(!secs.has(p.join(SEP))&&!created.has(p[0]!))err.push(`${P} ${where}: sottomenu del piatto «${k}» non esiste`)}
+  for(const m of [...(e.untouched??[]).filter((x:string)=>x!=='*'),...(e.menuAbsent??[]),...(e.menuPresent??[])])if(!menus.has(m)&&!created.has(m))err.push(`${P} ${where}: Menu «${m}» non esiste`)
   for(const s of [...(e.reply??[]),...(e.notReply??[])]){if(typeof s!=='string')err.push(`${P} ${where}: regex non stringa`);else try{rx(s)}catch{err.push(`${P} ${where}: regex non valida /${s}/`)}}
   for(const [k,v] of Object.entries(e.sections??{}))if(!Array.isArray(v))err.push(`${P} ${where}: ${k} non è una lista`)}
  c.steps?.forEach((s,i)=>{if(typeof s.m!=='string'||!s.m.trim())err.push(`${P} passo ${i}: m vuoto`)

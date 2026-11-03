@@ -1,0 +1,358 @@
+{
+ "cases": [
+  {
+   "id": "CM-1",
+   "source": "04/11 Luisa: menu delle feste a prezzo fisso dalla chat",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Creo il \\*Menu di Natale\\*",
+       "Antipasti, Primi, Secondi e Dolci",
+       "\\*Completo\\* 45 €",
+       "nascosto ai clienti",
+       "Rispondi \\*sì\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu di Natale"
+      ],
+      "reply": [
+       "\\*Menu di Natale creato\\*",
+       "Prezzo fisso: \\*Completo\\* 45 €",
+       "nascosto",
+       "pubblica il Menu di Natale"
+      ]
+     }
+    },
+    {
+     "m": "nei primi del menu di Natale metti lasagne, cannelloni",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu di Natale › Primi": [
+        "Lasagne",
+        "Cannelloni"
+       ]
+      },
+      "untouched": [
+       "Menu Giorno",
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "negli antipasti metti salumi e formaggi, bruschette",
+     "expect": {
+      "sections": {
+       "Menu di Natale › Antipasti": [
+        "Salumi e formaggi",
+        "Bruschette"
+       ]
+      }
+     }
+    },
+    {
+     "m": "pubblica il menu di Natale",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Menu di Natale pubblicato\\*",
+       "nascondi il Menu di Natale"
+      ]
+     }
+    },
+    {
+     "m": "pubblica il menu di Natale",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "già visibile"
+      ]
+     }
+    },
+    {
+     "m": "nascondi il menu di Natale",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Menu di Natale nascosto\\*"
+      ]
+     }
+    },
+    {
+     "m": "mandami il menu di Natale da stampare",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "menuPresent": [
+     "Menu di Natale",
+     "Menu Giorno",
+     "Menu Cena"
+    ]
+   }
+  },
+  {
+   "id": "CM-2",
+   "source": "04/11: «come il menu giorno» copia sottomenu e opzioni di prezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nuovo menu che si chiama Cenone di Capodanno come il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Creo il \\*Menu Cenone di Capodanno\\*",
+       "Primi, Secondi e Contorni",
+       "\\*Completo\\* 12 €",
+       "\\*Solo primo\\* 9 €",
+       "\\*Solo secondo\\* 10 €"
+      ]
+     }
+    },
+    {
+     "m": "si",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu Cenone di Capodanno"
+      ]
+     }
+    },
+    {
+     "m": "nei secondi del menu cenone di capodanno metti stinco al forno, gamberoni",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cenone di Capodanno › Secondi": [
+        "Stinco al forno",
+        "Gamberoni"
+       ]
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    },
+    {
+     "m": "metti il menu cenone di capodanno a 60",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale opzione"
+      ]
+     }
+    },
+    {
+     "m": "completo",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Completo\\*",
+       "60"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "da 12 € a \\*60 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-3",
+   "source": "04/11: senza sottomenu il bot li chiede; alla carta senza prezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu della festa",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Con quali sottomenu creo il \\*Menu della Festa\\*"
+      ]
+     }
+    },
+    {
+     "m": "antipasti, primi e dolci",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Creo il \\*Menu della Festa\\*",
+       "Antipasti, Primi e Dolci",
+       "alla carta"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu della Festa"
+      ],
+      "reply": [
+       "Alla carta: ogni piatto col suo prezzo"
+      ]
+     }
+    },
+    {
+     "m": "nei dolci del menu della festa metti tiramisù a 6, panna cotta a 5",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu della Festa › Dolci": [
+        "Tiramisù",
+        "Panna cotta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-4",
+   "source": "04/11: il Menu esiste già → nessuna creazione; «no» alla conferma → niente",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "c’è già"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "crea il menu di Pasqua con primi e secondi a 38 euro",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Creo il \\*Menu di Pasqua\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "menuAbsent": [
+       "Menu di Pasqua"
+      ],
+      "reply": [
+       "non ho cambiato"
+      ]
+     }
+    },
+    {
+     "m": "fammi un nuovo menu San Valentino con antipasti, primi, secondi, dolci, prezzo fisso 55",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Creo il \\*Menu San Valentino\\*",
+       "\\*Completo\\* 55 €"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu San Valentino"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-5",
+   "source": "04/11: le frasi di sempre non diventano creazioni; «mostra» resta PDF/piatto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "metti il menu giorno a 16.90",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale opzione"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "same": true
+     }
+    },
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "nascondi il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena nascosto\\*"
+      ]
+     }
+    },
+    {
+     "m": "mostra il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Menu Cena pubblicato\\*"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
