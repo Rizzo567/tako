@@ -20,3 +20,9 @@ describe('«elimina il menu X» con X che non c\'è',()=>{
   expect(r.replies[0]).toContain('Nel *Menu Giorno* o nel *Menu Cena*?');expect(r.replies[2]).toContain('Vuoi *svuotare* il *Menu Cena* o *eliminarlo*')
   expect(names(r.menus[4])).toEqual(names(r.menus[0]))})
 })
+
+describe('«elimina il menu X» con X vuoto',()=>{
+ it('niente «tolgo tutti i 0 piatti»',async()=>{
+  const r=await runConversation(['crea il menu di natale come il menu cena','sì','elimina il menu di natale','elimina'],'victoria')
+  expect(r.replies[2]).not.toContain('0 piatti');expect(r.replies[2]).toContain('già senza piatti');expect(names(r.menus[4])).toEqual(names(r.menus[0]))})
+})

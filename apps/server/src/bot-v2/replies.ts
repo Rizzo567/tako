@@ -108,7 +108,8 @@ export const askPrice=(name:string,sec:string)=>'A che prezzo metto '+star(name)
 export function deleteMenuQuestion(menu:string,items:number,sections:string[],fixed:boolean){
  const piatti=items===1?'1 piatto':items+' piatti'
  return 'Vuoi *svuotare* il '+menuLabel(menu)+' o *eliminarlo* definitivamente?\n\n'
-  +'*svuota* = tolgo '+(items===1?'il piatto':'tutti i '+piatti)+(sections.length?', restano i sottomenu '+andList(sections.map(star)):'')+(fixed?(sections.length?' e i prezzi fissi':', restano i prezzi fissi'):'')+'.\n'
+  +(items===0?'*svuota* = il Menu è già senza piatti: non cambierebbe niente.\n' // 04/11: niente «tolgo tutti i 0 piatti»
+   :'*svuota* = tolgo '+(items===1?'il piatto':'tutti i '+piatti)+(sections.length?', restano i sottomenu '+andList(sections.map(star)):'')+(fixed?(sections.length?' e i prezzi fissi':', restano i prezzi fissi'):'')+'.\n')
   +'*elimina* = sparisce il Menu intero'+(sections.length||items?', con '+[sections.length?'sottomenu':'',items?piatti:''].filter(Boolean).join(' e '):'')+'.\n\n'
   +'Rispondi *svuota* oppure *elimina*. Se non vuoi cambiare niente scrivi *no*.'}
 export const menuDeleted=(menu:string,items:number,sections:string[])=>(hasMenuWord(menu)?'*'+menuTitle(menu)+' eliminato*':'Menu *'+menu.trim()+'* eliminato')+'\n\nHo eliminato il Menu intero'+(sections.length?' con i sottomenu ('+andList(sections)+')':'')+(items?(sections.length?' e ':' con ')+(items===1?'1 piatto':items+' piatti'):'')+'.'
