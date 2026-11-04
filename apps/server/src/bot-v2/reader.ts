@@ -550,6 +550,11 @@ export function voiceFix(s:string,voice=true):string{
   const a=wordNumber(x.toLowerCase());if(!a||a>=1000)return m
   if(y===undefined)return pre+' '+a
   const c=wordNumber(y.toLowerCase());return c&&c>=10&&c<100?pre+' '+a+','+c:m})
+ // revisione 3 04/11: a voce la correzione «no, quattordici» / «anzi quattordici e cinquanta» / «scusa, quindici euro» (tutto il messaggio)
+ if(voice)s=s.replace(/^(\s*(?:no|anzi|scusa|scusami)\b[\s,]*(?:(?:no|anzi|volevo dire|intendevo|era|a)[\s,]+)*)([a-z]+)(?:\s+e\s+([a-z]+))?(\s*(?:euro)?\s*[.!]?\s*)$/i,(m,pre:string,x:string,y:string|undefined,post:string)=>{
+  const a=wordNumber(x.toLowerCase());if(!a||a>=1000)return m
+  if(y===undefined)return pre+a+post
+  const c=wordNumber(y.toLowerCase());return c&&c>=10&&c<100?pre+a+','+c+post:m})
  if(voice)s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
  return s}
 // 04/11 (prova avversaria): «aggiungi anche la tagliata» con una proposta aperta = aggiunta alla proposta (il motore la unisce), non un elenco nuovo

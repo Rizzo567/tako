@@ -87,3 +87,23 @@ describe('difetto 5: «ripristina il menu di prima» con una proposta aperta',()
   const r=await runConversation([P(''),{wait:15},'ripristina il menu di prima','i primi del menu cena sono carbonara, gricia','ripristina il menu di prima','sì'],'victoria',{anthropic:opus(SHEET)})
   expect(r.replies[3]).toContain('già ripristinato');expect(secs(r.menus[5],'Menu Cena')[0]).toEqual(['Primi',['Carbonara','Gricia']])})
 })
+
+describe('difetto 6b: a voce «no, quattordici» corregge il prezzo appena scritto',()=>{
+ it('voiceFix: solo a voce, solo il messaggio di sola correzione',async()=>{
+  const {voiceFix}=await import('../../apps/server/src/bot-v2/reader.js')
+  expect(voiceFix('no quattordici',true)).toBe('no 14');expect(voiceFix('no, quattordici',true)).toBe('no, 14')
+  expect(voiceFix('anzi quattordici',true)).toBe('anzi 14');expect(voiceFix('scusa quattordici',true)).toBe('scusa 14')
+  expect(voiceFix('no, quattordici e cinquanta',true)).toBe('no, 14,50');expect(voiceFix('anzi quindici euro',true)).toBe('anzi 15 euro')
+  expect(voiceFix('no, quattordici',false)).toBe('no, quattordici');expect(voiceFix('no grazie',true)).toBe('no grazie')
+  expect(voiceFix('no, i primi sono quattro formaggi',true)).toBe('no, i primi sono quattro formaggi')})
+ const price=(w:any,name:string)=>w.menus.flatMap((m:any)=>m.sections.flatMap((s:any)=>s.items)).find((i:any)=>i.name===name)?.price
+ for(const fix of ['no, quattordici','anzi quattordici','scusa quattordici'])
+  it(`a voce «il polpo a tredici» → «${fix}» = 14 €`,async()=>{
+   const r=await runConversation([{voice:'il polpo a tredici'},{voice:fix}],'victoria')
+   expect(price(r.menus[1],'Polpo rucola e patate')).toBe(13);expect(price(r.menus[2],'Polpo rucola e patate')).toBe(14);expect(r.replies[1]).toContain('ora costa 14,00 €')})
+ it('«no, quattordici e cinquanta» a voce = 14,50; scritto «no, quattordici» non scrive',async()=>{
+  const r=await runConversation([{voice:'il polpo a tredici'},{voice:'no, quattordici e cinquanta'}],'victoria')
+  expect(price(r.menus[2],'Polpo rucola e patate')).toBe(14.5)
+  const s=await runConversation([{voice:'il polpo a tredici'},'no, quattordici'],'victoria')
+  expect(JSON.stringify(s.menus[2])).toBe(JSON.stringify(s.menus[1]))})
+})
