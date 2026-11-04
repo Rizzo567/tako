@@ -136,10 +136,17 @@ const KEEP_REST=/^(?:(?:e|ok|si|no)\s+)?(?:(?:il resto|gli altri|le altre|tutto 
 const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mettilo|mettila|spostali|spostale|spostalo|spostala|mettili tutti|mettile tutte)\s+)(?:(?:nei|negli|nelle|nel|nella|tra i|tra le|fra i|in|i|gli|le|dei|degli|delle)\s+)?([a-z]+)(?:\s+grazie)?$/
 /** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
 function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return j&&typeof j==='object'&&typeof j.mode==='string'?j.mode:null}catch{return null}}
+/** «no, 14», «anzi 14 euro», «scusa volevo dire 14,50», «no a 15», «ops 16» → la cifra; null se il messaggio non è solo una correzione di prezzo */
+export function correctionPrice(t:string):number|null{
+ const r=t.toLowerCase().replace(/€/g,' euro ').replace(/[!.]+\s*$/,'').replace(/\s+/g,' ').trim()
+ const m=r.match(/^(?:no|anzi|scusa|scusami|scusate|pardon|ops|oops|sbagliato|errore)\b[\s,]*(?:(?:no|anzi|scusa|ho sbagliato|sbagliato|volevo dire|intendevo|era|è|e|a|metti|mettilo|mettila|facciamo|fai|fallo|diciamo)[\s,]+)*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur)?$/)
+ if(!m)return null;const v=Number(m[1]!.replace(',','.'));return v>0&&Number.isFinite(v)?v:null}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
  // 04/11 (prova avversaria): «tutti e due» / «entrambi» con 3 opzioni toglieva l'Insalata mista da TRE Menu. Il numero detto deve tornare con
  // le opzioni della domanda; altrimenti non è una risposta (il motore ripete la domanda dicendo quante sono). «tutti» resta tutti.
  if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section'||state.kind==='ask_pdf')&&allCountMismatch(p,state.options.length))return rule({kind:'other',text:t})
+ // 04/11 (prova avversaria): alla conferma «Metto *Completo* … a 16,90 €?» un «no, 15» = stessa proposta a 15 (si richiede il sì)
+ if(state.kind==='ask_confirm'&&state.intent.kind==='formula_price'){const v=correctionPrice(t);if(v!==null){const {confirmed:_c,...base}=state.intent as any;return rule({...base,price:v,confidence:1,source:'rules'} as Intent)}}
  // 04/11 (prova di Manuel): alla proposta «Creo il Menu X…?», «no, si chiama menu festa» / «chiamalo menu festa» = stessa creazione col nome giusto
  if(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'){const m=t.match(/(?:si\s+chiama|chiamal[oa]|chiamiamol[oa]|il\s+nome\s+e|nome|col\s+nome|dal\s+nome|intitolal[oa])\s*[:]?\s+(.+?)\s*$/i)
   if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(nm)||/^men[uù]\b/i.test(nm)?capName(nm):'Menu '+capName(nm);const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare
@@ -548,6 +555,11 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
  // 1) risposta allo stato in sospeso (prima di tutto)
  {const a=stateAnswer(t,p,snap,state);if(a)return a}
+ // 1a) 04/11 (prova avversaria): «no, 14» / «anzi 14» / «scusa volevo dire 14» subito dopo aver scritto UN prezzo (piatto o opzione, 10 minuti)
+ // = correggi quel prezzo; un'opzione con cifra plausibile si scrive subito (con «annulla»), altrimenti si conferma
+ if((state.kind==='idle'||state.kind==='names_ctx')&&snap.lastPrice){const v=correctionPrice(t);if(v!==null){const lp=snap.lastPrice
+  if(lp.formula)return rule({kind:'formula_price',menu:{id:lp.menuId},formula:lp.formula,price:v,...(v>=4&&v<=200?{confirmed:true}:{})} as Intent)
+  if(lp.dish)return rule({kind:'price',name:lp.dish,price:v,menu:{id:lp.menuId}})}}
  // 1b) senza niente in sospeso: saluti, grazie, «ok/perfetto/va bene», «Tutti», «Me», domande sul bot → other (risposta fissa, mai Haiku)
  if((state.kind==='idle'||state.kind==='names_ctx')&&(CHIT.test(p0)||CHIT.test(p)||WAIT.test(p0)||WAIT.test(p)))return rule({kind:'other',text:raw})
  // saluti e grazie puri non rispondono a niente: other anche con una proposta/domanda aperta (il motore la ripete)

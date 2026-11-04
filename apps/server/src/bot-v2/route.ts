@@ -29,7 +29,7 @@ import type {RuleMenu} from '../lib/owner-brain-svuota.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
-import type {Intent,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
+import type {Intent,LastPrice,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
 import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
 import {replaceMenuContent,replaceSectionsContent} from '../lib/menu-replace.js'
@@ -122,6 +122,13 @@ export function wantsLexicon(text:string,state:State):boolean{
 const inTx=(tx:Tx)=>({execute:(q:any)=>tx.execute(q),transaction:<T>(f:(t:Tx)=>Promise<T>):Promise<T>=>typeof (tx as any).transaction==='function'?(tx as any).transaction(f):f(tx)})
 async function withTx<T>(tx:Tx,f:(d:any)=>Promise<T>):Promise<T>{try{return await f(inTx(tx))}finally{await tx.execute(sql`SET LOCAL statement_timeout TO DEFAULT`).catch(()=>{})}}
 
+/** l'unico prezzo scritto da queste azioni (prezzo di un piatto, piatto nuovo col prezzo, opzione del Menu fisso); più prezzi o nessuno → undefined */
+function lastPriceOf(actions:MenuAction[],refs:MenuRef[],sections:SectionRef[],w:Workspace,now:number):LastPrice|undefined{
+ const ps=actions.filter(a=>a.kind==='price'||(a.kind==='create'&&a.price>0)||(a.kind==='set_formula'&&!(a as any).isNew));if(ps.length!==1)return undefined
+ const a=ps[0] as any,menuOf=(secId:string|null|undefined)=>{const sec=sections.find(x=>x.id===secId);return sec?w.menus.find(m=>m.name===sec.menu)?.id:undefined}
+ if(a.kind==='set_formula')return{at:now,menuId:a.menuId,formula:a.name}
+ const name:string|undefined=a.kind==='price'?refs.find(x=>x.id===a.id)?.name:a.name,menuId=a.kind==='price'?menuOf(refs.find(x=>x.id===a.id)?.sectionId):menuOf(a.sectionId)
+ return name&&menuId?{at:now,menuId,dish:name}:undefined}
 // ---- pila «annulla» di v1 (stesse chiavi `undo:<telefono>`, stesso formato, stessa profondità 3) ----
 const undoKey=(phone:string)=>'undo:'+phone
 const UNDO_DEPTH=3,UNDO_MAX_BYTES=1_500_000
@@ -188,7 +195,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   // Menu di contesto (SPEC §7.18) e piatti appena tolti/creati: dal Saved, solo se più recenti di 10 minuti
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
   const intent0=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   // 04/11: una scheda di Haiku sotto 0,8 vale «altro» (come fa il motore), ma col TESTO del messaggio: così le risposte alle domande
@@ -242,7 +249,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  // Menu di contesto e piatti recenti: quelli del motore adesso, altrimenti quelli salvati prima (con la loro ora: valgono 10 minuti da allora)
  const ctxNew=res.ctxMenuId?{ctxMenuId:res.ctxMenuId,ctxAt:now}:saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}
  const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
- await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{})})
+ // 04/11: un solo prezzo scritto in questo turno (piatto o opzione) → «no, 14» / «anzi 14» nei 10 minuti dopo lo corregge
+ const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)??(res.actions.length?undefined:saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?saved.lastPrice:undefined)
+ await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{})})
  // cronologia: con `botBrain` acceso la scrive già il webhook (rememberTurn); senza, v2 la scrive qui (le serve per «il Menu di cui si parla»)
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{/* la cronologia non deve mai rompere la risposta */}}
  await flushLog(tx,log) // eventuali errori della scrittura/PDF, prima del commit
