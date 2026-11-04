@@ -207,7 +207,11 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   if(p.split(' ').length<=8&&!CLEAR_V.test(p)&&!INSERT_V.test(p)){
    const said=p.replace(/^(?:(?:intendevo|volevo dire|si|no|quello|quella|il|la|lo|i|gli|le|l)\s+)+/,'').trim()
    const hits=opts.map((r,i)=>r&&said.length>=3&&(sameName(r.name,said)||plain(r.name)===said)?i:-1).filter(i=>i>=0)
-   if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}
+   if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})
+   // 04/11 (prova avversaria): «menu giorno», «quella della cena», «quello del pranzo» = l'opzione in quel Menu (prima: PDF e domanda persa)
+   if(!hits.length&&p.split(' ').length<=6){const ms=snap.menus.filter(m=>opts.some(r=>r?.menu===m.name)),named=menusIn(t,ms)
+    const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:quello|quella|quelli|quelle|dal|dalla|nel|nella|sul|sulla|alla|carta|giorno|sera)$/.test(w))
+    if(named.length===1&&!rest.length){const idx=opts.map((r,i)=>r?.menu===named[0]!.name?i:-1).filter(i=>i>=0);if(idx.length===1)return rule({kind:'number',n:idx[0]!+1})}}}}
  return null}
 
 // ---------------- nomi detti (togli / sostituisci / prezzo / esaurito) ----------------
