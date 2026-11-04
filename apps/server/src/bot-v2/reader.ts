@@ -624,7 +624,12 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
    for(const x of l.lists){const section=x.section||(names.length===1?names[0]!:'');if(!section)return null;const ex=lists.find(y=>y.section===section);if(ex){const off=ex.names.length;ex.names.push(...x.names);if(x.doubts)ex.doubts=[...(ex.doubts??[]),...x.doubts.map(d=>typeof d.at==='number'?{...d,at:d.at+off}:d)]}else lists.push({...x,section})}
    for(const n of names)if(!lists.some(x=>plain(x.section)===plain(n)))lists.push({section:n,names:[]})
    return rule({kind:'list',menu:pick,lists,replace:true,...(l.guessed?{guessed:true}:{})})}}
- if(deleteMenuIntent(tc))return rule({kind:'delete_menu',menu:pick}) // il Menu intero (il motore chiede sempre conferma)
+ if(deleteMenuIntent(tc)){ // il Menu intero (il motore chiede sempre conferma)
+  // 04/11 (prova avversaria): «elimina il menu di natale» senza un Menu di Natale chiedeva «Giorno o Cena?» → «cena» → «elimina» cancellava il
+  // Menu Cena. Un nome detto che non è un Menu del locale = «non trovo questo Menu» (alias senza riscontro), mai la domanda fra gli altri
+  if(!pick){const m=plain(tc).match(/\bmenu\s+(?:(?:del|della|dello|dei|di|delle|degli|per|la|il)\s+)*([a-z][a-z ]*)$/),rest=m?m[1]!.split(' ').filter(w=>!/^(?:intero|tutto|completo|per|favore|grazie|definitivamente|pure|subito|ora|adesso)$/.test(w)):[]
+   if(rest.length)return rule({kind:'delete_menu',menu:{alias:rest.join(' ')}})}
+  return rule({kind:'delete_menu',menu:pick})}
  if(clearIntent(tc,[...new Set(snap.sections.map(s=>s.name))])){
   if(INSERT_V.test(plain(tc)))return null // «svuota il menu e metti …»: Haiku
   return rule({kind:'clear',menu:pick,sections:'all'})}
