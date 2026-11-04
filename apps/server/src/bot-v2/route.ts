@@ -252,8 +252,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  // Menu di contesto e piatti recenti: quelli del motore adesso, altrimenti quelli salvati prima (con la loro ora: valgono 10 minuti da allora)
  const ctxNew=res.ctxMenuId?{ctxMenuId:res.ctxMenuId,ctxAt:now}:saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}
  const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
- // 04/11: un solo prezzo scritto in questo turno (piatto o opzione) → «no, 14» / «anzi 14» nei 10 minuti dopo lo corregge
- const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)??(res.actions.length?undefined:saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?saved.lastPrice:undefined)
+ // 04/11: un solo prezzo scritto in QUESTO turno (piatto o opzione) → «no, 14» / «anzi 14» al messaggio SUBITO dopo lo corregge; qualunque
+ // altro turno in mezzo (PDF, «ciao», un'altra proposta…) lo dimentica (revisione: non si porta avanti)
+ const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)
  await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{})})
  // cronologia: con `botBrain` acceso la scrive già il webhook (rememberTurn); senza, v2 la scrive qui (le serve per «il Menu di cui si parla»)
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{/* la cronologia non deve mai rompere la risposta */}}

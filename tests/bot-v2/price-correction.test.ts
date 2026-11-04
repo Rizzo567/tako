@@ -35,3 +35,13 @@ describe('correzione del prezzo appena scritto',()=>{
   expect(correctionPrice('no, 14')).toBe(14);expect(correctionPrice('anzi 14 euro')).toBe(14);expect(correctionPrice('scusa volevo dire 14,50')).toBe(14.5)
   expect(correctionPrice('no a 15')).toBe(15);expect(correctionPrice('14')).toBeNull();expect(correctionPrice('no')).toBeNull();expect(correctionPrice('no, sono 3 piatti')).toBeNull()})
 })
+
+describe('revisione: vale solo il turno subito prima',()=>{
+ it('«metti la birra 33 cl a 4» → «mandami il menu cena» → «no, 14»: la birra resta a 4, risposta di sempre',async()=>{
+  const r=await runConversation(['metti la birra 33 cl a 4','mandami il menu cena','no, 14'],'victoria')
+  expect(price(r.menus[1],'Birra 33 cl')).toBe(4);expect(price(r.menus[3],'Birra 33 cl')).toBe(4);expect(r.replies[2]).not.toContain('14')
+  expect(JSON.stringify(r.menus[3])).toBe(JSON.stringify(r.menus[2]))})
+ it('«ciao» o «lascia stare» in mezzo: dimenticato; subito dopo: corregge',async()=>{
+  const a=await runConversation(['metti la birra 33 cl a 4','ciao','no, 5'],'victoria');expect(price(a.menus[3],'Birra 33 cl')).toBe(4)
+  const b=await runConversation(['metti la birra 33 cl a 4','no, 5'],'victoria');expect(price(b.menus[2],'Birra 33 cl')).toBe(5)})
+})
