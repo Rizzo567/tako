@@ -144,6 +144,14 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   const q=p.replace(/^(?:(?:si|ok|allora|no)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'')
   if(/^(?:svuota\w*|svuotal\w*|svuotarl\w*)(?:\s+(?:pure|solo|tutto|il menu))*$/.test(q))return rule({kind:'clear',menu:{id},sections:'all'})
   if(/^(?:elimina\w*|eliminal\w*|cancella\w*|cancellal\w*)(?:\s+(?:pure|tutto|il menu|definitivamente|del tutto))*$/.test(q))return rule({kind:'delete_menu',menu:{id}})}
+ // 04/11 (chat Manuel su Victoria: «cambia prezzo menu giorno» → «Quale opzione?» → «completo» → «Non ho capito»): il nome dell'opzione
+ // o il suo numero = posizione fra le opzioni della domanda, mai Haiku. Le opzioni sono le formule del Menu parcheggiato (id o nome).
+ if(state.kind==='ask_menu'&&parkedMode(state.text)==='formula'&&state.options.length){
+  const menu=snap.menus.find(m=>{const fs=(m.formulas??[]) as {id?:string,name:string}[];return fs.length>0&&state.options.every(o=>fs.some(f=>(f.id??f.name)===o))})
+  if(menu){const fs=(menu.formulas??[]) as {id?:string,name:string}[],q=p.replace(/^(?:(?:si|ok|allora|no|il|lo|la|quello|quella|numero|opzione|l)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'').trim()
+   const num=q.match(/^(\d)$/);if(num&&state.options[Number(num[1])-1])return rule({kind:'number',n:Number(num[1])})
+   if(q&&q.split(' ').length<=3){const hits=state.options.map((o,i)=>{const f=fs.find(x=>(x.id??x.name)===o);const n=f?plain(f.name):'';return n&&(n===q||n.startsWith(q+' ')||q===n.replace(/^solo /,''))?i:-1}).filter(i=>i>=0)
+    if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}}
  if(state.kind==='propose'){
   // §7.35: con nomi corretti nella proposta, «così com'è» / «lascia così» = scrivili come li ha scritti il titolare
   if(state.original&&Object.keys(state.original).length&&AS_WRITTEN.test(p))return rule({kind:'as_written'})
@@ -162,7 +170,9 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   {const m2=p.match(/^(?:(?:nei|negli|nelle|nel|nella|i|gli|le)\s+)?([a-z]+)$/);if(m2&&(COURSES.includes(m2[1]!)||snap.sections.some(x=>x.menu===snap.menus.find(y=>y.id===state.menuId)?.name&&secMatch(x.name,m2[1]!))))return rule({kind:'other',text:t})}}
  if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})}
  // §7.38 «A che prezzo metto *Completo* del *Menu Giorno*?» → «16», «16,50 euro», «a 16»
- if(state.kind==='ask_formula_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price:v})}
+ // 04/11: anche «mettilo a 12 euro», «facciamo 12,50», «lo metto a 16»: via le parole intorno, resta la cifra
+ if(state.kind==='ask_formula_price'){const q=t.trim().replace(/^(?:(?:s[iì]|ok|allora|e|no|va bene)[\s,]+)*(?:(?:mettil[oaie]|mettiamol[oaie]|metti|mettiamo|lo metto|la metto|lo mettiamo|lo metti|facciamo|fai|diciamo|mettiamoci|mettici|sarebbe|allora)\s+)?/i,'')
+  const v=onlyPrice(plain(q),q);if(v!==null)return rule({kind:'formula_price',menu:{id:state.menuId},formula:state.formula,price:v})}
  if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section')&&ALL.test(p))return rule({kind:'all'})
  if(state.kind==='ask_section'){
   const opts=state.options.map(id=>snap.sections.find(s=>s.id===id))

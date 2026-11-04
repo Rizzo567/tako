@@ -186,7 +186,10 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
-  const intent=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
+  const intent0=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
+  // 04/11: una scheda di Haiku sotto 0,8 vale «altro» (come fa il motore), ma col TESTO del messaggio: così le risposte alle domande
+  // («completo» a «quale opzione?») si abbinano per nome invece di finire in «Non ho capito»
+  const intent:Intent=intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:intent0
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
  }catch(error){
