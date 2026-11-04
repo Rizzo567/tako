@@ -26,7 +26,7 @@ describe('difetto 1: la didascalia è un\'aggiunta solo se la chiede',()=>{
   it(`«${caption}» col titolo = Menu intero (sostituisce, i piatti di prima spariscono)`,async()=>{
    const r=await runConversation([P(caption)],'victoria',{anthropic:opus(CENA)})
    expect(dishes(r.menus[1],'Menu Cena')).toEqual(['Risotto']);expect(r.replies[0]).not.toContain('Ho aggiunto')})
- for(const [caption,menu] of [['aggiungi questi al menu cena','Menu Cena'],['aggiungi al menu giorno','Menu Giorno'],['anche questi nel menu giorno','Menu Giorno'],['primi da aggiungere al menu cena','Menu Cena']] as const)
+ for(const [caption,menu] of [['aggiungi questi al menu cena','Menu Cena'],['aggiungi al menu giorno','Menu Giorno'],['anche questi nel menu giorno','Menu Giorno'],['primi da aggiungere al menu cena','Menu Cena'],['menu cena, aggiungi questi','Menu Cena'],['menu giorno, metti anche questi','Menu Giorno']] as const)
   it(`«${caption}» = aggiunta (i piatti di prima restano)`,async()=>{
    const r=await runConversation([P(caption)],'victoria',{anthropic:opus(sheet(menu,[['Primi',['Risotto']]]))})
    const before=dishes(r.menus[0],menu),after=dishes(r.menus[1],menu)
