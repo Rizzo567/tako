@@ -199,3 +199,11 @@ export const PHOTO_MENU_FAILED='*Non sono riuscito a leggere il foglio.* Il menu
 export const PHOTO_MENU_EMPTY='*Ho letto il foglio ma non ho trovato piatti.* Il menu non è cambiato. Rifai la foto più da vicino, oppure scrivimi i piatti.'
 export const photoMenuWhich=(names:string[])=>'*Ho letto il foglio* ma non so per quale Menu è. Rimandami la foto scrivendo sotto «'+(names[0]??'menu giorno').toLowerCase()+'»'+(names[1]?' o «'+names[1].toLowerCase()+'»':'')+', oppure scrivi il titolo in cima al foglio.'
 export const photoMenuNotFound=(title:string,names:string[])=>'*Ho letto il foglio* con il titolo «'+title+'», ma qui non c\'è un Menu con quel nome. I tuoi Menu: '+andList(names.map(star))+'. Rimandami la foto scrivendo sotto il nome giusto.'
+// 04/11 (foto parziale, decisione Manuel): foglio senza titolo = solo i sottomenu scritti; «aggiungi questi…» = aggiunta
+/** riga in coda alla foto parziale: quali sottomenu ho riscritto (o a cui ho aggiunto) e quali non ho toccato */
+export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:boolean)=>
+ (add?'Ho aggiunto i piatti del foglio a quelli che c’erano già nei '+andList(done.map(star))+' del '+menuLabel(menu)+'.':'Ho aggiornato solo '+(done.length===1?'i ':'')+andList(done.map(star))+' del '+menuLabel(menu)+'.')+
+ (untouched.length?' '+andList(untouched.map(star))+' non li ho toccati.':'')
+/** foglio senza titolo e senza didascalia col nome del Menu: la risposta col nome basta (niente seconda foto) */
+export const photoAskMenu=(words:string[])=>'*Ho letto il foglio*. Per quale Menu è? Rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
+export const PHOTO_PROPOSAL_DROPPED='La proposta di prima è annullata: non l’ho scritta.'

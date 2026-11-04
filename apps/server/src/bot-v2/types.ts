@@ -53,7 +53,10 @@ export type State=
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
 /** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */
 export type Recent={removed:{name:string,secId:string,menuId:string,price:number,at?:number}[],created:{name:string,secId:string,menuId:string,/** istante della scrittura: serve a riconoscere l'ultimo gruppo scritto */at?:number}[],at:number}
-export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number}
+export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number,
+ /** 04/11: foglio letto da una foto SENZA titolo né Menu in didascalia, in attesa di «giorno»/«cena» (10 minuti). Solo il route lo usa: il motore lo ignora. */
+ photo?:PendingPhoto}
+export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],caption:string,add?:boolean}
 
 export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** 03/11: turno da vocale (trascrizione): un «sì» letto dal modello non scrive la proposta, si chiede per testo */voice?:true,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean}
 export type StepResult={actions:MenuAction[],reply:string,state:State,learn:SplitRule[],/** origine delle regole imparate (default 'clarify') */learnOrigin?:'correction'|'clarify',

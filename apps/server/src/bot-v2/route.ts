@@ -29,17 +29,17 @@ import type {RuleMenu} from '../lib/owner-brain-svuota.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
-import type {Intent,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
+import type {Intent,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
 import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
-import {replaceMenuContent} from '../lib/menu-replace.js'
+import {replaceMenuContent,replaceSectionsContent} from '../lib/menu-replace.js'
 import {snapshotLabel} from '../lib/twilio-menu-fullmenu.js'
 import {contentMenus} from '../lib/menu-full-flow.js'
 import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
 import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
-import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY} from './replies.js'
+import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED} from './replies.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -54,7 +54,7 @@ export type V2Deps={
 export const V2_FAILED='Non sono riuscito a leggere il menu adesso, riprova tra un minuto.'
 /** Tempi del lettore nel webhook (SPEC §7.28). Oggetto modificabile solo dai test. */
 export const v2Limits={/** tetto complessivo per il lettore (Haiku compreso): QA v211, risposte a 12 s troppo vicine ai 15 s di Twilio */budgetMs:8_000,/** primo tentativo tagliato qui */firstMs:6_000,/** niente secondo tentativo se il primo ha usato più di così */retryAfterMs:2_000}
-const MIN=60*1000,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=5000
+const MIN=60*1000,PHOTO_MS=10*MIN,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=5000
 const WRITE_LABELS:[string,string]=['WhatsApp: aggiornamento automatico','WhatsApp: pubblicazione automatica']
 const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullamento pubblicato']
 
@@ -142,7 +142,7 @@ const fresh=(at:number|undefined,ms:number,now:number)=>typeof at==='number'&&no
 /** La riga vive 60 minuti (le scadenze vere — proposta 30, domande 10 — le applica `expireState`): così una proposta scaduta da poco
  * si può ancora DIRE al titolare (`Snapshot.expiredProposal`). */
 async function writeSaved(tx:Tx,ctx:V2Ctx,revision:number,saved:Saved){
- const now=Date.now(),keep=saved.state.kind!=='idle'||fresh(saved.lastWriteAt,undoWindowMs,now)||fresh(saved.ctxAt,CTX_MS,now)||fresh(saved.recent?.at,RECENT_MS,now)
+ const now=Date.now(),keep=saved.state.kind!=='idle'||fresh(saved.lastWriteAt,undoWindowMs,now)||fresh(saved.ctxAt,CTX_MS,now)||fresh(saved.recent?.at,RECENT_MS,now)||fresh(saved.photo?.at,PHOTO_MS,now)
  if(!keep){await tx.execute(sql`DELETE FROM tako_whatsapp_proposals WHERE phone=${ctx.phone}`);return}
  const command=JSON.stringify({kind:'v2',saved})
  await tx.execute(sql`INSERT INTO tako_whatsapp_proposals(phone,restaurant_id,actor_id,revision,command,expires_at) VALUES(${ctx.phone},${ctx.tenant},${ctx.actor},${revision},${command}::jsonb,now()+interval '60 minutes') ON CONFLICT(phone) DO UPDATE SET restaurant_id=EXCLUDED.restaurant_id,actor_id=EXCLUDED.actor_id,revision=EXCLUDED.revision,command=EXCLUDED.command,expires_at=EXCLUDED.expires_at`)}
@@ -168,7 +168,9 @@ const errText=(e:unknown)=>e instanceof Error?e.message:String(e)
  * Letture per messaggio: workspace 1, stato 1, «annulla» 1, cronologia 1, settings 0 (dall'aggancio) o 1, lessico solo se serve. */
 export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>{
  const {tx}=deps,text=text0.trim(),now=Date.now(),log=turnLog()
- let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved|null,state:State,snap:Snapshot,res:StepResult,undoRec:UndoRecord|null,settings:any=deps.settings
+ let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved|null,state:State,snap:Snapshot,res!:StepResult,undoRec!:UndoRecord|null,settings:any=deps.settings
+ // 04/11: risposta «giorno»/«cena» a «Per quale Menu è il foglio?» (lettura della foto in sospeso): si scrive il foglio, il motore non entra
+ let photoJob:{menuId:string,photo:PendingPhoto}|null=null
  try{
   row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
   if(!row.published)return copy.notPublished
@@ -176,6 +178,8 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   w=workspaceSchema.parse(row.draft);({refs,sections}=catalogOf(w))
   if(settings===undefined){try{settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`) as any[])[0]?.settings??null}catch{settings=null}}
   saved=await readSaved(tx,ctx);state=saved?expireState(saved,now):{kind:'idle'}
+  if(saved?.photo&&fresh(saved.photo.at,PHOTO_MS,now)){const id=photoAnswerMenu(text,w);if(id)photoJob={menuId:id,photo:saved.photo}}
+  if(!photoJob){
   // proposta scaduta (oltre 30 minuti) prima di questo messaggio: il motore lo dice (SPEC §7.28)
   const expiredProposal=!!saved&&saved.state.kind==='propose'&&now-saved.at>STATE_TTL_MS
   let history:Snapshot['history']=[];try{history=(await sqlBrainStore(tx).readHistory(ctx.tenant,ctx.phone,now)).filter(h=>now-h.at<=HISTORY_MS).map(h=>({role:h.role==='bot'?'bot' as const:'owner' as const,text:h.text,at:h.at}))}catch{/* senza cronologia: solo il Menu detto */}
@@ -194,11 +198,13 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const intent:Intent=ASKING&&intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:intent0
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
+  }
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)});await flushLog(tx,log)
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
+ if(photoJob)return applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{})
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
  if(res.undo){const rec=undoRec
   // il testo di «annulla» lo compone il route (come v1); `res.reply` (es. la proposta aperta ripetuta) resta in coda
@@ -276,35 +282,80 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   if(r.kind==='error'){log.fail({kind:'photo_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'foto menu: '+r.reason+(r.detail?' '+r.detail:'')});await flushLog(tx,log);return r.reason!=='no_key'&&menuWords?PHOTO_MENU_FAILED:null}
   await flushLog(tx,log)
   if(r.kind==='not_menu')return null
+  // 04/11 (decisione Manuel): foto mentre c'era una proposta (o una conferma) in sospeso → si dice che è annullata, non in silenzio
+  const saved=await readSaved(tx,ctx),before=saved?expireState(saved,now):{kind:'idle'} as State
+  const dropped=before.kind==='propose'||before.kind==='ask_confirm'?PHOTO_PROPOSAL_DROPPED:null
   // Menu di destinazione: didascalia → titolo del foglio → unico Menu di contenuto del locale
   const byCaption=caption?menusIn(caption,menus):[],byTitle=r.title?menusIn(r.title,menus):[]
   const pick=byCaption.length===1?byCaption[0]!:byTitle.length===1?byTitle[0]!:!byCaption.length&&!byTitle.length&&content.length===1?content[0]!:null
   const names=content.map(m=>m.name)
-  if(!pick)return r.title&&!byTitle.length&&!byCaption.length?photoMenuNotFound(r.title,names):photoMenuWhich(names)
-  const target=w.menus.find(m=>m.id===pick.id);if(!target)return photoMenuWhich(names)
-  const fixed=(target as any).pricing==='fisso'
-  // righe come nel «menu intero»: nei menu a prezzo fisso i prezzi del foglio si ignorano (valgono le opzioni del Menu); alla carta un piatto senza prezzo non va online
-  const rows:FullMenuRow[]=[],missing:string[]=[]
-  for(const s of r.sections)for(const d of s.dishes){if(!fixed&&d.price===null){missing.push(d.name);continue}rows.push({section:s.name,name:d.name,price:fixed?0:d.price!,description:'',evidence:''})}
-  if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
-  const beforeW=structuredClone(w),{workspace:changed,summary}=replaceMenuContent(w,target.id,rows)
-  // 04/11 (prova di Manuel): un sottomenu che il foglio non cita e che resta vuoto (es. «Antipasti» creato da una foto precedente) sparisce;
-  // restano, anche vuoti, i sottomenu che fanno parte di un'opzione di prezzo (Completo = Primi+Secondi+Contorni) e quelli con sotto-sezioni piene
-  {const m=changed.menus.find(x=>x.id===target.id) as any;if(m){const touched=new Set(summary.sections.map(x=>x.name)),inFormula=new Set<string>(((m.formulas??[]) as any[]).flatMap(f=>f.sectionIds??[]))
-   const hasChildren=(id:string)=>m.sections.some((c:any)=>c.parentSectionId===id&&c.items.length)
-   const dropped=m.sections.filter((x:any)=>!x.items.length&&!touched.has(x.name)&&!inFormula.has(x.id)&&!hasChildren(x.id)).map((x:any)=>x.id)
-   if(dropped.length){const gone=new Set(dropped);m.sections=m.sections.filter((x:any)=>!gone.has(x.id)&&!(x.parentSectionId&&gone.has(x.parentSectionId)&&!x.items.length))}}}
-  const next=workspaceSchema.parse(changed)
-  const undoRec=await readUndo(tx,ctx.phone)
-  if(deps.isExpired?.()||(deps.beginWrite&&!deps.beginWrite()))throw new Error('WhatsApp turn expired')
-  writing=true
-  const saved2=await applyBotChange(ctx.tenant,ctx.actor,PHOTO_LABELS,{expectedPublishedRevision:row.revision,next,replaceMenuIds:[target.id],before:[{label:snapshotLabel+target.id,doc:workspaceSchema.parse(beforeW)}],draftBackupLabel:'Bozza prima di WhatsApp (foto del menu '+target.name+')',notice:'Da WhatsApp è arrivata la foto del menu «'+target.name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
-  const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
-  await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:target.id,ctxAt:now})
-  void enqueueNewTextTranslations(ctx.tenant,summary.newTexts).catch(()=>{})
-  const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
-  return photoMenuApplied(target.name,blocks,{fixed,doubts:r.doubts,missing})
+  // intero = titolo sul foglio (in cima, «Menu Giorno»); parziale = foglio senza titolo (anche con «menu giorno» in didascalia: si riscrivono
+  // solo i sottomenu scritti, mai cancellati gli altri), oppure «solo…» / un sottomenu in didascalia; «aggiungi…» = aggiunta
+  const partialCaption=PARTIAL_CAPTION.test(caption)||COURSE_CAPTION.test(caption),add=ADD_CAPTION.test(caption)
+  const mode:PhotoMode=add?'add':partialCaption||!r.title?'partial':'whole'
+  if(!pick){
+   if(r.title&&!byTitle.length&&!byCaption.length)return join2(dropped,photoMenuNotFound(r.title,names))
+   if(r.title||byCaption.length)return join2(dropped,photoMenuWhich(names))
+   // foglio senza titolo e senza Menu in didascalia: la lettura resta in sospeso 10 minuti, la risposta «giorno»/«cena» basta
+   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,caption,...(add?{add:true}:{})}
+   const keepCtx=saved&&dropped===null?{state:before,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State,...(saved?.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{})}
+   await writeSaved(tx,ctx,row.revision,{...keepCtx,at:now,photo:pend})
+   return join2(dropped,photoAskMenu(names.map(photoMenuWord)))}
+  const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true})
+  return join2(dropped,reply)
  }catch(error){
   if(writing||/turn expired/.test(errText(error)))throw error
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2 foto: '+errText(error)});await flushLog(tx,log)
   return PHOTO_MENU_FAILED}}
+
+type PhotoMode='whole'|'partial'|'add'
+const PARTIAL_CAPTION=/\b(?:aggiung\w*|anche|solo|soltanto|solamente)\b/i
+const ADD_CAPTION=/\b(?:aggiung\w*|anche)\b/i
+const COURSE_CAPTION=/\b(?:antipast\w*|prim[io]|second[io]|contorn\w*|dolc[ei]|dessert|pizz[ae]|insalatone)\b/i
+const join2=(a:string|null,b:string)=>a?a+'\n\n'+b:b
+/** parola breve per rispondere alla domanda «Per quale Menu è?» («Menu Giorno» → «giorno», «Alla carta» → «alla carta») */
+const photoMenuWord=(name:string)=>{const p=plainT(name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'');return p||plainT(name)}
+/** foglio in maiuscolo («PASTA AL SUGO») → «Pasta al sugo»; i nomi scritti normalmente restano come sono */
+const sheetCase=(n:string)=>{const t=n.trim();return /\p{Ll}/u.test(t)||!/\p{Lu}/u.test(t)?t:t.charAt(0)+t.slice(1).toLocaleLowerCase('it')}
+
+/** Scrive il foglio letto sul Menu `menuId` (intero: svuota e riscrive; parziale: solo i sottomenu scritti; add: aggiunge) e risponde. */
+async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void):Promise<string>{
+ const {tx}=deps,now=Date.now()
+ const target=w.menus.find(m=>m.id===menuId);if(!target)return photoMenuWhich(contentMenus(w).map(m=>m.name))
+ const fixed=(target as any).pricing==='fisso'
+ // righe come nel «menu intero»: nei menu a prezzo fisso i prezzi del foglio si ignorano (valgono le opzioni del Menu); alla carta un piatto senza prezzo non va online
+ const rows:FullMenuRow[]=[],missing:string[]=[]
+ for(const s of sheet)for(const d of s.dishes){const name=sheetCase(d.name);if(!fixed&&d.price===null){missing.push(name);continue}rows.push({section:s.name,name,price:fixed?0:d.price!,description:'',evidence:''})}
+ if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
+ const beforeW=structuredClone(w),{workspace:changed,summary}=mode==='whole'?replaceMenuContent(w,target.id,rows):replaceSectionsContent(w,target.id,rows,{add:mode==='add'})
+ // 04/11 (prova di Manuel): un sottomenu che il foglio non cita e che resta vuoto (es. «Antipasti» creato da una foto precedente) sparisce;
+ // restano, anche vuoti, i sottomenu che fanno parte di un'opzione di prezzo (Completo = Primi+Secondi+Contorni) e quelli con sotto-sezioni piene.
+ // Solo col foglio intero: col foglio parziale gli altri sottomenu non si toccano.
+ if(mode==='whole'){const m=changed.menus.find(x=>x.id===target.id) as any;if(m){const touched=new Set(summary.sections.map(x=>x.name)),inFormula=new Set<string>(((m.formulas??[]) as any[]).flatMap(f=>f.sectionIds??[]))
+  const hasChildren=(id:string)=>m.sections.some((c:any)=>c.parentSectionId===id&&c.items.length)
+  const dropped=m.sections.filter((x:any)=>!x.items.length&&!touched.has(x.name)&&!inFormula.has(x.id)&&!hasChildren(x.id)).map((x:any)=>x.id)
+  if(dropped.length){const gone=new Set(dropped);m.sections=m.sections.filter((x:any)=>!gone.has(x.id)&&!(x.parentSectionId&&gone.has(x.parentSectionId)&&!x.items.length))}}}
+ const next=workspaceSchema.parse(changed)
+ const undoRec=await readUndo(tx,ctx.phone)
+ if(deps.isExpired?.()||(deps.beginWrite&&!deps.beginWrite()))throw new Error('WhatsApp turn expired')
+ onWrite()
+ const saved2=await applyBotChange(ctx.tenant,ctx.actor,PHOTO_LABELS,{expectedPublishedRevision:row.revision,next,replaceMenuIds:[target.id],before:[{label:snapshotLabel+target.id,doc:workspaceSchema.parse(beforeW)}],draftBackupLabel:'Bozza prima di WhatsApp (foto del menu '+target.name+')',notice:'Da WhatsApp è arrivata la foto del menu «'+target.name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
+ const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
+ await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:target.id,ctxAt:now})
+ void enqueueNewTextTranslations(ctx.tenant,summary.newTexts).catch(()=>{})
+ const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
+ const base=photoMenuApplied(target.name,blocks,{fixed,doubts,missing})
+ if(mode==='whole')return base
+ const done=summary.sections.map(s=>s.name),untouched=(next.menus.find(m=>m.id===target.id)?.sections??[]).filter(s=>!s.parentSectionId&&!done.includes(s.name)).map(s=>s.name)
+ const parts=base.split('\n\n'),tail=parts.pop()!
+ return [...parts,photoPartialLine(target.name,done,untouched,mode==='add'),tail].join('\n\n')}
+
+/** 04/11: risposta «giorno»/«cena» alla domanda «Per quale Menu è il foglio?». Solo un messaggio breve che nomina UN Menu di contenuto;
+ * qualunque altro messaggio fa decadere la lettura (nessun altro effetto: il turno prosegue normale). */
+export function photoAnswerMenu(text:string,w:Workspace):string|null{
+ const content=contentMenus(w),p=plainT(text);if(!p||p.split(' ').length>6)return null
+ const FILL=/^(?:e|è|il|lo|la|l|del|della|di|per|quello|quella|menu|si|ok|va|bene|grazie|allora|e per|sono|sul|nel|al)$/
+ const hits=menusIn(text,content as any[]) as Workspace['menus'];if(hits.length!==1)return null
+ const nameWords=new Set(plainT(hits[0]!.name).split(' '))
+ const rest=p.split(' ').filter(x=>!FILL.test(x)&&!nameWords.has(x)&&!/^(?:giorno|pranzo|mezzogiorno|cena|sera|serale|oggi|stasera|carta)$/.test(x))
+ return rest.length?null:hits[0]!.id}
