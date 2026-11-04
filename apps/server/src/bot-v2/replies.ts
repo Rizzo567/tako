@@ -198,8 +198,9 @@ export const photoMenuApplied=(menu:string,blocks:{sec:string,rows:{name:string,
  '\n\nPer tornare come prima scrivi *annulla*.'
 export const PHOTO_MENU_FAILED='*Non sono riuscito a leggere il foglio.* Il menu non è cambiato. Rifai la foto dritta e con più luce, oppure scrivimi i piatti.'
 export const PHOTO_MENU_EMPTY='*Ho letto il foglio ma non ho trovato piatti.* Il menu non è cambiato. Rifai la foto più da vicino, oppure scrivimi i piatti.'
-export const photoMenuWhich=(names:string[])=>'*Ho letto il foglio* ma non so per quale Menu è. Rimandami la foto scrivendo sotto «'+(names[0]??'menu giorno').toLowerCase()+'»'+(names[1]?' o «'+names[1].toLowerCase()+'»':'')+', oppure scrivi il titolo in cima al foglio.'
-export const photoMenuNotFound=(title:string,names:string[])=>'*Ho letto il foglio* con il titolo «'+title+'», ma qui non c\'è un Menu con quel nome. I tuoi Menu: '+andList(names.map(star))+'. Rimandami la foto scrivendo sotto il nome giusto.'
+// revisione 3 04/11 (Manuel): titolo non trovato o ambiguo → la lettura resta in sospeso come per il foglio senza titolo: basta il nome del Menu
+export const photoMenuWhich=(words:string[])=>'*Ho letto il foglio* ma non so per quale Menu è. Rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
+export const photoMenuNotFound=(title:string,words:string[])=>'*Ho letto il foglio* con il titolo «'+title+'», ma qui non c\'è un Menu con quel nome. Per quale Menu è? Rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
 // 04/11 (foto parziale, decisione Manuel): foglio senza titolo = solo i sottomenu scritti; «aggiungi questi…» = aggiunta
 /** riga in coda alla foto parziale: quali sottomenu ho riscritto (o a cui ho aggiunto) e quali non ho toccato */
 export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:boolean)=>

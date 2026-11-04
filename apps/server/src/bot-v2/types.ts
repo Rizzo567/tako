@@ -58,7 +58,11 @@ export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** 
  photo?:PendingPhoto,
  /** 04/11: ultimo prezzo scritto (un piatto o un'opzione), per «no, 14» / «anzi 14» entro 10 minuti */lastPrice?:LastPrice}
 export type LastPrice={at:number,menuId:string,dish?:string,formula?:string}
-export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],add?:boolean}
+export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],/** come scrivere il foglio alla risposta: titolo non trovato/ambiguo → 'whole', senza titolo → 'partial', didascalia di aggiunta → 'add' */mode?:PhotoMode,
+ /** righe salvate prima della revisione 3 04/11: `add:true` = 'add', niente = 'partial' (si leggono con `pendingMode`) */add?:boolean}
+export type PhotoMode='whole'|'partial'|'add'
+/** modalità della lettura in sospeso, anche per le righe salvate col vecchio campo `add` */
+export const pendingMode=(p:Pick<PendingPhoto,'mode'|'add'>):PhotoMode=>p.mode==='whole'||p.mode==='partial'||p.mode==='add'?p.mode:p.add?'add':'partial'
 
 export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** 03/11: turno da vocale (trascrizione): un «sì» letto dal modello non scrive la proposta, si chiede per testo */voice?:true,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean,
  /** dal Saved, se più recente di 10 min: ultimo prezzo scritto (lo usa solo il lettore per «no, 14») */lastPrice?:LastPrice}

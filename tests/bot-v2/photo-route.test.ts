@@ -91,7 +91,7 @@ describe('foto del foglio col menu (v2)',()=>{
  it('titolo sconosciuto senza didascalia → chiede il Menu, niente scritto; con la didascalia «cambio menu cena» va nel Menu Cena',async()=>{
   const o=opus({...GIORNO,title:'Menu Pasqua'})
   const r=await runConversation([{photo:{caption:'',bytes:JPG}},{photo:{caption:'cambio menu cena',bytes:JPG}}],'victoria',{anthropic:o.handler})
-  expect(r.replies[0]).toContain('titolo «Menu Pasqua»');expect(r.replies[0]).toContain('*Menu Giorno*, *Menu Cena* e *Alla carta*');expect(all(r.menus[1])).toBe(all(r.menus[0]))
+  expect(r.replies[0]).toContain('titolo «Menu Pasqua»');expect(r.replies[0]).toContain('Rispondi «giorno», «cena» o «alla carta».');expect(all(r.menus[1])).toBe(all(r.menus[0]))
   expect(sec(r.menus[2],'Menu Cena','Primi')).toEqual(['Pasta al sugo:0','Linguine allo scoglio:0','Spaghetti con cozze:0']);expect(r.replies[1]).toContain('*Menu Cena* *aggiornato dalla foto*')})
 
  it('Opus giù (529): senza didascalia la foto segue il flusso «foto del piatto» di sempre; con «cambio menu giorno» dice che non ha letto il foglio; menu intatto',async()=>{

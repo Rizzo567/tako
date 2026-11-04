@@ -30,7 +30,8 @@ import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
 import {withProposalAdd} from './reader.js'
-import type {Intent,LastPrice,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
+import type {Intent,LastPrice,PendingPhoto,PhotoMode,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
+import {pendingMode} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
 import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
 import {replaceMenuContent,replaceSectionsContent,restoreMenuFrom} from '../lib/menu-replace.js'
@@ -215,7 +216,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
- if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{wrote=true})
+ if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true})
   return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
  // revisione 3 04/11: come la foto, il ripristino che SCRIVE fa decadere la proposta/conferma aperta e lo dice; se non scrive (niente da
  // ripristinare / già ripristinato) lo stato salvato non si tocca e la proposta resta viva
@@ -316,14 +317,14 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   const mode:PhotoMode=add?'add':partialCaption||!r.title?'partial':'whole'
   if(!pick){
    // il foglio non si scrive: la proposta (se c'è) resta viva, nessuna frase (revisione 04/11)
-   if(r.title&&!byTitle.length&&!byCaption.length)return photoMenuNotFound(r.title,names)
-   if(r.title||byCaption.length)return photoMenuWhich(names)
-   // foglio senza titolo e senza Menu in didascalia: la lettura resta in sospeso 10 minuti, la risposta «giorno»/«cena» basta
-   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,...(add?{add:true}:{})}
+   // la lettura resta in sospeso 10 minuti e la risposta «giorno»/«cena» basta: foglio senza titolo né Menu in didascalia, e (revisione 3
+   // 04/11, Manuel) anche titolo che non è un Menu del locale o Menu ambiguo (col titolo la risposta riscrive il Menu intero, come la foto)
+   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode}
    // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
    const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
    await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
-   return photoAskMenu(names.map(photoMenuWord))}
+   const words=names.map(photoMenuWord)
+   return r.title&&!byTitle.length&&!byCaption.length?photoMenuNotFound(r.title,words):r.title||byCaption.length?photoMenuWhich(words):photoAskMenu(words)}
   const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true})
   // la frase solo se il foglio è stato SCRITTO (la scrittura rimette lo stato a riposo); piatti senza prezzo / foglio vuoto: la proposta resta
   return writing?join2(dropped,reply):reply
@@ -332,7 +333,6 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2 foto: '+errText(error)});await flushLog(tx,log)
   return PHOTO_MENU_FAILED}}
 
-type PhotoMode='whole'|'partial'|'add'
 // «aggiung…» e «anche» non servono qui: un'aggiunta vera la riconosce ADD_CAPTION (che ha la precedenza); «anche» altrove non vuol dire «parziale»
 const PARTIAL_CAPTION=/\b(?:solo|soltanto|solamente)\b/i
 // revisione 3 04/11: è un'aggiunta solo se la didascalia la CHIEDE («aggiungi…», «metti anche…», «anche questi…», «in aggiunta», «da aggiungere»);
@@ -348,7 +348,7 @@ const sheetCase=(n:string)=>{const t=n.trim();return /\p{Ll}/u.test(t)||!/\p{Lu}
 /** Scrive il foglio letto sul Menu `menuId` (intero: svuota e riscrive; parziale: solo i sottomenu scritti; add: aggiunge) e risponde. */
 async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void):Promise<string>{
  const {tx}=deps,now=Date.now()
- const target=w.menus.find(m=>m.id===menuId);if(!target)return photoMenuWhich(contentMenus(w).map(m=>m.name))
+ const target=w.menus.find(m=>m.id===menuId);if(!target)return photoMenuWhich(contentMenus(w).map(m=>photoMenuWord(m.name)))
  const fixed=(target as any).pricing==='fisso'
  // righe come nel «menu intero»: nei menu a prezzo fisso i prezzi del foglio si ignorano (valgono le opzioni del Menu); alla carta un piatto senza prezzo non va online
  const rows:FullMenuRow[]=[],missing:string[]=[]

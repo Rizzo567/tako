@@ -107,3 +107,36 @@ describe('difetto 6b: a voce «no, quattordici» corregge il prezzo appena scrit
   const s=await runConversation([{voice:'il polpo a tredici'},'no, quattordici'],'victoria')
   expect(JSON.stringify(s.menus[2])).toBe(JSON.stringify(s.menus[1]))})
 })
+
+describe('difetto 7: titolo non trovato o ambiguo → la lettura resta in sospeso, basta rispondere col Menu',()=>{
+ const OGGI=sheet('Menù di oggi',[['Primi',['Risotto']],['Secondi',['Orata']]])
+ it('(a) «Menù di oggi» → «non c\'è un Menu con quel nome… Rispondi» → «menu cena» = Menu Cena riscritto per intero',async()=>{
+  const r=await runConversation([P(''),'menu cena','annulla'],'victoria',{anthropic:opus(OGGI)})
+  expect(r.replies[0]).toContain('con il titolo «Menù di oggi», ma qui non c\'è un Menu con quel nome. Per quale Menu è? Rispondi «giorno», «cena»')
+  expect(r.replies[0]).not.toMatch(/imandami/);expect(JSON.stringify(r.menus[1])).toBe(JSON.stringify(r.menus[0]))
+  expect(dishes(r.menus[2],'Menu Cena')).toEqual(['Risotto','Orata']);expect(r.replies[1]).toContain('scrivi *annulla*');expect(r.replies[1]).not.toContain('non li ho toccati')
+  expect(JSON.stringify(M(r.menus[3],'Menu Cena').sections.map((s:any)=>s.items.map((i:any)=>i.id)))).toBe(JSON.stringify(M(r.menus[0],'Menu Cena').sections.map((s:any)=>s.items.map((i:any)=>i.id))))})
+ it('(b) titolo «Menu» (ambiguo) → domanda → «cena» = intero sul Menu Cena',async()=>{
+  const r=await runConversation([P(''),'cena'],'victoria',{anthropic:opus(sheet('Menu',[['Primi',['Risotto']]]))})
+  expect(r.replies[0]).toMatch(/Per quale Menu è\?|non so per quale Menu è/);expect(r.replies[0]).toContain('Rispondi «giorno»');expect(r.replies[0]).not.toMatch(/imandami/)
+  expect(dishes(r.menus[2],'Menu Cena')).toEqual(['Risotto'])})
+ it('(c) senza titolo → «giorno» = parziale (come prima)',async()=>{
+  const r=await runConversation([P(''),'giorno'],'victoria',{anthropic:opus(sheet(null,[['Contorni',['Spinaci']]]))})
+  expect(secs(r.menus[2],'Menu Giorno')[0]).toEqual(secs(r.menus[0],'Menu Giorno')[0]);expect(r.replies[1]).toContain('Ho aggiornato solo')})
+ it('(d) dopo la domanda «mandami il menu cena» = PDF e la lettura decade; (e) dopo 11 minuti «cena» non scrive',async()=>{
+  const d=await runConversation([P(''),'mandami il menu cena','cena'],'victoria',{anthropic:opus(OGGI)})
+  expect(d.replies[1]).toContain('PDF');expect(JSON.stringify(d.menus[3])).toBe(JSON.stringify(d.menus[0]))
+  const e=await runConversation([P(''),{wait:11},'cena'],'victoria',{anthropic:opus(OGGI)})
+  expect(JSON.stringify(e.menus[2])).toBe(JSON.stringify(e.menus[0]))})
+ it('didascalia di aggiunta col titolo non trovato → «cena» aggiunge; proposta aperta → scritta sopra = proposta annullata',async()=>{
+  const {PHOTO_PROPOSAL_DROPPED}=await import('../../apps/server/src/bot-v2/replies.js')
+  const a=await runConversation([P('aggiungi questi'),'cena'],'victoria',{anthropic:opus(OGGI)})
+  const before=dishes(a.menus[0],'Menu Cena');for(const x of before)expect(dishes(a.menus[2],'Menu Cena')).toContain(x)
+  const b=await runConversation(['i secondi del menu giorno sono pollo, manzo',P(''),'cena','sì'],'victoria',{anthropic:opus(OGGI)})
+  expect(b.replies[1]).not.toContain(PHOTO_PROPOSAL_DROPPED);expect(b.replies[2].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true)
+  expect(secs(b.menus[4],'Menu Giorno')).toEqual(secs(b.menus[0],'Menu Giorno'))})
+ it('riga salvata col vecchio campo `add` si legge (add:true → add, assente → partial)',async()=>{
+  const {pendingMode}=await import('../../apps/server/src/bot-v2/types.js')
+  expect(pendingMode({add:true})).toBe('add');expect(pendingMode({})).toBe('partial');expect(pendingMode({mode:'whole'})).toBe('whole')
+  expect(pendingMode({caption:'x'} as any)).toBe('partial')})
+})
