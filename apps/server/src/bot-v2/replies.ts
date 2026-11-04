@@ -212,3 +212,5 @@ export const allCountAgain=(n:number)=>'Le possibilità sono '+n+': non ho cambi
 /** «tutti e due», «entrambi», «tutti e tre»: quante cose dice; null se non dice un numero */
 export function allCount(p:string):number|null{const m=p.match(/^(?:(?:tutti|tutte)\s+e\s+(due|tre|quattro|cinque)|(entramb[ie]))$/);if(!m)return null;return m[2]?2:({due:2,tre:3,quattro:4,cinque:5} as Record<string,number>)[m[1]!]!}
 export const allCountMismatch=(p:string,options:number)=>{const n=allCount(p);return n!==null&&n!==options}
+/** «ripristina il menu di prima» (04/11): il Menu torna com'era prima dell'ultima foto / dell'ultimo menu intero */
+export const menuRestored=(menu:string)=>'*Ripristinato.* Il '+menuLabel(menu)+' è tornato com’era prima dell’ultima foto del foglio (o dell’ultimo menu intero). Gli altri Menu non cambiano.\n\n'+UNDO_TAIL

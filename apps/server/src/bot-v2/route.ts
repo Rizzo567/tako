@@ -23,7 +23,7 @@ import {signMenuPdfToken,menuPdfUrl,menuPdfSecret,chatPdfAvailable} from '../lib
 import {nextMessage,withMedia,withoutMedia} from '../lib/twilio-menu-command.js'
 import type {Failure} from '../lib/twilio-menu-alerts.js'
 import {phoneTail} from '../lib/whatsapp-phone.js'
-import {copy,fill} from '../lib/twilio-menu-copy.js'
+import {copy,fill,fullMenuCopy} from '../lib/twilio-menu-copy.js'
 import type {GroqOptions} from '../lib/twilio-menu-ai.js'
 import type {RuleMenu} from '../lib/owner-brain-svuota.js'
 import type {Lexicon} from '../lib/dish-split.js'
@@ -32,14 +32,14 @@ import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
 import type {Intent,LastPrice,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
 import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
-import {replaceMenuContent,replaceSectionsContent} from '../lib/menu-replace.js'
-import {snapshotLabel} from '../lib/twilio-menu-fullmenu.js'
+import {replaceMenuContent,replaceSectionsContent,restoreMenuFrom} from '../lib/menu-replace.js'
+import {snapshotLabel,restoredLabel,wantsRestore} from '../lib/twilio-menu-fullmenu.js'
 import {contentMenus} from '../lib/menu-full-flow.js'
 import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
 import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
-import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED} from './replies.js'
+import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored} from './replies.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -177,7 +177,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  const {tx}=deps,text=text0.trim(),now=Date.now(),log=turnLog()
  let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved|null,state:State,snap:Snapshot,res!:StepResult,undoRec!:UndoRecord|null,settings:any=deps.settings
  // 04/11: risposta «giorno»/«cena» a «Per quale Menu è il foglio?» (lettura della foto in sospeso): si scrive il foglio, il motore non entra
- let photoJob:{menuId:string,photo:PendingPhoto}|null=null
+ let photoJob:{menuId:string,photo:PendingPhoto}|null=null,restoreJob=false
  try{
   row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
   if(!row.published)return copy.notPublished
@@ -186,7 +186,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   if(settings===undefined){try{settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`) as any[])[0]?.settings??null}catch{settings=null}}
   saved=await readSaved(tx,ctx);state=saved?expireState(saved,now):{kind:'idle'}
   if(saved?.photo&&fresh(saved.photo.at,PHOTO_MS,now)){const id=photoAnswerMenu(text,w);if(id)photoJob={menuId:id,photo:saved.photo}}
-  if(!photoJob){
+  // 04/11: «ripristina il menu di prima» (dopo una foto o un menu intero): copia di sicurezza, come v1, senza passare dal motore
+  if(!photoJob&&wantsRestore(text))restoreJob=true
+  if(!photoJob&&!restoreJob){
   // proposta scaduta (oltre 30 minuti) prima di questo messaggio: il motore lo dice (SPEC §7.28)
   const expiredProposal=!!saved&&saved.state.kind==='propose'&&now-saved.at>STATE_TTL_MS
   let history:Snapshot['history']=[];try{history=(await sqlBrainStore(tx).readHistory(ctx.tenant,ctx.phone,now)).filter(h=>now-h.at<=HISTORY_MS).map(h=>({role:h.role==='bot'?'bot' as const:'owner' as const,text:h.text,at:h.at}))}catch{/* senza cronologia: solo il Menu detto */}
@@ -212,6 +214,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
  if(photoJob)return applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{})
+ if(restoreJob)return restoreBeforeSheet(ctx,tx,row,w)
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
  if(res.undo){const rec=undoRec
   // il testo di «annulla» lo compone il route (come v1); `res.reply` (es. la proposta aperta ripetuta) resta in coda
@@ -368,3 +371,18 @@ export function photoAnswerMenu(text:string,w:Workspace):string|null{
  const nameWords=new Set(plainT(hits[0]!.name).split(' '))
  const rest=p.split(' ').filter(x=>!FILL.test(x)&&!nameWords.has(x)&&!/^(?:giorno|pranzo|mezzogiorno|cena|sera|serale|oggi|stasera|carta)$/.test(x))
  return rest.length?null:hits[0]!.id}
+
+/** 04/11: «ripristina / rimetti il menu di prima» nel v2 = la copia di sicurezza salvata prima dell'ultima foto o dell'ultimo «menu intero»
+ * (stessa versione `snapshotLabel` e stessi testi di v1), solo per quel Menu; con «annulla» per 10 minuti (pila v1/v2). */
+async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Workspace):Promise<string>{
+ const now=Date.now(),rows=await tx.execute(sql`SELECT revision,label,snapshot FROM menu_workspace_versions WHERE restaurant_id=${ctx.tenant} AND (label LIKE ${snapshotLabel+'%'} OR label LIKE ${restoredLabel+'%'}) ORDER BY revision DESC LIMIT 1`) as any[]
+ const last=rows?.[0];if(!last)return fullMenuCopy.restoreNone
+ const label=String(last.label);if(label.startsWith(restoredLabel))return fullMenuCopy.restoreDone
+ const menuId=label.slice(snapshotLabel.length),parsed=workspaceSchema.safeParse(last.snapshot);if(!parsed.success)return fullMenuCopy.restoreNone
+ const restored=restoreMenuFrom(w,parsed.data,menuId);if(!restored)return fullMenuCopy.restoreNone
+ const next=workspaceSchema.parse(restored),name=w.menus.find(m=>m.id===menuId)?.name??'Menu'
+ const undoRec=await readUndo(tx,ctx.phone)
+ const saved2=await applyBotChange(ctx.tenant,ctx.actor,['WhatsApp: ripristino menu di prima (bozza)',restoredLabel+menuId],{expectedPublishedRevision:row.revision,next,replaceMenuIds:[menuId],draftBackupLabel:'Bozza prima di WhatsApp (ripristino '+name+')',notice:'Da WhatsApp è stato ripristinato il menu di prima «'+name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
+ const rec=undoRecordFor(w,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
+ await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:menuId,ctxAt:now})
+ return menuRestored(name)}
