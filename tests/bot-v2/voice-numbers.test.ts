@@ -22,6 +22,11 @@ describe('prezzi in lettere nei vocali',()=>{
   expect(voiceFix('metti il menù giorno a sedici e novanta',false)).toBe('metti il menù giorno a sedici e novanta')
   expect(voiceFix('i primi sono pizza quattro formaggi e gnocchi',true)).toBe('i primi sono pizza quattro formaggi e gnocchi')
   expect(voiceFix('gran misto per due',true)).toBe('gran misto per due')})
+ it('revisione: «da» non converte («la torta da due» resta un nome); lo scritto non cambia',async()=>{
+  expect(voiceFix('nei dolci della carta metti la torta da due',true)).toBe('nei dolci della carta metti la torta da due')
+  expect(voiceFix('nei dolci della carta metti la torta da due',false)).toBe('nei dolci della carta metti la torta da due')
+  const r=await runConversation([{voice:'nei dolci della carta metti la torta da due'}],'victoria')
+  expect(JSON.stringify(r.menus[1])).not.toMatch(/"Torta da"/)})
  it('«metti il menù giorno a sedici e novanta» a voce → quale opzione → «1» → Completo a 16,90 (nessun piatto nuovo)',async()=>{
   const r=await runConversation([{voice:'metti il menù giorno a sedici e novanta'},'1','sì'],'victoria')
   expect(r.replies[0]).toContain('Quale opzione del *Menu Giorno*?');expect(r.replies[1]).toMatch(/Completo.*16,90 €/)

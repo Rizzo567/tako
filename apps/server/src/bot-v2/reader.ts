@@ -545,8 +545,8 @@ export function voiceFix(s:string,voice=true):string{
  s=s.replace(/\ba\s+nulla\b/gi,'annulla').replace(/\bmettimel[oa]\b/gi,'metti il')
  if(/\d/.test(s))s=s.replace(/\bin\s+un\s+giorno\b/gi,'menu giorno')
  // 04/11 (prova avversaria): Whisper scrive anche i prezzi in lettere («metti il menù giorno a sedici e novanta», «a diciotto euro»): solo nei
- // vocali e solo dopo «a / costa / prezzo / da» (o seguiti da «euro») diventano cifre; mai nello scritto, mai dentro i nomi dei piatti
- if(voice)s=s.replace(/\b(a|costa|costano|prezzo|da)\s+([a-z]+)(?:\s+e\s+([a-z]+))?(?=\s+euro\b|\s*[,.!?]?\s*$|\s*,)/gi,(m,pre:string,x:string,y:string|undefined)=>{
+ // vocali e solo dopo «a / costa / prezzo» (non «da»: «la torta da due»; revisione 04/11) diventano cifre; mai nello scritto, mai dentro i nomi dei piatti
+ if(voice)s=s.replace(/\b(a|costa|costano|prezzo)\s+([a-z]+)(?:\s+e\s+([a-z]+))?(?=\s+euro\b|\s*[,.!?]?\s*$|\s*,)/gi,(m,pre:string,x:string,y:string|undefined)=>{
   const a=wordNumber(x.toLowerCase());if(!a||a>=1000)return m
   if(y===undefined)return pre+' '+a
   const c=wordNumber(y.toLowerCase());return c&&c>=10&&c<100?pre+' '+a+','+c:m})
