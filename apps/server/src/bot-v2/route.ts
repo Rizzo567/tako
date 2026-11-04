@@ -213,7 +213,8 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
- if(photoJob)return applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{})
+ if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{wrote=true})
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
  if(restoreJob)return restoreBeforeSheet(ctx,tx,row,w)
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
  if(res.undo){const rec=undoRec
@@ -307,15 +308,18 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   const partialCaption=PARTIAL_CAPTION.test(caption)||COURSE_CAPTION.test(caption),add=ADD_CAPTION.test(caption)
   const mode:PhotoMode=add?'add':partialCaption||!r.title?'partial':'whole'
   if(!pick){
-   if(r.title&&!byTitle.length&&!byCaption.length)return join2(dropped,photoMenuNotFound(r.title,names))
-   if(r.title||byCaption.length)return join2(dropped,photoMenuWhich(names))
+   // il foglio non si scrive: la proposta (se c'è) resta viva, nessuna frase (revisione 04/11)
+   if(r.title&&!byTitle.length&&!byCaption.length)return photoMenuNotFound(r.title,names)
+   if(r.title||byCaption.length)return photoMenuWhich(names)
    // foglio senza titolo e senza Menu in didascalia: la lettura resta in sospeso 10 minuti, la risposta «giorno»/«cena» basta
    const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,caption,...(add?{add:true}:{})}
-   const keepCtx=saved&&dropped===null?{state:before,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State,...(saved?.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{})}
-   await writeSaved(tx,ctx,row.revision,{...keepCtx,at:now,photo:pend})
-   return join2(dropped,photoAskMenu(names.map(photoMenuWord)))}
+   // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
+   const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
+   await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
+   return photoAskMenu(names.map(photoMenuWord))}
   const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true})
-  return join2(dropped,reply)
+  // la frase solo se il foglio è stato SCRITTO (la scrittura rimette lo stato a riposo); piatti senza prezzo / foglio vuoto: la proposta resta
+  return writing?join2(dropped,reply):reply
  }catch(error){
   if(writing||/turn expired/.test(errText(error)))throw error
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2 foto: '+errText(error)});await flushLog(tx,log)
@@ -368,7 +372,8 @@ async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired
 export function photoAnswerMenu(text:string,w:Workspace):string|null{
  const content=contentMenus(w),p=plainT(text);if(!p||p.split(' ').length>6)return null
  const FILL=/^(?:e|è|il|lo|la|l|del|della|di|per|quello|quella|menu|si|ok|va|bene|grazie|allora|e per|sono|sul|nel|al)$/
- const hits=menusIn(text,content as any[]) as Workspace['menus'];if(hits.length!==1)return null
+ let hits=menusIn(text,content as any[]) as Workspace['menus'];if(!hits.length&&/\bcarta\b/.test(p))hits=content.filter(m=>/\bcarta\b/.test(plainT(m.name))) // «carta» = «Alla carta»
+ if(hits.length!==1)return null
  const nameWords=new Set(plainT(hits[0]!.name).split(' '))
  const rest=p.split(' ').filter(x=>!FILL.test(x)&&!nameWords.has(x)&&!/^(?:giorno|pranzo|mezzogiorno|cena|sera|serale|oggi|stasera|carta)$/.test(x))
  return rest.length?null:hits[0]!.id}

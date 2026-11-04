@@ -106,4 +106,16 @@ describe('foto con una proposta in sospeso',()=>{
  it('la risposta dice che la proposta di prima è annullata (non in silenzio)',async()=>{
   const r=await runConversation(['i secondi del menu giorno sono pollo, manzo',P('menu cena'),'sì'],'victoria',{anthropic:opus(sheet('Menu Cena',[['Primi',['Risotto']]]))})
   expect(r.replies[1].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true);expect(secs(r.menus[3],'Menu Giorno')).toEqual(secs(r.menus[0],'Menu Giorno'))})
+ it('revisione: il foglio NON si scrive (titolo sconosciuto) → nessuna frase, la proposta resta viva e «sì» la scrive',async()=>{
+  const r=await runConversation(['i primi del menu cena sono carbonara, gricia',P(''),'sì'],'victoria',{anthropic:opus(sheet('Menu Natale',[['Primi',['Risotto']]]))})
+  expect(r.states[0]!.kind).toBe('propose');expect(r.replies[1]).not.toContain(PHOTO_PROPOSAL_DROPPED);expect(r.replies[1]).toContain('Menu Natale')
+  expect(secs(r.menus[3],'Menu Cena')[0]).toEqual(['Primi',['Carbonara','Gricia']])})
+ it('revisione: foglio senza titolo → domanda (proposta viva); «giorno» scrive il foglio e allora dice che la proposta è annullata; «sì» dopo non scrive',async()=>{
+  const r=await runConversation(['i primi del menu cena sono carbonara, gricia',P(''),'giorno','sì'],'victoria',{anthropic:opus(CONTORNI)})
+  expect(r.replies[1]).not.toContain(PHOTO_PROPOSAL_DROPPED);expect(r.states[1]!.kind).toBe('propose')
+  expect(r.replies[2].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true);expect(secs(r.menus[3],'Menu Giorno')[2]).toEqual(['Contorni',['Patate al forno','Spinaci']])
+  expect(secs(r.menus[4],'Menu Cena')).toEqual(secs(r.menus[0],'Menu Cena'))})
+ it('«carta» risponde a «Per quale Menu è?» (= Alla carta)',async()=>{
+  const r=await runConversation([P(''),'carta'],'victoria',{anthropic:opus({is_menu:true,title:null,doubts:[],sections:[{name:'Dolci',dishes:[{name:'Tiramisù',price:5}]}]})})
+  expect(secs(r.menus[2],'Alla carta').find((x:any)=>x[0]==='Dolci')[1]).toEqual(['Tiramisù'])})
 })
