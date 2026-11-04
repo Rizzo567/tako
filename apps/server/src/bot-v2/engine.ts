@@ -483,13 +483,13 @@ function dishHits(name:string,pick:MenuPick,snap:Snapshot,pref:(m:RuleMenu)=>boo
 /** 04/11 (revisione): l'ultimo dishHits ha trovato solo per parola interna → con un solo piatto si chiede «Intendi …?», mai una scrittura da sola */
 let lastInner=false
 const sameAll=(hs:MenuRef[])=>hs.length>0&&hs.every(h=>plain(h.name)===plain(hs[0]!.name))
-function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot):Cmd{
+function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot,keep:Keep=null):Cmd{
  const hs0=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m)),inner=lastInner,hs=hs0.filter(h=>snap.menus.some(m=>m.name===h.menu&&!isFixed(m))),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
  if(!use.length&&hs0.length)return res(R.FIXED_NO_PRICE) // §1.11 / §7.27: il prezzo è delle opzioni, non dei piatti
  if(!use.length)return res(R.dishNotFound([intent.name],null))
  if(use.length>1)return res(R.priceWhich(intent.name,use.slice(0,4)))
  if(!(intent.price>=0)||!Number.isFinite(intent.price))return res(R.notUnderstood(ctxName(snap)))
- if(inner){const h=use[0]!;return askConfirm({...intent,name:h.name,menu:{id:snap.menus.find(m=>m.name===h.menu)?.id??''}},R.priceTypo(h.name,h.menu,h.section,intent.price),null)}
+ if(inner){const h=use[0]!;return askConfirm({...intent,name:h.name,menu:{id:snap.menus.find(m=>m.name===h.menu)?.id??''}},R.priceTypo(h.name,h.menu,h.section,intent.price),keep)} // revisione 2 04/11: la domanda conserva la proposta aperta (come togli/finito)
  return res(R.join([R.priceSet(use[0]!.name,intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'price',id:use[0]!.id,price:intent.price}]})}
 function cmdAvailability(intent:Extract<Intent,{kind:'availability'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>={}):Cmd{
  const k=plain(intent.name),f=(forced[k]??'').split(',').map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
@@ -630,7 +630,7 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
    const by=new Map<string,string[]>();if(m)for(const c of tail){if(!secsOf(snap,m).some(x=>x.id===c.secId))continue;const l=by.get(c.secId)??[];l.push(c.name);by.set(c.secId,l)}
    if(m&&by.size){const order=secsOf(snap,m).map(x=>x.id);return res(R.alreadyWritten(m.name,[...by].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])).map(([id,names])=>({sec:secName(snap,id),names}))),IDLE,{ctxMenuId:m.id})}}
    return res(R.NOTHING_PENDING)}
-  case 'price':return cmdPrice(intent,snap)
+  case 'price':return cmdPrice(intent,snap,keep)
   case 'availability':return cmdAvailability(intent,snap,keep,forced)
   case 'correction':return cmdCorrection(intent,snap,keep)
   case 'restore':return cmdRestore(intent.names,intent.menu,snap,keep)

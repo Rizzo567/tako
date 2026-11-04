@@ -299,6 +299,8 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   // 04/11 (decisione Manuel): foto mentre c'era una proposta (o una conferma) in sospeso → si dice che è annullata, non in silenzio
   const saved=await readSaved(tx,ctx),before=saved?expireState(saved,now):{kind:'idle'} as State
   const dropped=before.kind==='propose'||before.kind==='ask_confirm'?PHOTO_PROPOSAL_DROPPED:null
+  // revisione 2 04/11: una foto è un turno a sé: il prezzo «appena scritto» (per «no, 14») si dimentica anche se il foglio poi non si scrive
+  if(saved?.lastPrice){const {lastPrice:_lp,...rest}=saved;await writeSaved(tx,ctx,row.revision,rest)}
   // Menu di destinazione: didascalia → titolo del foglio → unico Menu di contenuto del locale
   const byCaption=caption?menusIn(caption,menus):[],byTitle=r.title?menusIn(r.title,menus):[]
   const pick=byCaption.length===1?byCaption[0]!:byTitle.length===1?byTitle[0]!:!byCaption.length&&!byTitle.length&&content.length===1?content[0]!:null
