@@ -409,9 +409,9 @@ export function findDish(said:string,items:MenuRef[],inner=false):MenuRef[]{
  // `inner` = seconda passata dei chiamanti, DOPO che il nome dall'inizio non ha trovato niente in nessun perimetro
  if(!inner||!s.every(w=>w.length>=4&&!GENERIC_W.has(w)))return[]
  return items.filter(r=>{const n=sig(r.name);return n.length>s.length&&s.every(w=>n.some(x=>sEq(w,x)))})}
-const GENERIC_W=new Set('pasta pizza pizze insalata insalate piatto piatti menu casa misto mista misti miste fritto fritti fritta salsa sugo crema carne pesce verdure verdura formaggi formaggio panna pomodoro pomodori pomodorini patate olio burro riso brodo zuppa torta dolce primo secondo contorno antipasto antipasti primi secondi contorni dolci porzione mezza mezzo grande piccola piccolo media medio della alla'.split(' '))
+const GENERIC_W=new Set('pasta pizza pizze insalata insalate piatto piatti menu casa misto mista misti miste fritto fritti fritta salsa sugo crema carne pesce verdure verdura formaggi formaggio mare terra forno griglia stagione panna pomodoro pomodori pomodorini patate olio burro riso brodo zuppa torta dolce primo secondo contorno antipasto antipasti primi secondi contorni dolci porzione mezza mezzo grande piccola piccolo media medio della alla'.split(' '))
 /** Riscontro solo per refuso (non per nome intero né per inizio del nome con parole uguali/stessa radice). */
-const typoOnly=(item:MenuRef,said:string)=>{const sw=sig(said),sn=sig(item.name);return !sw.every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!)))&&!sw.every(w=>sn.some(x=>w===x||stem(w)===stem(x)))} // 04/11: parola interna intera («puttanesca») = il piatto, non un refuso
+const typoOnly=(item:MenuRef,said:string)=>{const sw=sig(said),sn=sig(item.name);return !sw.every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!)))}
 function dishScopes(pick:MenuPick,snap:Snapshot,keep:Keep):MenuRef[][]{
  if(pick){const r=resolveMenu(pick,snap);if(r.kind==='one')return[itemsOf(snap,r.menu)];if(r.kind==='ask')return[snap.items.filter(i=>r.options.some(m=>m.name===i.menu))];return[snap.items]}
  const out:MenuRef[][]=[],c=menuById(snap,ctxMenu(keep)),h=historyMenu(snap)
@@ -475,25 +475,29 @@ function cmdPdf(intent:Extract<Intent,{kind:'pdf'}>,snap:Snapshot,keep:Keep):Cmd
  const full=snap.menus.filter(x=>itemsOf(snap,x).some(r=>!r.hidden));if(full.length===1)return pdfOf(full,snap,true)
  const opts=full.length?full:snap.menus;return res(R.askPdf(opts.map(x=>x.name)),{kind:'ask_pdf',options:opts.map(x=>x.id)})}
 function dishHits(name:string,pick:MenuPick,snap:Snapshot,pref:(m:RuleMenu)=>boolean):MenuRef[]{
- let scope=snap.items
+ let scope=snap.items;lastInner=false
  if(pick){const r=resolveMenu(pick,snap);if(r.kind==='one')scope=itemsOf(snap,r.menu);else if(r.kind==='ask')scope=snap.items.filter(i=>r.options.some(m=>m.name===i.menu))}
  const scopes=[scope.filter(i=>snap.menus.some(m=>m.name===i.menu&&pref(m))),scope]
- for(const inner of [false,true])for(const sc of scopes){const h=findDish(name,sc,inner);if(h.length)return h}
+ for(const inner of [false,true])for(const sc of scopes){const h=findDish(name,sc,inner);if(h.length){lastInner=inner;return h}}
  return[]}
+/** 04/11 (revisione): l'ultimo dishHits ha trovato solo per parola interna → con un solo piatto si chiede «Intendi …?», mai una scrittura da sola */
+let lastInner=false
 const sameAll=(hs:MenuRef[])=>hs.length>0&&hs.every(h=>plain(h.name)===plain(hs[0]!.name))
 function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot):Cmd{
- const hs0=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m)),hs=hs0.filter(h=>snap.menus.some(m=>m.name===h.menu&&!isFixed(m))),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
+ const hs0=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m)),inner=lastInner,hs=hs0.filter(h=>snap.menus.some(m=>m.name===h.menu&&!isFixed(m))),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
  if(!use.length&&hs0.length)return res(R.FIXED_NO_PRICE) // §1.11 / §7.27: il prezzo è delle opzioni, non dei piatti
  if(!use.length)return res(R.dishNotFound([intent.name],null))
  if(use.length>1)return res(R.priceWhich(intent.name,use.slice(0,4)))
  if(!(intent.price>=0)||!Number.isFinite(intent.price))return res(R.notUnderstood(ctxName(snap)))
+ if(inner){const h=use[0]!;return askConfirm({...intent,name:h.name,menu:{id:snap.menus.find(m=>m.name===h.menu)?.id??''}},R.priceTypo(h.name,h.menu,h.section,intent.price),null)}
  return res(R.join([R.priceSet(use[0]!.name,intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'price',id:use[0]!.id,price:intent.price}]})}
 function cmdAvailability(intent:Extract<Intent,{kind:'availability'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>={}):Cmd{
  const k=plain(intent.name),f=(forced[k]??'').split(',').map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
  let hs:MenuRef[]=f
  if(!hs.length){const c=menuById(snap,ctxMenu(keep))??historyMenu(snap)
-  void c;const hs0=dishHits(intent.name,intent.menu??null,snap,()=>false),vis=hs0.filter(h=>!h.hidden);hs=vis.length?vis:hs0
+  void c;const hs0=dishHits(intent.name,intent.menu??null,snap,()=>false),inner=lastInner,vis=hs0.filter(h=>!h.hidden);hs=vis.length?vis:hs0
   if(!hs.length)return res(R.dishNotFound([intent.name],null))
+  if(inner&&hs.length===1){const h=hs[0]!;return res(R.availTypo(h.name,h.menu,h.section,intent.available),{kind:'ask_dish',text:park(intent,keep),word:k,options:[h.id],forced})}
   // «sono tornate le scaloppine»: nomi diversi e uno solo finito → quello (v1 RL2); omonimi esatti in più Menu → domanda (§7.21)
   if(hs.length>1&&intent.available&&!sameAll(hs)){const off=hs.filter(h=>h.available===false);if(off.length===1)hs=off}
   if(hs.length>1){const opts=hs.slice(0,4);return res(R.availWhich(intent.name,opts),{kind:'ask_dish',text:park(intent,keep),word:k,options:opts.map(h=>h.id),forced})}}

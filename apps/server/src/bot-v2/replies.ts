@@ -215,3 +215,6 @@ export function allCount(p:string):number|null{const m=p.match(/^(?:(?:tutti|tut
 export const allCountMismatch=(p:string,options:number)=>{const n=allCount(p);return n!==null&&n!==options}
 /** «ripristina il menu di prima» (04/11): il Menu torna com'era prima dell'ultima foto / dell'ultimo menu intero */
 export const menuRestored=(menu:string)=>'*Ripristinato.* Il '+menuLabel(menu)+' è tornato com’era prima dell’ultima foto del foglio (o dell’ultimo menu intero). Gli altri Menu non cambiano.\n\n'+UNDO_TAIL
+/** 04/11 (revisione): piatto trovato solo per una parola del nome → si chiede, mai una scrittura da sola */
+export const priceTypo=(name:string,menu:string,sec:string|undefined,price:number)=>'Intendi *'+name+'* ('+menu+(sec?' › '+sec:'')+') a *'+eurC(price)+'*? Rispondi *sì* per cambiarlo, *no* per lasciare stare. Non ho ancora cambiato niente.'
+export const availTypo=(name:string,menu:string,sec:string|undefined,available:boolean)=>'Intendi *'+name+'* ('+menu+(sec?' › '+sec:'')+')? Rispondi *sì* per segnarlo '+(available?'di nuovo disponibile':'finito')+', oppure riscrivimi il nome del piatto. Non ho ancora cambiato niente.'
