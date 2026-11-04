@@ -73,15 +73,33 @@ describe('sottomenu equivalenti: mai doppioni',()=>{
  it('«Primi piatti» / «Secondi piatti» sul foglio vanno in Primi / Secondi',async()=>{
   const r=await runConversation([P('')],'victoria',{anthropic:opus(sheet('Menu Giorno',[['Primi piatti',['Carbonara']],['Secondi piatti',['Pollo']],['CONTORNI',['PATATE AL FORNO']]]))})
   expect(secs(r.menus[1],'Menu Giorno')).toEqual([['Primi',['Carbonara']],['Secondi',['Pollo']],['Contorni',['Patate al forno']]])})
- it('regola pura: coda «piatti / di carne» solo se c\'è UNA sezione compatibile',()=>{
+ it('regola pura: solo la coda generica «piatti» e singolare/plurale; i qualificatori distinguono',()=>{
   const S=(...n:string[])=>n.map(name=>({name}))
   expect(equivalentSection(S('Primi','Secondi','Contorni'),'Primi piatti')?.name).toBe('Primi')
-  expect(equivalentSection(S('Primi','Secondi'),'Secondi di carne')?.name).toBe('Secondi')
+  // un qualificatore distingue: «Secondi di carne» ≠ «Secondi», «Secondi di pesce» ≠ «Secondi di carne» (revisione 04/11)
+  expect(equivalentSection(S('Primi','Secondi'),'Secondi di carne')).toBeUndefined()
+  expect(equivalentSection(S('Secondi di carne'),'Secondi di pesce')).toBeUndefined()
+  expect(equivalentSection(S('Antipasti di mare'),'Antipasti di terra')).toBeUndefined()
+  expect(equivalentSection(S('Secondi di carne','Dolci'),'Secondi di carne piatti')?.name).toBe('Secondi di carne')
   expect(equivalentSection(S('Primi piatti','Dolci'),'Primi')?.name).toBe('Primi piatti')
   expect(equivalentSection(S('Primi','Dolci'),'Dolce')?.name).toBe('Dolci')
   expect(equivalentSection(S('Secondi di pesce','Secondi di carne'),'Secondi')).toBeUndefined()
   expect(equivalentSection(S('Antipasti di terra','Antipasti di mare'),'Antipasti di mare')?.name).toBe('Antipasti di mare')
   expect(equivalentSection(S('Primi'),'Pizze')).toBeUndefined()})
+})
+
+describe('qualificatori diversi = sottomenu diversi (revisione 04/11, come v227)',()=>{
+ const CARNE_MARE={menus:[{id:'6c000000-5555-4555-8555-000000000001',name:'Alla carta',type:'main',sections:[
+  {id:'7c000000-5555-4555-8555-000000000002',name:'Antipasti di mare',items:[{id:'5c000000-5555-4555-8555-000000000003',name:'Cozze',price:9}]},
+  {id:'7c000000-5555-4555-8555-000000000004',name:'Secondi di carne',items:[{id:'5c000000-5555-4555-8555-000000000005',name:'Tagliata',price:20}]}]}],design:{}}
+ const opusP=(secs:[string,[string,number][]][],title:string|null)=>opus({is_menu:true,title,doubts:[],sections:secs.map(([name,d])=>({name,dishes:d.map(([n,p])=>({name:n,price:p}))}))})
+ it('foglio col titolo e 4 sottomenu → 4 sottomenu separati',async()=>{
+  const r=await runConversation([P('')],CARNE_MARE as any,{anthropic:opusP([['Antipasti di terra',[['Salumi',10]]],['Antipasti di mare',[['Polpo',12]]],['Secondi di carne',[['Filetto',22]]],['Secondi di pesce',[['Orata',18]]]],'Alla carta')})
+  expect(secs(r.menus[1],'Alla carta').map((x:any)=>x[0]).sort()).toEqual(['Antipasti di mare','Antipasti di terra','Secondi di carne','Secondi di pesce'])
+  expect(secs(r.menus[1],'Alla carta').find((x:any)=>x[0]==='Secondi di pesce')[1]).toEqual(['Orata'])})
+ it('foglio senza titolo «Secondi di pesce: Orata, Branzino» non tocca «Secondi di carne»',async()=>{
+  const r=await runConversation([P('alla carta')],CARNE_MARE as any,{anthropic:opusP([['Secondi di pesce',[['Orata',18],['Branzino',17]]]],null)})
+  expect(secs(r.menus[1],'Alla carta')).toEqual([['Antipasti di mare',['Cozze']],['Secondi di carne',['Tagliata']],['Secondi di pesce',['Orata','Branzino']]])})
 })
 
 describe('foto con una proposta in sospeso',()=>{

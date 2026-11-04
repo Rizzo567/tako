@@ -16,9 +16,10 @@ export type ReplaceSummary={created:{name:string,price:number,section:string}[],
 /** «Primi»/«Primo», «Dolci»/«Dolce»: same category. */
 const sectionKey=(name:string)=>onboardingDishKey(name).split(' ').map(w=>w.length>4?w.replace(/[aeiou]$/,''):w).join(' ')
 const implicit=(name:string)=>['menu','menu del giorno'].includes(onboardingDishKey(name))
-// 04/11 (foto del foglio, prova di Manuel): «Primi piatti» sul foglio = «Primi» nel Menu, «Secondi di carne» = «Secondi» se il Menu ne ha
-// UNO solo compatibile; mai un doppione quando esiste una sezione equivalente. Prima la chiave intera, poi senza la coda «piatti/di carne…».
-const sectionBase=(name:string)=>sectionKey(name).replace(/\s+(?:piatt\w*|di\s+(?:carn\w*|pesc\w*|terr\w*|mar\w*))$/,'').trim()
+// 04/11 (foto del foglio, prova di Manuel): «Primi piatti» sul foglio = «Primi» nel Menu (singolare/plurale come sectionKey), se il Menu ne ha
+// UNA sola compatibile; mai un doppione quando esiste una sezione equivalente. Prima la chiave intera, poi senza la coda «piatti/piatto».
+// solo code GENERICHE («piatti/piatto»): un qualificatore («di carne», «di mare», «caldi») distingue due sezioni diverse, mai unite
+const sectionBase=(name:string)=>sectionKey(name).replace(/\s+piatt\w*$/,'').trim()
 export function equivalentSection<T extends {name:string}>(sections:T[],name:string):T|undefined{
  const k=sectionKey(name),exact=sections.find(s=>sectionKey(s.name)===k);if(exact)return exact
  const b=sectionBase(name);if(!b)return undefined
