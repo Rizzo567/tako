@@ -8,7 +8,7 @@ import type {UsageEvent} from './twilio-menu-ai.js'
 
 export const PHOTO_MODEL='claude-opus-5-5'
 /** Opus sulle foto del banco: 8–14 s a piena risoluzione. Il turno foto è un job (non il webhook): c'è tempo, ma non all'infinito. */
-export const PHOTO_TIMEOUT_MS=40_000
+export const PHOTO_TIMEOUT_MS=30_000
 export const PHOTO_MAX_TOKENS=4000
 export const PHOTO_MAX_BYTES=5*1024*1024
 

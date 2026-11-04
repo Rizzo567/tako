@@ -86,10 +86,11 @@ describe('foto del foglio col menu (v2)',()=>{
   expect(r.replies[0]).toContain('titolo «Menu Pasqua»');expect(r.replies[0]).toContain('*Menu Giorno*, *Menu Cena* e *Alla carta*');expect(all(r.menus[1])).toBe(all(r.menus[0]))
   expect(sec(r.menus[2],'Menu Cena','Primi')).toEqual(['Pasta al sugo:0','Linguine allo scoglio:0','Spaghetti con cozze:0']);expect(r.replies[1]).toContain('*Menu Cena* *aggiornato dalla foto*')})
 
- it('Opus giù (529) → «non sono riuscito a leggere il foglio», menu intatto, errore registrato',async()=>{
+ it('Opus giù (529): senza didascalia la foto segue il flusso «foto del piatto» di sempre; con «cambio menu giorno» dice che non ha letto il foglio; menu intatto',async()=>{
   const o=opus({status:529})
-  const r=await runConversation([{photo:{caption:'',bytes:JPG}}],'victoria',{anthropic:o.handler})
-  expect(r.replies[0]).toContain(PHOTO_MENU_FAILED);expect(all(r.menus[1])).toBe(all(r.menus[0]))})
+  const r=await runConversation([{photo:{caption:'',bytes:JPG}},{photo:{caption:'cambio menu giorno',bytes:JPG}}],'victoria',{anthropic:o.handler})
+  expect(r.replies[0]).toContain(copy.photoAsk);expect(r.replies[0]).not.toContain(PHOTO_MENU_FAILED)
+  expect(r.replies[1]).toContain(PHOTO_MENU_FAILED);expect(all(r.menus[2])).toBe(all(r.menus[0]))})
 
  it('senza chiave Anthropic la foto segue il flusso di sempre (nessuna chiamata)',async()=>{
   const r=await runConversation([{photo:{caption:'',bytes:JPG}}],'victoria')

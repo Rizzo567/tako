@@ -189,7 +189,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const intent0=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   // 04/11: una scheda di Haiku sotto 0,8 vale «altro» (come fa il motore), ma col TESTO del messaggio: così le risposte alle domande
   // («completo» a «quale opzione?») si abbinano per nome invece di finire in «Non ho capito»
-  const intent:Intent=intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:intent0
+  // (solo con una DOMANDA aperta del bot: con una proposta o a riposo il comportamento resta quello di prima)
+  const ASKING=state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'||state.kind==='ask_create'
+  const intent:Intent=ASKING&&intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:intent0
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
  }catch(error){
@@ -245,7 +247,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
 // copia di sicurezza «ripristina il menu di prima», pila «annulla» di v1/v2, Menu di contesto per i messaggi dopo).
 // Risposta immediata con l'elenco letto; i dubbi di lettura e i piatti senza prezzo (menu alla carta) vanno in coda alla risposta:
 // le correzioni si fanno con le frasi di sempre («tagliere a 12,50»), nessuno stato nuovo, nessuna domanda che blocca.
-export type PhotoTurnDeps={tx:Tx,/** chiave Anthropic (vuota = la foto segue il flusso «foto del piatto» di sempre) */key:string,fetch?:(u:string,i:RequestInit)=>Promise<Response>,read?:typeof readMenuPhoto}
+export type PhotoTurnDeps={tx:Tx,/** chiave Anthropic (vuota = la foto segue il flusso «foto del piatto» di sempre) */key:string,fetch?:(u:string,i:RequestInit)=>Promise<Response>,read?:typeof readMenuPhoto,/** scadenza del job (come v1): prima di scrivere si controlla, altrimenti «non ho cambiato nulla» e menu intatto */isExpired?:()=>boolean,beginWrite?:()=>boolean}
 let photoReaderOverride:typeof readMenuPhoto|null=null
 /** Lettore delle foto da usare al posto di Opus (test). */
 export function setPhotoReader(r:typeof readMenuPhoto|null){photoReaderOverride=r}
@@ -260,15 +262,18 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
  const {tx}=deps,now=Date.now(),log=turnLog(),caption=photo.caption.trim()
  let writing=false
  try{
+  // didascalia che parla di menu («cambio menu giorno»): il titolare vuole proprio questo, quindi gli errori si dicono; senza, una foto
+  // che non si riesce a leggere segue il flusso «foto del piatto» di sempre («per quale piatto è?»), mai un rifiuto nuovo
+  const menuWords=MENU_CAPTION.test(caption)
   const row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
-  if(!row.published)return copy.notPublished
-  if(row.revision!==row.published_revision)return copy.dashboardPending
+  if(!row.published)return menuWords?copy.notPublished:null
+  if(row.revision!==row.published_revision)return menuWords?copy.dashboardPending:null
   const w=workspaceSchema.parse(row.draft),{refs}=catalogOf(w),menus=ruleMenusOf(w),content=contentMenus(w)
   if(captionIsDish(caption,refs))return null
   const read=deps.read??photoReaderOverride??readMenuPhoto
   if(!deps.key&&read===readMenuPhoto)return null
   const r:PhotoRead=await read(photo.bytes,photo.type,{key:deps.key,menuNames:content.map(m=>m.name),fetch:deps.fetch,meter:e=>log.meter(e)})
-  if(r.kind==='error'){log.fail({kind:'photo_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'foto menu: '+r.reason+(r.detail?' '+r.detail:'')});await flushLog(tx,log);return r.reason==='no_key'?null:PHOTO_MENU_FAILED}
+  if(r.kind==='error'){log.fail({kind:'photo_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'foto menu: '+r.reason+(r.detail?' '+r.detail:'')});await flushLog(tx,log);return r.reason!=='no_key'&&menuWords?PHOTO_MENU_FAILED:null}
   await flushLog(tx,log)
   if(r.kind==='not_menu')return null
   // Menu di destinazione: didascalia → titolo del foglio → unico Menu di contenuto del locale
@@ -284,6 +289,7 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
   const beforeW=structuredClone(w),{workspace:changed,summary}=replaceMenuContent(w,target.id,rows),next=workspaceSchema.parse(changed)
   const undoRec=await readUndo(tx,ctx.phone)
+  if(deps.isExpired?.()||(deps.beginWrite&&!deps.beginWrite()))throw new Error('WhatsApp turn expired')
   writing=true
   const saved2=await applyBotChange(ctx.tenant,ctx.actor,PHOTO_LABELS,{expectedPublishedRevision:row.revision,next,replaceMenuIds:[target.id],before:[{label:snapshotLabel+target.id,doc:workspaceSchema.parse(beforeW)}],draftBackupLabel:'Bozza prima di WhatsApp (foto del menu '+target.name+')',notice:'Da WhatsApp è arrivata la foto del menu «'+target.name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
   const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
@@ -292,6 +298,6 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
   return photoMenuApplied(target.name,blocks,{fixed,doubts:r.doubts,missing})
  }catch(error){
-  if(writing)throw error
+  if(writing||/turn expired/.test(errText(error)))throw error
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2 foto: '+errText(error)});await flushLog(tx,log)
   return PHOTO_MENU_FAILED}}

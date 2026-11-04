@@ -503,7 +503,8 @@ const menuTypeOf=(n:string):'main'|'lunch'|'dinner'|'drinks'|'event'=>{const k=p
 const freshId=()=>globalThis.crypto.randomUUID()
 function cmdCreateMenu(intent:Extract<Intent,{kind:'create_menu'}>,snap:Snapshot,keep:Keep):Cmd{
  const name=intent.name.replace(/\s+/g,' ').trim();if(!name)return res(R.CREATE_NEED_NAME)
- const exists=snap.menus.find(m=>plain(m.name)===plain(name)||plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')===plain(name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,''))
+ // 04/11 revisione: anche gli alias («crea il menu pranzo» col Menu Giorno già presente) contano come «c'è già»
+ const alias=menusIn(name,snap.menus),exists=snap.menus.find(m=>plain(m.name)===plain(name)||plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')===plain(name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,''))??(alias.length===1?alias[0]:undefined)
  if(exists)return res(R.menuExists(exists.name),IDLE,{ctxMenuId:exists.id})
  let like:RuleMenu|null=null
  if(intent.like){const mr=resolveMenu(intent.like,snap,{ctxMenuId:ctxMenu(keep)});if(mr.kind==='one')like=mr.menu;else if(mr.kind==='ask')return res(R.whichMenuLike(mr.options.map(m=>m.name)));else return menuNotFound(snap)}

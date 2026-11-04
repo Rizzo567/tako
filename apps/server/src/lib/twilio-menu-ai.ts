@@ -400,7 +400,8 @@ export async function downloadTwilioMedia(url:string,accountSid:string,token:str
 // 17/10: parole di servizio sempre presenti nel `prompt` di Whisper (prima era solo questo).
 export const whisperServiceWords='CONFERMA, ANNULLA, prezzo, euro, esaurito, finito, disponibile, togli, nascondi, mostra, promo, ultime porzioni'
 /** 03/11: frase di esempio in coda al prompt (la coda pesa di più): elenchi con le virgole e i comandi che Whisper storpiava («annulla»→«a nulla», «menù giorno»→«in un giorno»). */
-export const whisperTail='Svuota il menù cena. I primi sono carbonara, lasagne, gnocchi al ragù. Annulla. Metti il menù giorno a 16,90.'
+// 04/11 revisione: niente comandi eseguibili nella coda (Whisper ripete il prompt sui vocali muti: «Annulla.»/«Svuota…» diventerebbero ordini); ANNULLA è già fra le parole di servizio
+export const whisperTail='I primi sono carbonara, lasagne, gnocchi al ragù. Il menù giorno a 16,90, il menù cena a 16,90.'
 /** `prompt` di Whisper con i nomi del locale (17/10): parole di servizio, categorie, poi i piatti. Whisper usa solo la coda
  * (circa 224 token): i piatti più importanti (visibili, i più recenti) vanno in fondo. Tetto ~200 token (≈600 caratteri).
  * Nessun costo LLM: è testo inviato con l'audio. */

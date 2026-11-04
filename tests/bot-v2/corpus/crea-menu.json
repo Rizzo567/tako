@@ -302,7 +302,7 @@
   },
   {
    "id": "CM-5",
-   "source": "04/11: le frasi di sempre non diventano creazioni; «mostra» resta PDF/piatto",
+   "source": "04/11: le frasi di sempre non diventano creazioni; «mostra(mi)» resta PDF, pubblica solo «pubblica» / «ai clienti»",
    "start": "victoria",
    "steps": [
     {
@@ -343,7 +343,17 @@
      }
     },
     {
-     "m": "mostra il menu cena",
+     "m": "mostrami il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "da stampare"
+      ]
+     }
+    },
+    {
+     "m": "pubblica il menu cena",
      "expect": {
       "noModel": true,
       "same": true,

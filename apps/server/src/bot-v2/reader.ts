@@ -138,7 +138,12 @@ function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
  // 04/11 «Con quali sottomenu creo il Menu X?» → elenco di parole separate da virgola/«e» → scheda completa; «no» lascia stare
  if(state.kind==='ask_create'){if(NO.test(p))return rule({kind:'no'})
-  const secs=sectionWords(t);if(secs.length)return rule({...state.intent,sections:secs});return null}
+  // 04/11 revisione: solo un elenco di portate plausibili è la risposta («antipasti, primi, dolci»); «annulla», «sì», «mandami il menu cena»,
+  // «togli la gricia» NON sono sottomenu: la domanda decade e il messaggio segue le regole di sempre. «come il menu giorno» = copia la struttura.
+  {const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}}
+  if(/\b(?:annull\w*|men[uù]|mandam\w*|manda|invia\w*|stamp\w*|pdf|togli\w*|metti\w*|aspett\w*|ciao|non|come|quali|cosa|dammi|svuot\w*|elimin\w*|cancell\w*)\b/.test(p)||/^(?:s[iì]|ok|va bene|no)\b/.test(p))return null
+  const secs=sectionWords(t),known=(w:string)=>{const k=plain(w);return COURSES.includes(k)||COURSES.includes(k.replace(/[oe]$/,'i'))||snap.sections.some(x=>secMatch(x.name,k))}
+  if(secs.length&&(secs.every(known)||secs.length>=2))return rule({...state.intent,sections:secs});return null}
  // «Vuoi svuotare il Menu X o eliminarlo?»: «svuota» → clear, «elimina/eliminalo/sì elimina» → delete_menu, mai Haiku
  if(state.kind==='ask_menu'&&parkedMode(state.text)==='delete_menu'&&state.options[0]){const id=state.options[0]
   const q=p.replace(/^(?:(?:si|ok|allora|no)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'')
@@ -468,18 +473,20 @@ export function sectionWords(text:string):string[]{
   const name=cap(ws.join(' ').replace(/\s+/g,' '));if(!/\p{L}/u.test(name)||/\d/.test(name))continue
   if(!out.some(x=>plain(x)===plain(name)))out.push(name)}
  return out.slice(0,12)}
-const CREATE_A=/^(?:crea(?:mi|re|te|ci|lo|la)?|apri(?:mi)?|prepara(?:mi)?|imposta(?:mi)?|costruisci(?:mi)?|genera(?:mi)?)\s+(?:un\s+|uno\s+|il\s+|lo\s+|anche\s+(?:un\s+|il\s+)?)?(?:nuovo\s+)?men[uù]\s+(?:nuovo\s+)?(.+)$/i
-const CREATE_B=/^(?:fai(?:mi)?|fammi|facciamo|aggiungi(?:mi)?|aggiungiamo|metti(?:mi)?|mettiamo|inserisci(?:mi)?|vorrei|voglio|mi serve|serve)\s+(?:un\s+|uno\s+|anche\s+un\s+)(?:nuovo\s+)?men[uù]\s+(?:nuovo\s+)?(.+)$/i
+// 04/11 revisione: solo «crea…» è una creazione sicura; «imposta/prepara/apri il menu giorno a 15» erano cambi di prezzo e restano tali;
+// «fai/vorrei/mi serve un menu…» creano solo con la parola «nuovo» («mi serve un menu per stasera» = PDF, come prima)
+const CREATE_A=/^(?:crea(?:mi|re|te|ci|lo|la|iamo)?|creare)\s+(?:un\s+|uno\s+|il\s+|lo\s+|anche\s+(?:un\s+|il\s+)?)?(?:nuovo\s+)?men[uù]\s+(?:nuovo\s+)?(.+)$/i
+const CREATE_B=/^(?:fai(?:mi)?|fammi|facciamo|aggiungi(?:mi)?|aggiungiamo|vorrei|voglio|mi serve|serve)\s+(?:un\s+|uno\s+|anche\s+un\s+)(?:nuovo\s+men[uù]|men[uù]\s+nuovo)\s+(.+)$/i
 const CREATE_C=/^(?:un\s+)?nuovo\s+men[uù]\s+(.+)$/i
 const NAMED=/^(?:che\s+si\s+chiam[ai]|chiamato|chiamalo|di\s+nome|dal\s+nome|col\s+nome|intitolato|nome)\s*[:]?\s+/i
 const LIKE=/\s*(?:,\s*)?\b(?:come|uguale\s+a|uguale\s+al|identico\s+a|identico\s+al|copiando|copia\s+del|copia\s+di|con\s+(?:le\s+stesse|gli\s+stessi|la\s+stessa|lo\s+stesso)\s+(?:opzioni|sottomenu|portate|prezzi|prezzo|struttura|sezioni)\s+(?:del|di|dello|della))\s+(?:il\s+|al\s+)?(men[uù]\s+[^,]+?|[^,]+?)\s*$/i
 const PRICE_ANY=/\s*(?:,\s*)?\b(?:a|al\s+prezzo\s+(?:fisso\s+)?(?:di|a)?|prezzo\s+fisso(?:\s+(?:di|a))?|al\s+costo\s+di|costo|costa|tutto\s+a|fisso\s+a|fisso)\s+(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?(?:\s+a\s+(?:testa|persona))?(?=\s|,|$)/i
 const PRICE_TAILD=/\s*(?:,\s*)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)(?:\s+a\s+(?:testa|persona))?\s*$/i
 const WITH=/\s*(?:,\s*)?\bcon\s+(?:i\s+|gli\s+|le\s+|questi\s+|queste\s+)?(?:sottomenu|sezioni|portate|categorie)?\s*[:]?\s*(.+)$/i
-const capName=(s:string)=>{const ws=s.replace(/\s+/g,' ').trim().split(' ');return ws.map((w,i)=>ws.length>1&&/^(?:di|del|della|dello|dei|degli|delle|e|ed|con|per|da|a|al|alla|in|the|of)$/i.test(w)?w.toLocaleLowerCase('it'):cap(w)).join(' ')}
+const capName=(s:string)=>{const ws=s.replace(/\s+/g,' ').trim().split(' ');return ws.map((w,i)=>ws.length>1&&/^(?:di|del|della|dello|dei|degli|delle|e|ed|con|per|da|a|al|alla|in|il|lo|la|i|gli|le|l|un|una|the|of)$/i.test(w)?w.toLocaleLowerCase('it'):cap(w)).join(' ')}
 /** «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro» → {kind:'create_menu'}; null se non è una creazione. */
 export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'create_menu'}>|null{
- const raw=text.replace(/[«»"“”']/g,'').trim();let m=raw.match(CREATE_A)??raw.match(CREATE_B)??raw.match(CREATE_C);if(!m)return null
+ const raw=text.replace(/[«»"“”']/g,'').trim();const explicit=raw.match(CREATE_A);let m=explicit??raw.match(CREATE_B)??raw.match(CREATE_C);if(!m)return null
  let rest=m[1]!.trim(),named=false
  if(NAMED.test(rest)){rest=rest.replace(NAMED,'').trim();named=true}
  let like:MenuPick|null=null,price:number|null=null,sections:string[]=[]
@@ -488,6 +495,8 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
  rest=rest.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').replace(/\s+(?:per|di)\s*$/i,'').trim()
  if(!rest||/\d/.test(rest))return null
+ // «nuovo menu cena», «fammi un nuovo menu giorno»: il Menu esiste → non è una creazione (frase lasciata com'era prima: Haiku/altre regole); solo «crea…» risponde «c'è già»
+ if(!explicit&&menusIn(rest,snap.menus).length)return null
  const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(rest)||/^men[uù]\b/i.test(rest)?capName(rest):'Menu '+capName(rest) // sempre «Menu …»: così valgono le frasi di sempre («nei primi del menu X», «metti il menu X a 60»); `named` resta per il futuro
  void named
  return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,confidence:1,source:'rules'}}
@@ -499,16 +508,18 @@ export function readMenuVisible(text:string,snap:Snapshot):Extract<Intent,{kind:
  for(const [re,value] of [[SHOW,true],[HIDE,false]] as const){const m=raw.match(re);if(!m)continue
   const what=m[1]!.trim();if(!/^men[uù]\b/i.test(what))continue
   const f=fullMenu(what,snap.menus);const ms=f?[f]:menusIn(what,snap.menus);if(ms.length!==1)continue
-  const menu=ms[0]!;if(value&&/^mostra/i.test(raw)&&!/ai\s+clienti/i.test(raw)&&menu.active!==false)continue
+  // 04/11 revisione: «mostra(mi)/fai vedere il menu X» è una richiesta al bot (PDF, come prima); pubblica solo con «ai clienti» esplicito
+  const menu=ms[0]!;if(value&&/^(?:mostra|fai?\s+vedere)/i.test(raw)&&!/ai\s+clienti/i.test(raw))continue
   return{kind:'menu_visible',menu:{id:menu.id},value,confidence:1,source:'rules'}}
  return null}
-export function voiceFix(s:string):string{
+/** `voice`=false (messaggio scritto): «12 e 14» resta com'è (due prezzi o due piatti, decide il resto del lettore/Haiku come prima); solo nei vocali diventa 12,14. */
+export function voiceFix(s:string,voice=true):string{
  s=s.replace(/\ba\s+nulla\b/gi,'annulla').replace(/\bmettimel[oa]\b/gi,'metti il')
  if(/\d/.test(s))s=s.replace(/\bin\s+un\s+giorno\b/gi,'menu giorno')
- s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
+ if(voice)s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
  return s}
 export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
- const raw=voiceFix(String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim());if(!plain(raw))return null
+ const raw=voiceFix(String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim(),!!snap.voice);if(!plain(raw))return null
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
  // 1) risposta allo stato in sospeso (prima di tutto)
  {const a=stateAnswer(t,p,snap,state);if(a)return a}

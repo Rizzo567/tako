@@ -550,7 +550,8 @@ describe('03/11 vocali di Manuel: storpiature di Whisper sui comandi corti',()=>
  it('«a nulla» = annulla, anche ripetuto o con «ti ho detto»',()=>{
   expectRead('A nulla',{kind:'undo'});expectRead('A nulla ti ho detto, A nulla',{kind:'undo'});expectRead('a nulla, annulla',{kind:'undo'})})
  it('«Mettimelo in un giorno a 16 e 90» = metti il menu giorno a 16,90',()=>{
-  expectRead('Mettimelo in un giorno a 16 e 90',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:16.9})
+  expect(body(readRules('Mettimelo in un giorno a 16 e 90',{...S,voice:true},IDLE))).toEqual({kind:'formula_price',menu:{id:GIORNO},formula:null,price:16.9}) // vocale: «16 e 90» = 16,90
+  expect(read('affettato misto 12 e 14')?.kind).not.toBe('price') // scritto: resta com'è (revisione 04/11)
   expectRead('metti menù giorno 16.90',{kind:'formula_price',menu:{id:GIORNO},formula:null,price:16.9})})
  it('«in un giorno» senza prezzo e «2 e 3 piatti» non si toccano',()=>{
   expect(voiceFix('ci vediamo in un giorno')).toBe('ci vediamo in un giorno');expect(voiceFix('sono 2 e 3 piatti')).toBe('sono 2 e 3 piatti');expect(voiceFix('a 12 e 50 euro')).toBe('a 12,50 euro')})
@@ -568,5 +569,7 @@ describe('04/11 creazione di un Menu e visibilità ai clienti',()=>{
  it('«pubblica / nascondi il menu cena»; «mostra il menu cena» solo se nascosto',()=>{
   expectRead('pubblica il menu cena',{kind:'menu_visible',menu:{id:CENA},value:true});expectRead('nascondi il menu cena',{kind:'menu_visible',menu:{id:CENA},value:false})
   expectRead('metti online il menu giorno',{kind:'menu_visible',menu:{id:GIORNO},value:true});expect(read('mostra il menu cena')?.kind).not.toBe('menu_visible')
-  const hidden={...S,menus:S.menus.map(m=>m.id===CENA?{...m,active:false}:m)};expect(readRules('mostra il menu cena',hidden,IDLE)?.kind).toBe('menu_visible')})
+  // revisione 04/11: «mostra(mi)/fai vedere il menu X» resta una richiesta al bot (PDF) anche se nascosto; pubblica solo con «ai clienti»
+  const hidden={...S,menus:S.menus.map(m=>m.id===CENA?{...m,active:false}:m)};expect(readRules('mostra il menu cena',hidden,IDLE)?.kind).toBe('pdf');expect(readRules('mostrami il menu cena',hidden,IDLE)?.kind).toBe('pdf')
+  expect(readRules('mostra il menu cena ai clienti',hidden,IDLE)?.kind).toBe('menu_visible');expect(readRules('fai vedere il menu cena',hidden,IDLE)?.kind).not.toBe('menu_visible')})
 })
