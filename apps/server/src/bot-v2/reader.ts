@@ -663,7 +663,9 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  if(deleteMenuIntent(tc)){ // il Menu intero (il motore chiede sempre conferma)
   // 04/11 (prova avversaria): «elimina il menu di natale» senza un Menu di Natale chiedeva «Giorno o Cena?» → «cena» → «elimina» cancellava il
   // Menu Cena. Un nome detto che non è un Menu del locale = «non trovo questo Menu» (alias senza riscontro), mai la domanda fra gli altri
-  if(!pick){const m=plain(tc).match(/\bmenu\s+(?:(?:del|della|dello|dei|di|delle|degli|per|la|il)\s+)*([a-z][a-z ]*)$/),rest=m?m[1]!.split(' ').filter(w=>!/^(?:intero|tutto|completo|per|favore|grazie|definitivamente|pure|subito|ora|adesso)$/.test(w)):[]
+  // revisione 3 04/11: solo le parole prima di una virgola/punto, senza quelle di contesto («elimina il menu nuovo / appena creato / che ho
+  // creato», «elimina il menu, non serve più»): senza un nome resta la richiesta senza Menu di prima (il motore usa il contesto)
+  if(!pick){const m=plain(tc.split(/[,.;:!?]/)[0]!).match(/\bmenu\s+(?:(?:del|della|dello|dei|di|delle|degli|per|la|il)\s+)*([a-z][a-z ]*)$/),rest=m?m[1]!.split(' ').filter(w=>!/^(?:intero|tutto|completo|per|favore|grazie|definitivamente|pure|subito|ora|adesso|nuov[oaie]|appena|cread?[oaie]|creat[oaie]|fatt[oaie]|messo|messa|ultim[oaie]|che|ho|hai|abbiamo|avevo|avevamo|quell[oaie]|quest[oaie]|di|del|da|prima|precedente|vecchi[oaie]?|oggi|ieri|stamattina|stasera|li|lo|la|l|il|e|non|serve|servono|piu|mi|ci)$/.test(w)):[]
    if(rest.length)return rule({kind:'delete_menu',menu:{alias:rest.join(' ')}})}
   return rule({kind:'delete_menu',menu:pick})}
  if(clearIntent(tc,[...new Set(snap.sections.map(s=>s.name))])){

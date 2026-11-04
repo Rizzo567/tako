@@ -59,3 +59,14 @@ describe('difetto 2: «anche X» con una proposta aperta = aggiunta, dalle regol
   const a=await runConversation(['i primi del menu cena sono carbonara, gricia','no, i primi sono amatriciana e anche lasagne'],'victoria')
   expect(a.replies[1]).not.toMatch(/• Carbonara/);expect(a.replies[1]).toMatch(/Amatriciana/)})
 })
+
+describe('difetto 4: «elimina il menu nuovo / appena creato…» senza nome usa il contesto come in 8f6a49f9',()=>{
+ const PH=['elimina il menu nuovo','elimina il menu appena creato','cancella il menu che ho creato','elimina il menu, non serve più']
+ for(const ph of PH)it(`«${ph}»: a riposo chiede quale Menu; subito dopo «crea il menu natale» chiede svuota/elimina del Menu Natale`,async()=>{
+  const a=await runConversation([ph],'victoria');expect(a.replies[0]).toContain('Nel *Menu Giorno* o nel *Menu Cena*?');expect(a.replies[0]).not.toContain('Non trovo')
+  const b=await runConversation(['crea il menu natale come il menu cena','sì',ph],'victoria')
+  expect(b.replies[2]).toContain('Vuoi *svuotare* il *Menu Natale* o *eliminarlo*')
+  expect(b.menus[3].menus.map((m:any)=>m.name)).toEqual(b.menus[2].menus.map((m:any)=>m.name))})
+ it('«elimina il menu di natale» (che non c\'è) resta «Non trovo questo Menu»',async()=>{
+  const r=await runConversation(['elimina il menu di natale'],'victoria');expect(r.replies[0]).toContain('Non trovo questo Menu')})
+})
