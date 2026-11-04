@@ -156,8 +156,15 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   // «togli la gricia» NON sono sottomenu: la domanda decade e il messaggio segue le regole di sempre. «come il menu giorno» = copia la struttura.
   {const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}}
   if(/\b(?:annull\w*|men[uù]|mandam\w*|manda|invia\w*|stamp\w*|pdf|togli\w*|metti\w*|aspett\w*|ciao|non|come|quali|cosa|dammi|svuot\w*|elimin\w*|cancell\w*)\b/.test(p)||/^(?:s[iì]|ok|va bene|no)\b/.test(p))return null
-  const secs=sectionWords(t),known=(w:string)=>{const k=plain(w);return COURSES.includes(k)||COURSES.includes(k.replace(/[oe]$/,'i'))||snap.sections.some(x=>secMatch(x.name,k))}
+  // 04/11 (prova avversaria): anche «solo primi» e «primi secondi dolci» (senza virgole, solo portate note)
+  const t2=t.replace(/^\s*(?:solo|soltanto|solamente|sono)\s+/i,'').trim()
+  let secs=sectionWords(t2);const known=(w:string)=>{const k=plain(w);return COURSES.includes(k)||COURSES.includes(k.replace(/[oe]$/,'i'))||snap.sections.some(x=>secMatch(x.name,k))}
+  if(secs.length===1&&!known(secs[0]!)){const ws=plain(t2).split(' ').filter(w=>!/^(?:e|ed|i|gli|le|poi|con)$/.test(w));if(ws.length>=2&&ws.every(known))secs=ws.map(cap)}
   if(secs.length&&(secs.every(known)||secs.length>=2))return rule({...state.intent,sections:secs});return null}
+ // 04/11 (prova avversaria): alla conferma «Creo il Menu X con i sottomenu Primi e Secondi…?» «no, anche i dolci» = stessa proposta con Dolci in più
+ if(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'){const m=p.match(/^(?:no\s+)?(?:(?:aggiungi|metti|mettici)\s+)?(?:anche|pure)\s+(.+)$/)
+  if(m){const add=sectionWords(m[1]!),known=(w:string)=>{const k=plain(w);return COURSES.includes(k)||COURSES.includes(k.replace(/[oe]$/,'i'))}
+   if(add.length&&add.every(known)){const {confirmed:_c,...base}=state.intent as any,have:string[]=base.sections??[];return rule({...base,sections:[...have,...add.filter(x=>!have.some(h=>plain(h)===plain(x)))],confidence:1,source:'rules'} as Intent)}}}
  // «Vuoi svuotare il Menu X o eliminarlo?»: «svuota» → clear, «elimina/eliminalo/sì elimina» → delete_menu, mai Haiku
  if(state.kind==='ask_menu'&&parkedMode(state.text)==='delete_menu'&&state.options[0]){const id=state.options[0]
   const q=p.replace(/^(?:(?:si|ok|allora|no)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'')
