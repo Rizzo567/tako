@@ -36,3 +36,26 @@ describe('difetto 1: la didascalia è un\'aggiunta solo se la chiede',()=>{
   const r=await runConversation([P('solo contorni')],'victoria',{anthropic:opus(sheet('Menu Giorno',[['Contorni',['Spinaci']]]))})
   expect(secs(r.menus[1],'Menu Giorno')).toEqual([['Primi',[]],['Secondi',secs(r.menus[0],'Menu Giorno')[1][1]],['Contorni',['Spinaci']]])})
 })
+
+describe('difetto 2: «anche X» con una proposta aperta = aggiunta, dalle regole e da Haiku',()=>{
+ const S0='i secondi del menu giorno sono pollo, manzo'
+ for(const too of ['anche la tagliata','e anche la tagliata','pure la tagliata','e pure la tagliata'])
+  it(`«${too}» → «sì» = Pollo, Manzo, Tagliata (come «aggiungi anche la tagliata»)`,async()=>{
+   const r=await runConversation([S0,too,'sì'],'victoria')
+   expect(r.replies[1]).toContain('Tolgo Merluzzo in umido');expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)
+   expect(secs(r.menus[3],'Menu Giorno')[1]).toEqual(['Secondi',['Pollo','Manzo','Tagliata']])})
+ it('«anche la tagliata, le scaloppine» aggiunge tutti e due; «anche la tagliata e il polpo» risponde come «aggiungi anche la tagliata e il polpo»',async()=>{
+  const r=await runConversation([S0,'anche la tagliata, le scaloppine','sì'],'victoria')
+  expect(secs(r.menus[3],'Menu Giorno')[1]).toEqual(['Secondi',['Pollo','Manzo','Tagliata','Scaloppine']])
+  const a=await runConversation([S0,'anche la tagliata e il polpo'],'victoria'),b=await runConversation([S0,'aggiungi anche la tagliata e il polpo'],'victoria')
+  expect(a.replies[1]).toBe(b.replies[1]);expect(a.states[1]).toEqual(b.states[1])})
+ it('un elenco letto da Haiku (lettore finto) senza «sostituisci» riceve il segno: la proposta non diventa solo «• Tagliata»',async()=>{
+  const {FakeReader}=await import('../../apps/server/src/bot-v2/haiku.js')
+  const fake={async read(text:string,snap:any,state:any){if(/tagliata/i.test(text))return{kind:'list',menu:null,lists:[{section:'Secondi',names:['Tagliata']}],replace:false,confidence:0.9,source:'haiku'} as any
+   return new FakeReader().read(text,snap,state)}}
+  const r=await runConversation([S0,'anche la tagliata','sì'],'victoria',{reader:fake as any})
+  expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/);expect(secs(r.menus[3],'Menu Giorno')[1]).toEqual(['Secondi',['Pollo','Manzo','Tagliata']])})
+ it('a riposo «anche la tagliata» non è un\'aggiunta a niente (come prima); «amatriciana e anche lasagne» resta un elenco nuovo',async()=>{
+  const a=await runConversation(['i primi del menu cena sono carbonara, gricia','no, i primi sono amatriciana e anche lasagne'],'victoria')
+  expect(a.replies[1]).not.toMatch(/• Carbonara/);expect(a.replies[1]).toMatch(/Amatriciana/)})
+})

@@ -29,6 +29,7 @@ import type {RuleMenu} from '../lib/owner-brain-svuota.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
+import {withProposalAdd} from './reader.js'
 import type {Intent,LastPrice,PendingPhoto,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
 import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
@@ -204,7 +205,8 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   // («completo» a «quale opzione?») si abbinano per nome invece di finire in «Non ho capito»
   // (solo con una DOMANDA aperta del bot: con una proposta o a riposo il comportamento resta quello di prima)
   const ASKING=state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'||state.kind==='ask_create'
-  const intent:Intent=ASKING&&intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:intent0
+  // revisione 3 04/11: «anche la tagliata» con una proposta aperta letto da Haiku (o da un altro lettore) = aggiunta alla proposta, come con le regole
+  const intent:Intent=ASKING&&intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:withProposalAdd(intent0,text,state)
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
   }

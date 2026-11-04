@@ -555,9 +555,16 @@ export function voiceFix(s:string,voice=true):string{
 // 04/11 (prova avversaria): «aggiungi anche la tagliata» con una proposta aperta = aggiunta alla proposta (il motore la unisce), non un elenco nuovo
 // solo all'INIZIO del messaggio (dopo «sì/ok/e/allora»): «anche» dentro un elenco («amatriciana e anche lasagne») non è un'aggiunta (revisione 04/11)
 const ADD_TOO=/^(?:(?:si|ok|e|allora|poi)\s+)*(?:aggiung\w*|(?:metti|mettici|mettimi|inserisci)\s+(?:anche|pure)|anche|pure)\b/
+/** Segno `add` sull'elenco (senza «sostituisci») detto con una proposta aperta e che comincia con «aggiungi / anche / pure…». Vale per le
+ * regole e per la scheda di Haiku (revisione 3 04/11: «anche la tagliata» letto da Haiku arrivava senza segno e sostituiva la proposta). */
+export function withProposalAdd(r:Intent,text:string,state:State):Intent{
+ return r.kind==='list'&&!r.replace&&!r.add&&state.kind==='propose'&&ADD_TOO.test(plain(String(text??'')))?{...r,add:true}:r}
+// revisione 3 04/11: con una proposta aperta «anche la tagliata», «e pure la tagliata e il polpo» = «aggiungi anche …» (stesso esito)
+const TOO_ONLY=/^(?:(?:si|sì|ok|e|allora|poi)[\s,]+)*(?:anche|pure)\s+(\S.*)$/i
 export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
- const r=readRules0(text,snap,state)
- return r&&r.kind==='list'&&!r.replace&&state.kind==='propose'&&ADD_TOO.test(plain(String(text??'')))?{...r,add:true}:r}
+ let r=readRules0(text,snap,state)
+ if(!r&&state.kind==='propose'){const m=String(text??'').trim().match(TOO_ONLY);if(m){const r2=readRules0('aggiungi anche '+m[1]!,snap,state);if(r2&&r2.kind==='list'&&!r2.replace)r=r2}}
+ return r?withProposalAdd(r,text,state):r}
 function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  const raw=voiceFix(String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim(),!!snap.voice);if(!plain(raw))return null
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
