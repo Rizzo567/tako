@@ -23,3 +23,14 @@ describe('«aggiungi anche X» con una proposta aperta',()=>{
   const r=await runConversation(['i secondi del menu giorno sono pollo, manzo','i secondi del menu giorno sono orata, branzino','sì'],'victoria')
   expect(sec(r.menus[3],'Menu Giorno','Secondi')).toEqual(['Orata','Branzino'])})
 })
+
+describe('revisione: «anche» dentro una correzione sostituisce come prima',()=>{
+ it('«no, i primi sono amatriciana e anche lasagne» e «primi: amatriciana, lasagne e anche la pasta al forno» sostituiscono la proposta',async()=>{
+  const a=await runConversation(['i primi del menu cena sono carbonara, gricia','no, i primi sono amatriciana e anche lasagne'],'victoria')
+  expect(a.replies[1]).not.toMatch(/• Carbonara/);expect(a.replies[1]).toMatch(/Amatriciana/);expect(a.replies[1]).toMatch(/Lasagne/)
+  const b=await runConversation(['i primi del menu cena sono carbonara, gricia','primi: amatriciana, lasagne e anche la pasta al forno'],'victoria')
+  expect(b.replies[1]).not.toMatch(/• Carbonara/);expect(b.replies[1]).toMatch(/Amatriciana[\s\S]*Lasagne[\s\S]*Pasta al forno/)})
+ it('«ok aggiungi anche la tagliata» (all\'inizio) aggiunge',async()=>{
+  const r=await runConversation(['i secondi del menu giorno sono pollo, manzo','ok aggiungi anche la tagliata'],'victoria')
+  expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)})
+})

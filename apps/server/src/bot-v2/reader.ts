@@ -553,7 +553,8 @@ export function voiceFix(s:string,voice=true):string{
  if(voice)s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
  return s}
 // 04/11 (prova avversaria): «aggiungi anche la tagliata» con una proposta aperta = aggiunta alla proposta (il motore la unisce), non un elenco nuovo
-const ADD_TOO=/\b(?:aggiung\w*|anche|pure)\b/
+// solo all'INIZIO del messaggio (dopo «sì/ok/e/allora»): «anche» dentro un elenco («amatriciana e anche lasagne») non è un'aggiunta (revisione 04/11)
+const ADD_TOO=/^(?:(?:si|ok|e|allora|poi)\s+)*(?:aggiung\w*|(?:metti|mettici|mettimi|inserisci)\s+(?:anche|pure)|anche|pure)\b/
 export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
  const r=readRules0(text,snap,state)
  return r&&r.kind==='list'&&!r.replace&&state.kind==='propose'&&ADD_TOO.test(plain(String(text??'')))?{...r,add:true}:r}
