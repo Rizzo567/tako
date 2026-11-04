@@ -234,8 +234,12 @@ describe('bot v2 motore',()=>{
   c.say('nei dolci della carta metti cheesecake',{kind:'list',menu:{alias:'alla carta'},replace:false,lists:[{section:'dolci',names:['cheesecake']}]})
   const r=c.say('mandami il menu cena',{kind:'pdf',menu:{alias:'cena'}});expect(r.pdf).toBeDefined();expect(r.state.kind).toBe('ask_price');expect(r.reply).toContain('A che prezzo metto *Cheesecake*')
   const p=c.say('7',{kind:'number',n:7});expect(p.actions[0]).toMatchObject({kind:'create',name:'Cheesecake',price:7})
-  const d=conv();d.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'primi',names:['pasta e fagioli carbonara']}]})
+  // §7.6 con una scrittura recente: annulla quella e la proposta resta (04/11: la scrittura deve esserci davvero, `lastWriteAt`)
+  const d=conv({...victoria(),lastWriteAt:victoria().now});d.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'primi',names:['pasta e fagioli carbonara']}]})
   const u=d.say('annulla',{kind:'undo'});expect(u.undo).toBe(true);expect(u.state.kind).toBe('propose');expect(u.reply).toContain('NON li ho ancora scritti')
+  // 04/11: senza scritture recenti «annulla» chiude la proposta (prima: «Non ho toccato nulla» e la proposta ripetuta)
+  const e=conv();e.say('primi cena',{kind:'list',menu:{alias:'cena'},replace:false,guessed:true,lists:[{section:'primi',names:['pasta e fagioli carbonara']}]})
+  const v=e.say('annulla',{kind:'undo'});expect(v.undo).toBeUndefined();expect(v.state.kind).toBe('idle');expect(v.reply).toContain('lascio stare')
   const low=step({kind:'idle'},{kind:'other',text:'cambiamo il menu cena',confidence:0.3,source:'haiku'},victoria());expect(low.actions).toEqual([]);expect(low.reply).toMatch(/^Ok, il \*Menu Cena\*/)})
 
  it('§7: rimetti, svuota tranne, «sono contorni», guida «cambiamo il menu», prezzo ignorato nei fissi, «il resto resta uguale», sostituzione nella proposta',()=>{

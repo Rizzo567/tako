@@ -895,6 +895,14 @@ export function step(state:State,intent0:Intent,snap:Snapshot):StepResult{
 function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
  // la scheda del modello sotto 0.8 non vale: nessuna azione indovinata (il testo resta, per la risposta fissa)
  const intent:Intent=intent0.source==='haiku'&&!(intent0.confidence>=0.8)?{kind:'other',text:String((intent0 as any).text??''),confidence:0,source:'haiku'}:intent0
+ // 04/11 (prova avversaria): «annulla» con una domanda o una proposta aperta e nessuna scrittura recente la CHIUDE (prima: «Posso annullare solo…
+ // Non ho toccato nulla» e la domanda/proposta ripetuta); con una scrittura recente annulla quella e la domanda non si ripete
+ if(intent.kind==='undo'&&state.kind!=='idle'&&state.kind!=='names_ctx'){
+  const after:State=state.kind==='propose'&&state.ctxSec?{kind:'names_ctx',menuId:state.menuId,secId:state.ctxSec}:IDLE
+  const recentWrite=snap.lastWriteAt!==undefined&&snap.now-snap.lastWriteAt<=HISTORY_MS
+  if(!recentWrite)return res(state.kind==='propose'?R.PROPOSAL_DROPPED:R.NO_CHANGE,after)
+  if(state.kind!=='propose')return res('',after,{undo:true}) // proposta + scrittura recente: SPEC §7.6, annulla la scrittura e la proposta resta (sotto)
+ }
  if(state.kind==='propose'){const r=answerPropose(state,intent,snap);if(r){const {wrote:_w,...o}=r;return o}}
  if(state.kind==='ask_confirm'){const prev=state.prev??IDLE,keep=asKeep(prev)
   if(intent.kind==='yes')return finish(command(state.intent,snap,keep),keep,snap)
