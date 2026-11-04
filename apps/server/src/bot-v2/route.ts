@@ -328,8 +328,11 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   return PHOTO_MENU_FAILED}}
 
 type PhotoMode='whole'|'partial'|'add'
-const PARTIAL_CAPTION=/\b(?:aggiung\w*|anche|solo|soltanto|solamente)\b/i
-const ADD_CAPTION=/\b(?:aggiung\w*|anche)\b/i
+// «aggiung…» e «anche» non servono qui: un'aggiunta vera la riconosce ADD_CAPTION (che ha la precedenza); «anche» altrove non vuol dire «parziale»
+const PARTIAL_CAPTION=/\b(?:solo|soltanto|solamente)\b/i
+// revisione 3 04/11: è un'aggiunta solo se la didascalia la CHIEDE («aggiungi…», «metti anche…», «anche questi…», «in aggiunta», «da aggiungere»);
+// «menu cena, vale anche per domani» / «ecco anche il menu cena» restano un foglio intero (prima «anche» ovunque = aggiunta)
+const ADD_CAPTION=/^\s*(?:(?:ecco|ok|allora|si|sì|e|poi)[\s,]+)*(?:aggiung\w*|(?:metti|mettici|mettimi|inserisci|inseriscimi|inseriscici)\s+(?:anche|pure)\b|anche\s+(?:quest[oaie]\b|quest['’]|quell[oaie]\b|quegli\b)|in\s+aggiunta\b)|\bda\s+aggiungere\b/i
 const COURSE_CAPTION=/\b(?:antipast\w*|prim[io]|second[io]|contorn\w*|dolc[ei]|dessert|pizz[ae]|insalatone)\b/i
 const join2=(a:string|null,b:string)=>a?a+'\n\n'+b:b
 /** parola breve per rispondere alla domanda «Per quale Menu è?» («Menu Giorno» → «giorno», «Alla carta» → «alla carta») */
