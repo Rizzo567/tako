@@ -6,6 +6,8 @@ vi.hoisted(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2
 vi.mock('../../apps/server/src/lib/onboarding-chat.js',async()=>(await import('../eval/route-harness.js')).onboardingMock)
 vi.mock('../../packages/db/src/index.ts',async()=>(await import('../eval/route-harness.js')).dbMock)
 vi.mock('../../apps/server/src/lib/menu-workspace-store.ts',async()=>(await import('../eval/route-harness.js')).storeMock)
+// la foto con didascalia-piatto segue il flusso di v1 (allegato al piatto): archivio immagini finto, niente file su disco
+vi.mock('../../apps/server/src/lib/image-store.ts',()=>({passthroughImage:(b:Buffer)=>b,downscaleOversizedImage:async(b:Buffer)=>b,saveImageBuffer:async()=>({url:'/uploads/26050ecd-2e55-4057-a4c5-bff2b449cd47/finto.jpg'})}))
 import {closeHarness,S,phone} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v2/harness.js'
 import {captionIsDish} from '../../apps/server/src/bot-v2/route.js'
