@@ -13,7 +13,7 @@ const sec=(w:any,menu:string,s:string)=>w.menus.find((m:any)=>m.name===menu).sec
 describe('«aggiungi anche X» con una proposta aperta',()=>{
  it('si aggiunge alla proposta (stesso sottomenu, «Tolgo …» resta); «sì» scrive tutto',async()=>{
   const r=await runConversation(['i secondi del menu giorno sono pollo, manzo','aggiungi anche la tagliata','sì'],'victoria')
-  expect(r.replies[1]).toContain('Tolgo Merluzzo in umido');expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)
+  expect(r.replies[1]).toContain('*Tolgo:*\n• Merluzzo in umido');expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)
   expect(sec(r.menus[3],'Menu Giorno','Secondi')).toEqual(['Pollo','Manzo','Tagliata'])})
  it('«metti pure le scaloppine» e «nei contorni metti anche le patate» (altro sottomenu) si aggiungono',async()=>{
   const r=await runConversation(['i secondi del menu giorno sono pollo, manzo','metti pure le scaloppine','nei contorni metti anche le patate','sì'],'victoria')

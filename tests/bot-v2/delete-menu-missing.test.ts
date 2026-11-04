@@ -13,7 +13,7 @@ const names=(w:any)=>w.menus.map((m:any)=>m.name)
 describe('«elimina il menu X» con X che non c\'è',()=>{
  it('risponde che non c\'è (con i Menu del locale) e non chiede fra gli altri; «cena» dopo non elimina niente',async()=>{
   const r=await runConversation(['elimina il menu di natale','cena','elimina','cancella il menu della domenica per favore'],'victoria')
-  expect(r.replies[0]).toContain('Non trovo questo Menu');expect(r.replies[0]).toContain('*Menu Cena*');expect(r.states[0]!.kind).toBe('idle')
+  expect(r.replies[0]).toContain('Non trovo questo Menu');expect(r.replies[0]).toContain('• Menu Cena');expect(r.states[0]!.kind).toBe('idle')
   expect(r.replies[3]).toContain('Non trovo questo Menu');expect(names(r.menus[4])).toEqual(names(r.menus[0]))})
  it('«elimina il menu» senza nome chiede ancora; «elimina il menu cena» chiede svuota/elimina come prima',async()=>{
   const r=await runConversation(['elimina il menu','no','elimina il menu cena','no'],'victoria')

@@ -36,7 +36,7 @@ describe('foto del foglio: intero col titolo, parziale senza',()=>{
  it('senza titolo, didascalia «menu giorno»: solo i Contorni; Primi e Secondi intatti, ordine invariato; «annulla» rimette i Contorni',async()=>{
   const r=await runConversation([P('menu giorno'),'annulla'],'victoria',{anthropic:opus(CONTORNI)})
   expect(secs(r.menus[1],'Menu Giorno')).toEqual([['Primi',[]],['Secondi',SECONDI],['Contorni',['Patate al forno','Spinaci']]])
-  expect(r.replies[0]).toContain('Ho aggiornato solo i *Contorni* del *Menu Giorno*. *Primi* e *Secondi* non li ho toccati.')
+  expect(r.replies[0]).toContain('Ho aggiornato solo i *Contorni* del *Menu Giorno*.\nNon ho toccato *Primi* e *Secondi*.')
   expect(r.replies[0]).toContain('scrivi *annulla*')
   expect(JSON.stringify(r.menus[1].menus.filter((m:any)=>m.name!=='Menu Giorno'))).toBe(JSON.stringify(r.menus[0].menus.filter((m:any)=>m.name!=='Menu Giorno')))
   expect(all(r.menus[2])).toBe(all(r.menus[0]))})
@@ -46,7 +46,7 @@ describe('foto del foglio: intero col titolo, parziale senza',()=>{
   expect(M(r.menus[1],'Menu Giorno').sections[2].items.map((i:any)=>i.id)[0]).toBe(id0)})
  it('senza titolo né didascalia: «Per quale Menu è?» → «giorno» basta (niente seconda foto), parziale; «annulla» torna indietro',async()=>{
   const r=await runConversation([P(''),'giorno','annulla'],'victoria',{anthropic:opus(CONTORNI)})
-  expect(r.replies[0]).toContain('Per quale Menu è? Rispondi «giorno», «cena» o «alla carta».');expect(all(r.menus[1])).toBe(all(r.menus[0]))
+  expect(r.replies[0]).toContain('Per quale Menu è?\n\nRispondi «giorno», «cena» o «alla carta».');expect(all(r.menus[1])).toBe(all(r.menus[0]))
   expect(secs(r.menus[2],'Menu Giorno')).toEqual([['Primi',[]],['Secondi',SECONDI],['Contorni',['Patate al forno','Spinaci']]])
   expect(r.replies[1]).toContain('Ho aggiornato solo i *Contorni* del *Menu Giorno*')
   expect(all(r.menus[3])).toBe(all(r.menus[0]))})

@@ -3667,7 +3667,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "È già scritto nel \\*Menu Cena\\*",
+       "\\*È già scritto\\*\\n\\nNel \\*Menu Cena\\*",
        "Carbonara",
        "Gricia"
       ],
@@ -3683,7 +3683,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "È già scritto nel \\*Menu Cena\\*",
+       "\\*È già scritto\\*\\n\\nNel \\*Menu Cena\\*",
        "Carbonara",
        "Gricia"
       ],
@@ -3777,7 +3777,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^\\*Completo\\* del \\*Menu Giorno\\*: da 12 € a \\*16 €\\*\\.",
+       "^\\*Prezzo cambiato\\*\\n\\n\\*Completo\\* del \\*Menu Giorno\\*: da 12 € a \\*16 €\\*\\.",
        "annulla"
       ]
      }
@@ -3826,7 +3826,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Metto \\*Completo\\*, \\*Solo primo\\* e \\*Solo secondo\\* del \\*Menu Giorno\\* a 16,90 €\\? Rispondi \\*sì\\*"
+       "^\\*Serve una conferma\\*\\n\\nMetto tutte le opzioni del \\*Menu Giorno\\* a 16,90 €\\?[\\s\\S]*• Solo secondo\\n\\nRispondi \\*sì\\*"
       ]
      }
     },
@@ -3862,7 +3862,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^A che prezzo metto tutte le opzioni del \\*Menu Giorno\\* \\(\\*Completo\\* 12 €, \\*Solo primo\\* 9 €, \\*Solo secondo\\* 10 €\\)\\?"
+       "^A che prezzo metto tutte le opzioni del \\*Menu Giorno\\*\\?\\n• \\*Completo\\* 12 €\\n• \\*Solo primo\\* 9 €\\n• \\*Solo secondo\\* 10 €"
       ]
      }
     },
@@ -3895,7 +3895,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 2 €\\? Rispondi \\*sì\\*"
+       "^\\*Serve una conferma\\*\\n\\nMetto \\*Completo\\* del \\*Menu Giorno\\* a 2 €\\?\\nNon ho ancora cambiato niente\\.\\n\\nRispondi \\*sì\\*"
       ]
      },
      "note": "«2» alla domanda sulla cifra: sembra un'opzione → conferma, mai scrittura"
@@ -3906,7 +3906,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Ok, non ho cambiato niente\\."
+       "^\\*Annullato\\*\\n\\nOk, non ho cambiato niente\\."
       ]
      }
     },
@@ -3937,7 +3937,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Ok, non ho cambiato niente\\."
+       "^\\*Annullato\\*\\n\\nOk, non ho cambiato niente\\."
       ]
      }
     }
@@ -3971,7 +3971,7 @@
        "Alla carta › Pizze e calzoni › Margherita": 8
       },
       "reply": [
-       "^\\*Margherita\\*: ora costa 8,00 €",
+       "^\\*Prezzo cambiato\\*\\n\\n\\*Margherita\\*: ora costa 8,00 €",
        "A che prezzo metto \\*Completo\\* del \\*Menu Giorno\\*"
       ]
      },
@@ -3983,7 +3983,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Metto \\*Completo\\* del \\*Menu Cena\\* a 18 €\\? Rispondi \\*sì\\*"
+       "^\\*Serve una conferma\\*\\n\\nMetto \\*Completo\\* del \\*Menu Cena\\* a 18 €\\?\\nNon ho ancora cambiato niente\\.\\n\\nRispondi \\*sì\\*"
       ]
      }
     },
@@ -3993,7 +3993,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Ok, non ho cambiato niente\\."
+       "^\\*Annullato\\*\\n\\nOk, non ho cambiato niente\\."
       ]
      }
     },
@@ -4013,7 +4013,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 16 €\\? Rispondi \\*sì\\*"
+       "^\\*Serve una conferma\\*\\n\\nMetto \\*Completo\\* del \\*Menu Giorno\\* a 16 €\\?\\nNon ho ancora cambiato niente\\.\\n\\nRispondi \\*sì\\*"
       ]
      },
      "note": "una sola opzione, non tutte"
@@ -4024,7 +4024,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Ok, non ho cambiato niente\\."
+       "^\\*Annullato\\*\\n\\nOk, non ho cambiato niente\\."
       ]
      }
     },
@@ -4044,7 +4044,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Metto \\*Completo\\* del \\*Menu Giorno\\* a 1650 €\\? Rispondi \\*sì\\*"
+       "^\\*Serve una conferma\\*\\n\\nMetto \\*Completo\\* del \\*Menu Giorno\\* a 1650 €\\?\\nNon ho ancora cambiato niente\\.\\n\\nRispondi \\*sì\\*"
       ]
      }
     },
@@ -4054,7 +4054,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "^Ok, non ho cambiato niente\\."
+       "^\\*Annullato\\*\\n\\nOk, non ho cambiato niente\\."
       ]
      }
     }

@@ -42,7 +42,7 @@ import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
 import {formulaSet,photoPricesIgnored} from './replies.js'
-import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored} from './replies.js'
+import {photoMenuApplied,photoMenuNoPrices,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored} from './replies.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -54,7 +54,7 @@ export type V2Deps={
  /** 03/11: il messaggio è un vocale (trascrizione Whisper): il motore non scrive una proposta su un «sì» letto dal modello */voice?:boolean,
  /** lettore da usare (test); altrimenti quello impostato con `setV2Reader`, altrimenti regole → Haiku */reader?:Reader}
 
-export const V2_FAILED='Non sono riuscito a leggere il menu adesso, riprova tra un minuto.'
+export const V2_FAILED='*Non sono riuscito a leggere il menu*\n\nRiprova tra un minuto.'
 /** Tempi del lettore nel webhook (SPEC §7.28). Oggetto modificabile solo dai test. */
 export const v2Limits={/** tetto complessivo per il lettore (Haiku compreso): QA v211, risposte a 12 s troppo vicine ai 15 s di Twilio */budgetMs:8_000,/** primo tentativo tagliato qui */firstMs:6_000,/** niente secondo tentativo se il primo ha usato più di così */retryAfterMs:2_000}
 const MIN=60*1000,PHOTO_MS=10*MIN,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,WORKING_MS=5000
@@ -355,7 +355,7 @@ async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired
  // righe come nel «menu intero»: nei menu a prezzo fisso i prezzi del foglio si ignorano (valgono le opzioni del Menu); alla carta un piatto senza prezzo non va online
  const rows:FullMenuRow[]=[],missing:string[]=[]
  for(const s of sheet)for(const d of s.dishes){const name=sheetCase(d.name);if(!fixed&&d.price===null){missing.push(name);continue}rows.push({section:s.name,name,price:fixed?0:d.price!,description:'',evidence:''})}
- if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
+ if(!rows.length)return missing.length?photoMenuNoPrices(missing.map(n=>safe(n))):PHOTO_MENU_EMPTY
  const beforeW=structuredClone(w),{workspace:changed,summary}=mode==='whole'?replaceMenuContent(w,target.id,rows):replaceSectionsContent(w,target.id,rows,{add:mode==='add'})
  // 04/11 (prova di Manuel): un sottomenu che il foglio non cita e che resta vuoto (es. «Antipasti» creato da una foto precedente) sparisce;
  // restano, anche vuoti, i sottomenu che fanno parte di un'opzione di prezzo (Completo = Primi+Secondi+Contorni) e quelli con sotto-sezioni piene.

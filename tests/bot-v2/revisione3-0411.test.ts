@@ -42,7 +42,7 @@ describe('difetto 2: «anche X» con una proposta aperta = aggiunta, dalle regol
  for(const too of ['anche la tagliata','e anche la tagliata','pure la tagliata','e pure la tagliata'])
   it(`«${too}» → «sì» = Pollo, Manzo, Tagliata (come «aggiungi anche la tagliata»)`,async()=>{
    const r=await runConversation([S0,too,'sì'],'victoria')
-   expect(r.replies[1]).toContain('Tolgo Merluzzo in umido');expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)
+   expect(r.replies[1]).toContain('*Tolgo:*\n• Merluzzo in umido');expect(r.replies[1]).toMatch(/• Pollo\n• Manzo\n• Tagliata/)
    expect(secs(r.menus[3],'Menu Giorno')[1]).toEqual(['Secondi',['Pollo','Manzo','Tagliata']])})
  it('«anche la tagliata, le scaloppine» aggiunge tutti e due; «anche la tagliata e il polpo» risponde come «aggiungi anche la tagliata e il polpo»',async()=>{
   const r=await runConversation([S0,'anche la tagliata, le scaloppine','sì'],'victoria')
@@ -76,7 +76,7 @@ describe('difetto 5: «ripristina il menu di prima» con una proposta aperta',()
  it('se ripristina, dice che la proposta è annullata; il «sì» dopo non scrive la proposta',async()=>{
   const {PHOTO_PROPOSAL_DROPPED}=await import('../../apps/server/src/bot-v2/replies.js')
   const r=await runConversation([P(''),{wait:15},'i primi del menu cena sono carbonara, gricia','ripristina il menu di prima','sì'],'victoria',{anthropic:opus(SHEET)})
-  expect(r.replies[2].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true);expect(r.replies[2]).toContain('*Ripristinato.*')
+  expect(r.replies[2].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true);expect(r.replies[2]).toContain('*Menu Giorno ripristinato*')
   expect(secs(r.menus[4],'Menu Cena')).toEqual(secs(r.menus[0],'Menu Cena'))})
  it('se non c\'è niente da ripristinare, la proposta resta viva e «sì» la scrive',async()=>{
   const {PHOTO_PROPOSAL_DROPPED}=await import('../../apps/server/src/bot-v2/replies.js')
@@ -112,7 +112,7 @@ describe('difetto 7: titolo non trovato o ambiguo → la lettura resta in sospes
  const OGGI=sheet('Menù di oggi',[['Primi',['Risotto']],['Secondi',['Orata']]])
  it('(a) «Menù di oggi» → «non c\'è un Menu con quel nome… Rispondi» → «menu cena» = Menu Cena riscritto per intero',async()=>{
   const r=await runConversation([P(''),'menu cena','annulla'],'victoria',{anthropic:opus(OGGI)})
-  expect(r.replies[0]).toContain('con il titolo «Menù di oggi», ma qui non c\'è un Menu con quel nome. Per quale Menu è? Rispondi «giorno», «cena»')
+  expect(r.replies[0]).toContain('Il titolo è «Menù di oggi», ma qui non c\'è un Menu con quel nome. Per quale Menu è?\n\nRispondi «giorno», «cena»')
   expect(r.replies[0]).not.toMatch(/imandami/);expect(JSON.stringify(r.menus[1])).toBe(JSON.stringify(r.menus[0]))
   expect(dishes(r.menus[2],'Menu Cena')).toEqual(['Risotto','Orata']);expect(r.replies[1]).toContain('scrivi *annulla*');expect(r.replies[1]).not.toContain('non li ho toccati')
   expect(JSON.stringify(M(r.menus[3],'Menu Cena').sections.map((s:any)=>s.items.map((i:any)=>i.id)))).toBe(JSON.stringify(M(r.menus[0],'Menu Cena').sections.map((s:any)=>s.items.map((i:any)=>i.id))))})

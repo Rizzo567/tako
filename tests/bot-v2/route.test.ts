@@ -49,7 +49,7 @@ describe('v2 route: svuota → elenco → PDF → annulla',()=>{
   expect(visible(r.menus[1],'Menu Cena','Secondi')).toEqual(visible(w0,'Menu Cena','Secondi'))
   expect(visible(r.menus[2],'Menu Cena','Primi')).toEqual(['Carbonara','Lasagne'])
   // PDF: testo e link firmato (allegato), nessuna scrittura
-  expect(r.replies[2]).toMatch(/Ecco il PDF da stampare: \*Menu Cena\*/)
+  expect(r.replies[2]).toMatch(/\*Ecco il PDF da stampare\*\n\nNel PDF c’è il \*Menu Cena\*/)
   expect(r.replies[2]).toMatch(/https:\/\/takoitalia\.com\/api\/public\/whatsapp-pdf\/[^\s?]+\?k=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/)
   expect(all(r.menus[3])).toBe(all(r.menus[2]))
   // annulla: torna il menu di prima dell'ultima scrittura (Primi vuoti), le altre sezioni intatte
@@ -87,7 +87,7 @@ describe('v2 route: vocali',()=>{
   expect(seen.map(s=>s.text)).toEqual(['svuota i primi della cena','mandami il menu cena'])
   expect(visible(r.menus[1],'Menu Cena','Primi')).toEqual([])
   expect(visible(r.menus[1],'Menu Cena','Secondi')).toEqual(visible(r.menus[0],'Menu Cena','Secondi'))
-  expect(r.replies[1]).toMatch(/Ecco il PDF da stampare: \*Menu Cena\*/)
+  expect(r.replies[1]).toMatch(/\*Ecco il PDF da stampare\*\n\nNel PDF c’è il \*Menu Cena\*/)
   expect(all(r.menus[2])).toBe(all(r.menus[1]))
   for(const x of r.replies){expect(x).not.toMatch(/Ho capito: «/);expect(x).not.toMatch(/Ci sto lavorando/)}
   expect(r.states[0]!.kind).not.toBe('idle')

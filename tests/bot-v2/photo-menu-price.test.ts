@@ -60,13 +60,13 @@ describe('foto col prezzo del menu',()=>{
  it('(d) due voci; (e) etichetta sconosciuta ignorata e detta, le altre scritte',async()=>{
   const r=await runConversation([P('')],'victoria',{anthropic:opus(sheet('Menu Giorno',[{label:'Completo',price:13},{label:'Solo primo',price:9.5},{label:'Primo + contorno',price:12}]))})
   expect(F(r.menus[1],'Menu Giorno')).toEqual({Completo:13,'Solo primo':9.5,'Solo secondo':10})
-  expect(r.replies[0]).toContain('Sul foglio c’è «Primo + contorno 12 €» ma il *Menu Giorno* non ha quest’opzione: non l’ho scritto.')})
+  expect(r.replies[0]).toContain('«Primo + contorno 12 €» non l’ho scritto: il *Menu Giorno* non ha quest’opzione.')})
  it('(g) Menu alla carta → riga in coda, nessun prezzo; prezzo 500 → ignorato con riga',async()=>{
   const r=await runConversation([P('')],'victoria',{anthropic:opus({...sheet('Alla carta',[{label:null,price:16.9}]),sections:[{name:'Dolci',dishes:[{name:'Tiramisù',price:5}]}]})})
-  expect(r.replies[0]).toContain('Sul foglio c’è il prezzo 16,90 € accanto al titolo, ma il Menu *Alla carta* non ha un’opzione Completo: non l’ho scritto.')
+  expect(r.replies[0]).toContain('Il prezzo 16,90 € accanto al titolo non l’ho scritto: il Menu *Alla carta* non ha un’opzione Completo.')
   expect(M(r.menus[1],'Alla carta').formulas??[]).toEqual(M(r.menus[0],'Alla carta').formulas??[])
   const b=await runConversation([P('')],'victoria',{anthropic:opus(sheet('Menu Giorno',[{label:'Completo',price:500}]))})
-  expect(F(b.menus[1],'Menu Giorno')).toEqual(F(b.menus[0],'Menu Giorno'));expect(b.replies[0]).toContain('«Completo 500 €»: mi sembra un prezzo strano')})
+  expect(F(b.menus[1],'Menu Giorno')).toEqual(F(b.menus[0],'Menu Giorno'));expect(b.replies[0]).toContain('«Completo 500 €» non l’ho scritto: mi sembra un prezzo strano')})
  it('(h) foto in sospeso (titolo non trovato) + «cena» → piatti e prezzi',async()=>{
   const r=await runConversation([P(''),'cena'],'victoria',{anthropic:opus(sheet('Menù di oggi',[{label:'Completo',price:19}]))})
   expect(F(r.menus[1],'Menu Cena')).toEqual(F(r.menus[0],'Menu Cena'))

@@ -44,8 +44,8 @@ describe('«Con quali sottomenu creo…?» accetta solo portate',()=>{
   const r=await runConversation(['crea il menu di pasqua','annulla','crea il menu di pasqua','mandami il menu cena','crea il menu di pasqua','come il menu giorno','no','crea il menu di pasqua','antipasti, primi e dolci','no'],'victoria')
   expect(r.replies[0]).toContain('Con quali sottomenu');expect(r.replies[1]).not.toMatch(/Annulla\b.*sottomenu|Creo/);expect(r.states[1]!.kind).not.toBe('ask_create')
   expect(r.replies[3]).toContain('PDF');expect(r.states[3]!.kind).not.toBe('ask_create')
-  expect(r.replies[5]).toMatch(/Creo il \*Menu di Pasqua\*.*Primi, Secondi e Contorni/s)
-  expect(r.replies[8]).toMatch(/Creo il \*Menu di Pasqua\* con i sottomenu Antipasti, Primi e Dolci/)
+  expect(r.replies[5]).toMatch(/\*Creo il Menu di Pasqua\*\n\nSottomenu:\n• Primi\n• Secondi\n• Contorni/)
+  expect(r.replies[8]).toMatch(/\*Creo il Menu di Pasqua\*\n\nSottomenu:\n• Antipasti\n• Primi\n• Dolci/)
   expect(r.menus[10].menus.length).toBe(r.menus[0].menus.length)})
 })
 
@@ -65,7 +65,7 @@ describe('coda del prompt Whisper senza comandi eseguibili',()=>{
 describe('prova dal telefono di Manuel 04/11 12:30',()=>{
  it('«crea menu festa mettilo come menu del giorno» = Menu Festa come il Menu Giorno; alla proposta «no, si chiama menu festa» cambia il nome',async()=>{
   const r=await runConversation(['crea menu festa mettilo come menu del giorno','no, si chiama menu della festa','sì'],'victoria')
-  expect(r.replies[0]).toMatch(/Creo il \*Menu Festa\* con i sottomenu Primi, Secondi e Contorni/);expect(r.replies[0]).not.toContain('Mettilo')
-  expect(r.replies[1]).toMatch(/Creo il \*Menu della Festa\*/);expect(r.replies[1]).not.toContain('Non ho capito')
+  expect(r.replies[0]).toMatch(/\*Creo il Menu Festa\*\n\nSottomenu:\n• Primi\n• Secondi\n• Contorni/);expect(r.replies[0]).not.toContain('Mettilo')
+  expect(r.replies[1]).toMatch(/\*Creo il Menu della Festa\*/);expect(r.replies[1]).not.toContain('Non ho capito')
   expect(M(r.menus[3],'Menu della Festa')).toBeTruthy();expect(M(r.menus[3],'Menu Festa')).toBeFalsy()})
 })

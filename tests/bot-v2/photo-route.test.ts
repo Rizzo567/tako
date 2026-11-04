@@ -49,7 +49,7 @@ describe('foto del foglio col menu (v2)',()=>{
   expect(sec(w1,'Menu Giorno','Contorni')).toEqual(['Insalata:0','Funghi misti:0','Peperoni:0'])
   expect(M(w1,'Menu Giorno').pricing).toBe('fisso');expect(M(w1,'Menu Giorno').formulas.map((f:any)=>f.price)).toEqual(M(r.menus[0],'Menu Giorno').formulas.map((f:any)=>f.price))
   expect(others(w1,'Menu Giorno')).toBe(others(r.menus[0],'Menu Giorno'))
-  expect(r.replies[0]).toContain('*Menu Giorno* *aggiornato dalla foto*');expect(r.replies[0]).toContain('*Primi*\n• Pasta al sugo\n• Linguine allo scoglio\n• Spaghetti con cozze')
+  expect(r.replies[0]).toContain('*Menu Giorno aggiornato dalla foto*');expect(r.replies[0]).toContain('*Primi*\n• Pasta al sugo\n• Linguine allo scoglio\n• Spaghetti con cozze')
   expect(r.replies[0]).not.toContain('€');expect(r.replies[0]).not.toContain('Senza prezzo');expect(r.replies[0]).not.toContain('Non ero sicuro');expect(r.replies[0]).toContain('scrivi *annulla*')
   // copia di sicurezza del «menu intero» + versione salvata (per «ripristina il menu di prima» e lo Storico)
   expect(S.versions.some(v=>v.label.startsWith('WhatsApp: copia prima del menu intero #'))).toBe(true)
@@ -72,7 +72,7 @@ describe('foto del foglio col menu (v2)',()=>{
   expect(sec(w1,'Alla carta','Antipasti')).toEqual(['Tagliere di salumi e formaggi:12.3','Bruschette miste:6.5']);expect(sec(w1,'Alla carta','Secondi')).toEqual(['Gamberoni gratinati:18'])
   expect(r.replies[0]).toContain('• Tagliere di salumi e formaggi 12,30 €');expect(r.replies[0]).toContain('• Bruschette miste 6,50 €')
   expect(r.replies[0]).toContain('*Non ero sicuro di:*\n• tagliere: prezzo 12,3 (12,30?)')
-  expect(r.replies[0]).toContain('*Senza prezzo, non messi:* *Frittata di zucchine*. Scrivimi «Frittata di zucchine a 9»')
+  expect(r.replies[0]).toContain('*Senza prezzo, non messi:*\n• Frittata di zucchine\n\nScrivimi «Frittata di zucchine a 9»')
   expect(others(w1,'Alla carta')).toBe(others(r.menus[0],'Alla carta'))})
 
  it('didascalia col nome di un piatto: nessuna lettura Opus, flusso «foto del piatto» di sempre, menu intatto',async()=>{
@@ -91,8 +91,8 @@ describe('foto del foglio col menu (v2)',()=>{
  it('titolo sconosciuto senza didascalia → chiede il Menu, niente scritto; con la didascalia «cambio menu cena» va nel Menu Cena',async()=>{
   const o=opus({...GIORNO,title:'Menu Pasqua'})
   const r=await runConversation([{photo:{caption:'',bytes:JPG}},{photo:{caption:'cambio menu cena',bytes:JPG}}],'victoria',{anthropic:o.handler})
-  expect(r.replies[0]).toContain('titolo «Menu Pasqua»');expect(r.replies[0]).toContain('Rispondi «giorno», «cena» o «alla carta».');expect(all(r.menus[1])).toBe(all(r.menus[0]))
-  expect(sec(r.menus[2],'Menu Cena','Primi')).toEqual(['Pasta al sugo:0','Linguine allo scoglio:0','Spaghetti con cozze:0']);expect(r.replies[1]).toContain('*Menu Cena* *aggiornato dalla foto*')})
+  expect(r.replies[0]).toContain('Il titolo è «Menu Pasqua»');expect(r.replies[0]).toContain('Rispondi «giorno», «cena» o «alla carta».');expect(all(r.menus[1])).toBe(all(r.menus[0]))
+  expect(sec(r.menus[2],'Menu Cena','Primi')).toEqual(['Pasta al sugo:0','Linguine allo scoglio:0','Spaghetti con cozze:0']);expect(r.replies[1]).toContain('*Menu Cena aggiornato dalla foto*')})
 
  it('Opus giù (529): senza didascalia la foto segue il flusso «foto del piatto» di sempre; con «cambio menu giorno» dice che non ha letto il foglio; menu intatto',async()=>{
   const o=opus({status:529})

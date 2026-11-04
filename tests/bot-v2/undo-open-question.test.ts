@@ -14,10 +14,10 @@ const all=(w:any)=>JSON.stringify(w.menus.map((m:any)=>[m.name,(m.formulas??[]).
 describe('«annulla» con una domanda o una proposta aperta',()=>{
  it('domanda sul prezzo, nessuna scrittura: «Ok, non ho cambiato niente», domanda chiusa; poi «14» non scrive',async()=>{
   const r=await runConversation(['cambia prezzo menu giorno','completo','annulla','14'],'victoria')
-  expect(r.replies[2]).toBe('Ok, non ho cambiato niente.');expect(r.states[2]!.kind).toBe('idle');expect(all(r.menus[4])).toBe(all(r.menus[0]))})
+  expect(r.replies[2]).toBe('*Annullato*\n\nOk, non ho cambiato niente.');expect(r.states[2]!.kind).toBe('idle');expect(all(r.menus[4])).toBe(all(r.menus[0]))})
  it('proposta, nessuna scrittura: «Ok, lascio stare: non ho scritto niente.»; poi «sì» non scrive',async()=>{
   const r=await runConversation(['i secondi del menu giorno sono pollo, manzo','annulla','sì'],'victoria')
-  expect(r.replies[1]).toContain('lascio stare');expect(r.replies[1]).not.toContain('10 minuti');expect(all(r.menus[3])).toBe(all(r.menus[0]))})
+  expect(r.replies[1]).toContain('Lascio stare');expect(r.replies[1]).not.toContain('10 minuti');expect(all(r.menus[3])).toBe(all(r.menus[0]))})
  it('scrittura recente + domanda aperta: annulla la scrittura, la domanda non si ripete',async()=>{
   const r=await runConversation(['i primi del menu giorno sono carbonara, gricia','cambia prezzo menu giorno','annulla'],'victoria')
   expect(r.replies[2]).toContain('Annullato');expect(r.replies[2]).not.toContain('Quale opzione');expect(r.states[2]!.kind).toBe('idle');expect(all(r.menus[3])).toBe(all(r.menus[0]))})

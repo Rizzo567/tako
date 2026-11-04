@@ -20,7 +20,7 @@ describe('«ripristina il menu di prima» nel v2',()=>{
  it('dopo la foto rimette il Menu Giorno; di nuovo → «già ripristinato»; «annulla» torna alla foto',async()=>{
   const r=await runConversation([{photo:{caption:'',bytes:JPG}},{wait:15},'ripristina il menu di prima','rimetti il menu di prima','annulla'],'victoria',{anthropic:opus(SHEET)})
   expect(all(r.menus[1])).not.toBe(all(r.menus[0]))
-  expect(r.replies[1]).toContain('*Ripristinato.* Il *Menu Giorno*');expect(all(r.menus[2])).toBe(all(r.menus[0]))
+  expect(r.replies[1]).toContain('*Menu Giorno ripristinato*\n\nÈ tornato com’era');expect(all(r.menus[2])).toBe(all(r.menus[0]))
   expect(r.replies[2]).toContain('già ripristinato');expect(all(r.menus[3])).toBe(all(r.menus[0]))
   expect(r.replies[3]).toContain('Annullato');expect(all(r.menus[4])).toBe(all(r.menus[1]))})
  it('senza foto né menu intero prima: «Non trovo un menu di prima da ripristinare», niente cambia',async()=>{

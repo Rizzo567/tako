@@ -11,8 +11,8 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Creo il \\*Menu di Natale\\*",
-       "Antipasti, Primi, Secondi e Dolci",
+       "\\*Creo il Menu di Natale\\*",
+       "Sottomenu:\\n• Antipasti\\n• Primi\\n• Secondi\\n• Dolci",
        "\\*Completo\\* 45 €",
        "nascosto ai clienti",
        "Rispondi \\*sì\\*"
@@ -120,8 +120,8 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Creo il \\*Menu Cenone di Capodanno\\*",
-       "Primi, Secondi e Contorni",
+       "\\*Creo il Menu Cenone di Capodanno\\*",
+       "Sottomenu:\\n• Primi\\n• Secondi\\n• Contorni",
        "\\*Completo\\* 12 €",
        "\\*Solo primo\\* 9 €",
        "\\*Solo secondo\\* 10 €"
@@ -205,9 +205,9 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Creo il \\*Menu della Festa\\*",
-       "Antipasti, Primi e Dolci",
-       "alla carta"
+       "\\*Creo il Menu della Festa\\*",
+       "Sottomenu:\\n• Antipasti\\n• Primi\\n• Dolci",
+       "Alla carta: ogni piatto col suo prezzo"
       ]
      }
     },
@@ -261,7 +261,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Creo il \\*Menu di Pasqua\\*"
+       "\\*Creo il Menu di Pasqua\\*"
       ]
      }
     },
@@ -284,7 +284,7 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Creo il \\*Menu San Valentino\\*",
+       "\\*Creo il Menu San Valentino\\*",
        "\\*Completo\\* 55 €"
       ]
      }

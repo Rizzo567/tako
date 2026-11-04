@@ -224,7 +224,7 @@ function proposalText(st:Propose,snap:Snapshot,mode:'new'|'again'|'pending',o:{g
  if(!st.lists.length){out.push(mode==='pending'?R.PENDING_HEAD:o.lead??'',R.deleteProposal(menu.name,rem),R.CONFIRM_DELETE);return R.join(out)}
  const secOrder=secsOf(snap,menu).map(s=>s.id),lists=[...st.lists].sort((a,b)=>secOrder.indexOf(a.secId)-secOrder.indexOf(b.secId))
  const remOther=snap.items.some(r=>st.clearIds.includes(r.id)&&!r.hidden&&r.sectionId!==lists[0]!.secId)
- if(mode==='new'&&lists.length===1&&!remOther){out.push(R.proposalHeadOne(secName(snap,lists[0]!.secId),menu.name));if(rem.length)out.push(R.removeLine(rem));out.push(R.bulletList(lists[0]!.names))}
+ if(mode==='new'&&lists.length===1&&!remOther){out.push(R.PROPOSAL_TITLE);if(rem.length)out.push(R.removeLine(rem));out.push(R.proposalOne(secName(snap,lists[0]!.secId),menu.name,lists[0]!.names,rem.length>0))}
  else{out.push(mode==='pending'?R.PENDING_HEAD:mode==='new'?R.proposalHead(menu.name):o.lead??'');if(rem.length)out.push(R.removeLine(rem))
   for(const l of lists)out.push(mode==='new'?R.sectionBlock(secName(snap,l.secId),l.names.map(n=>({name:n,isNew:false}))):R.pendingBlock(secName(snap,l.secId),menu.name,l.names))}
  if(mode==='new'&&o.lead)out.unshift(o.lead)
@@ -858,14 +858,14 @@ function cmdFormula(intent:Extract<Intent,{kind:'formula_price'}>,snap:Snapshot,
  if(intent.formula==='*'&&fs.length>1){
   if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.askFormulaPriceAll(m.name,fs),{kind:'ask_formula_price',menuId:m.id,formula:'*',...(keep?{prev:keep}:{})})
   if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id}},R.confirmFormulaAll(fs.map(x=>x.name),m.name,intent.price),keep)
-  return res(R.join([...fs.map(x=>R.formulaSet(x.name,m.name,Number(x.price),intent.price)),R.UNDO_TAIL]),IDLE,{actions:fs.map(x=>({kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:x.id??x.name,isNew:false,name:x.name,price:intent.price,before:Number(x.price)} as MenuAction)),ctxMenuId:m.id})}
+  return res(R.join([R.formulasTitle(fs.length),fs.map(x=>R.formulaSet(x.name,m.name,Number(x.price),intent.price)).join('\n'),R.UNDO_TAIL]),IDLE,{actions:fs.map(x=>({kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:x.id??x.name,isNew:false,name:x.name,price:intent.price,before:Number(x.price)} as MenuAction)),ctxMenuId:m.id})}
  const want=intent.formula&&intent.formula!=='*'?plain(intent.formula):'',f=want?fs.find(x=>plain(x.name)===want)??fs.find(x=>plain(x.name).startsWith(want)||want.startsWith(plain(x.name))||sameName(x.name,want)):fs.length===1?fs[0]:undefined
  if(!f){if(want)return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id},formula:null},keep,'formula'),options:fs.map(x=>x.id??x.name)})
   return res(R.askFormula(m.name,fs),{kind:'ask_menu',text:park({...intent,menu:{id:m.id}},keep,'formula'),options:fs.map(x=>x.id??x.name)})}
  // §7.38 prezzo non detto («voglio cambiare il prezzo del completo»): si chiede la cifra
  if(!(intent.price>0)||!Number.isFinite(intent.price))return res(R.askFormulaPrice(f.name,m.name,Number(f.price)),{kind:'ask_formula_price',menuId:m.id,formula:f.name,...(keep?{prev:keep}:{})})
  if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id},formula:f.name},R.confirmFormula(f.name,m.name,intent.price),keep)
- return res(R.join([R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
+ return res(R.join([R.formulasTitle(1),R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
 /** Testo della domanda aperta (per ripeterla). */
 function askText(st:Ask,snap:Snapshot):string{
  if(st.kind==='ask_create')return R.askCreateSections(st.intent.name)

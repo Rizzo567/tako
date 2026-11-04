@@ -10,7 +10,7 @@
      "expect": {
       "reply": [
        "piatto solo o sono (?:due|\\d) piatti separati",
-       "Tolgo Zucchine trifolate"
+       "\\*Tolgo:\\*\\n• Zucchine trifolate"
       ],
       "same": true
      }
@@ -1659,7 +1659,7 @@
      "added": true,
      "expect": {
       "reply": [
-       "Eliminati: .*Risotto ai funghi porcini"
+       "\\*Eliminati:\\*\\n• Risotto ai funghi porcini"
       ]
      }
     }

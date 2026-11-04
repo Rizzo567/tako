@@ -14,11 +14,11 @@ const secs=(w:any,name:string)=>M(w,name)?.sections.map((s:any)=>s.name)
 describe('sottomenu alla creazione',()=>{
  it('«solo primi» e «primi secondi dolci» rispondono a «Con quali sottomenu…?»',async()=>{
   const r=await runConversation(['crea il menu degustazione','solo primi','sì','crea il menu bimbi','primi secondi dolci','sì'],'victoria')
-  expect(r.replies[1]).toContain('Creo il *Menu Degustazione* con i sottomenu Primi');expect(secs(r.menus[3],'Menu Degustazione')).toEqual(['Primi'])
-  expect(r.replies[4]).toContain('con i sottomenu Primi, Secondi e Dolci');expect(secs(r.menus[6],'Menu Bimbi')).toEqual(['Primi','Secondi','Dolci'])})
+  expect(r.replies[1]).toContain('*Creo il Menu Degustazione*\n\nSottomenu: Primi.');expect(secs(r.menus[3],'Menu Degustazione')).toEqual(['Primi'])
+  expect(r.replies[4]).toContain('Sottomenu:\n• Primi\n• Secondi\n• Dolci');expect(secs(r.menus[6],'Menu Bimbi')).toEqual(['Primi','Secondi','Dolci'])})
  it('alla conferma «no, anche i dolci» = stessa proposta con Dolci; «sì» la crea',async()=>{
   const r=await runConversation(['crea il menu del weekend','primi e secondi','no, anche i dolci','sì'],'victoria')
-  expect(r.replies[2]).toContain('Creo il *Menu del Weekend* con i sottomenu Primi, Secondi e Dolci');expect(M(r.menus[3],'Menu del Weekend')).toBeFalsy()
+  expect(r.replies[2]).toContain('*Creo il Menu del Weekend*\n\nSottomenu:\n• Primi\n• Secondi\n• Dolci');expect(M(r.menus[3],'Menu del Weekend')).toBeFalsy()
   expect(secs(r.menus[4],'Menu del Weekend')).toEqual(['Primi','Secondi','Dolci'])})
  it('«mandami il menu cena» o «annulla» alla domanda non diventano sottomenu (come prima)',async()=>{
   const r=await runConversation(['crea il menu degustazione','mandami il menu cena'],'victoria')
