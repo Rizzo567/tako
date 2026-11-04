@@ -395,7 +395,7 @@ const sig=(s:string)=>plain(s).split(' ').filter(w=>w&&!SIGSTOP.has(w))
 const stem=(w:string)=>w.length>4?w.replace(/[aeio]$/,''):w
 const lev1=(a:string,b:string)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
 const lev2=(a:string,b:string)=>{if(Math.abs(a.length-b.length)>2)return false;const d:number[][]=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i]![j]=i?Math.min(d[i-1]![j]!+1,d[i]![j-1]!+1,d[i-1]![j-1]!+(a[i-1]===b[j-1]?0:1)):j}return d[a.length]![b.length]!<=2}
-export function findDish(said:string,items:MenuRef[]):MenuRef[]{
+export function findDish(said:string,items:MenuRef[],inner=false):MenuRef[]{
  const s=sig(said);if(!s.length||said.trim().length<3)return[]
  const sEq=(a:string,b:string)=>a===b||stem(a)===stem(b)
  const ex=items.filter(r=>{const n=sig(r.name);return n.length===s.length&&s.every((w,k)=>sEq(w,n[k]!))});if(ex.length)return ex
@@ -403,9 +403,15 @@ export function findDish(said:string,items:MenuRef[]):MenuRef[]{
  const ty=items.filter(r=>sameName(r.name,said));if(ty.length)return ty
  const wEq=(a:string,b:string)=>sEq(a,b)||(a.length>=5&&b.length>=5&&lev1(a,b))
  const sub2=items.filter(r=>{const n=sig(r.name);return s.every((w,k)=>n[k]!==undefined&&wEq(w,n[k]!))});if(sub2.length)return sub2
- return items.filter(r=>{const n=sig(r.name);return s.length<=n.length&&s.every((w,k)=>w===n[k]||(w.length>=7&&n[k]!.length>=7&&lev2(w,n[k]!))||(w.length>=5&&n[k]!.length>=5&&lev1(w,n[k]!)))})}
+ const ty2=items.filter(r=>{const n=sig(r.name);return s.length<=n.length&&s.every((w,k)=>w===n[k]||(w.length>=7&&n[k]!.length>=7&&lev2(w,n[k]!))||(w.length>=5&&n[k]!.length>=5&&lev1(w,n[k]!)))});if(ty2.length)return ty2
+ // 04/11 (prova avversaria): «togli la puttanesca», «la norma è finita», «la totò a 11» = parola interna del nome («Spaghetti alla puttanesca»):
+ // solo parole di almeno 4 lettere e non generiche (pasta, insalata, patate…), tutte nel nome; più piatti → la domanda «quale?» di sempre.
+ // `inner` = seconda passata dei chiamanti, DOPO che il nome dall'inizio non ha trovato niente in nessun perimetro
+ if(!inner||!s.every(w=>w.length>=4&&!GENERIC_W.has(w)))return[]
+ return items.filter(r=>{const n=sig(r.name);return n.length>s.length&&s.every(w=>n.some(x=>sEq(w,x)))})}
+const GENERIC_W=new Set('pasta pizza pizze insalata insalate piatto piatti menu casa misto mista misti miste fritto fritti fritta salsa sugo crema carne pesce verdure verdura formaggi formaggio panna pomodoro pomodori pomodorini patate olio burro riso brodo zuppa torta dolce primo secondo contorno antipasto antipasti primi secondi contorni dolci porzione mezza mezzo grande piccola piccolo media medio della alla'.split(' '))
 /** Riscontro solo per refuso (non per nome intero né per inizio del nome con parole uguali/stessa radice). */
-const typoOnly=(item:MenuRef,said:string)=>{const sw=sig(said),sn=sig(item.name);return !sw.every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!)))}
+const typoOnly=(item:MenuRef,said:string)=>{const sw=sig(said),sn=sig(item.name);return !sw.every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!)))&&!sw.every(w=>sn.some(x=>w===x||stem(w)===stem(x)))} // 04/11: parola interna intera («puttanesca») = il piatto, non un refuso
 function dishScopes(pick:MenuPick,snap:Snapshot,keep:Keep):MenuRef[][]{
  if(pick){const r=resolveMenu(pick,snap);if(r.kind==='one')return[itemsOf(snap,r.menu)];if(r.kind==='ask')return[snap.items.filter(i=>r.options.some(m=>m.name===i.menu))];return[snap.items]}
  const out:MenuRef[][]=[],c=menuById(snap,ctxMenu(keep)),h=historyMenu(snap)
@@ -417,7 +423,7 @@ function resolveOuts(intent:Extract<Intent,{kind:'swap'|'remove'}>,said:string[]
  const scopes=dishScopes(intent.menu,snap,keep),hits:MenuRef[]=[],notFound:string[]=[]
  for(const s of said){const k=plain(s),fs=(forced[k]??'').split(',').map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
   if(fs.length){hits.push(...fs);continue} // «tutti» = tutti gli omonimi proposti
-  let hs:MenuRef[]=[];for(const sc of scopes){hs=findDish(s,sc);if(hs.length)break}
+  let hs:MenuRef[]=[];for(const inner of [false,true]){for(const sc of scopes){hs=findDish(s,sc,inner);if(hs.length)break}if(hs.length)break}
   if(!hs.length){notFound.push(s);continue}
   if(hs.length>1){const v=hs.filter(h=>!h.hidden);if(v.length===1)hs=v}
   if(hs.length>1){const opts=hs.slice(0,4);return{ask:res(R.dishWhich(s,opts),{kind:'ask_dish',text:park(intent,keep),word:k,options:opts.map(h=>h.id),forced})}}
@@ -472,7 +478,7 @@ function dishHits(name:string,pick:MenuPick,snap:Snapshot,pref:(m:RuleMenu)=>boo
  let scope=snap.items
  if(pick){const r=resolveMenu(pick,snap);if(r.kind==='one')scope=itemsOf(snap,r.menu);else if(r.kind==='ask')scope=snap.items.filter(i=>r.options.some(m=>m.name===i.menu))}
  const scopes=[scope.filter(i=>snap.menus.some(m=>m.name===i.menu&&pref(m))),scope]
- for(const sc of scopes){const h=findDish(name,sc);if(h.length)return h}
+ for(const inner of [false,true])for(const sc of scopes){const h=findDish(name,sc,inner);if(h.length)return h}
  return[]}
 const sameAll=(hs:MenuRef[])=>hs.length>0&&hs.every(h=>plain(h.name)===plain(hs[0]!.name))
 function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot):Cmd{
@@ -818,7 +824,7 @@ function cmdMove(intent:Extract<Intent,{kind:'move_recent'}>,snap:Snapshot,keep:
 function cmdInfo(intent:Extract<Intent,{kind:'ask_info'}>,snap:Snapshot,keep:Keep):Cmd{
  if(intent.what==='presence'){const name=intent.name??'';if(!plain(name))return res(R.notUnderstood(ctxName(snap)))
   let menu:RuleMenu|null=null;if(intent.menu){const r=resolveMenu(intent.menu,snap);if(r.kind==='one')menu=r.menu}
-  const scope=menu?itemsOf(snap,menu):snap.items,hs=findDish(name,scope).filter(h=>!h.hidden)
+  const scope=menu?itemsOf(snap,menu):snap.items,hs=(findDish(name,scope).length?findDish(name,scope):findDish(name,scope,true)).filter(h=>!h.hidden)
   if(!hs.length)return res(R.presenceNo(name,menu?.name??null))
   const av=hs.filter(h=>h.available!==false);if(!av.length)return res(R.presenceSoldOut(hs[0]!.name,hs[0]!.section,hs[0]!.menu))
   return res(R.presenceYes(av.slice(0,3),av.length>3))}

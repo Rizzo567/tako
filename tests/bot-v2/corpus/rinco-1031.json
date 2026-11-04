@@ -540,9 +540,10 @@
      "expect": {
       "same": true,
       "reply": [
-       "(?i)non c"
+       "Spaghetti alla carbonara"
       ]
-     }
+     },
+     "changedFromV1": "04/11 ricerca per parola interna: prima «non c'è» (falso: alla carta ci sono Spaghetti alla carbonara e Linguine alla carbonara di mare); ora le elenca"
     },
     {
      "m": "aggiungi la carbonara a 12 nel menu pranzo",

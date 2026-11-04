@@ -635,19 +635,28 @@
     {
      "m": "la carbonara non è piu disponibile",
      "expect": {
-      "same": true
-     }
+      "same": true,
+      "reply": [
+       "Quale \\*Carbonara\\*"
+      ]
+     },
+     "changedFromV1": "04/11 ricerca per parola interna: prima «Non trovo carbonara» (falso: ce ne sono due alla carta); ora la domanda «quale?», come nella chat vera (v1 chiedeva «Quale Carbonara è finita? 1. … 2. …»)"
     },
     {
      "m": "1",
      "expect": {
-      "same": true
-     }
+      "available": {
+       "Alla carta › Primi piatti › Linguine alla carbonara di mare": false
+      }
+     },
+     "changedFromV1": "04/11: «1» risponde alla domanda (nella chat vera il titolare ha scelto la prima carbonara proposta)"
     }
    ],
    "final": {
     "untouched": [
-     "*"
+     "Menu Giorno",
+     "Menu Cena",
+     "Drinks"
     ]
    },
    "at": "2026-10-23 18:40 Europe/Rome"
