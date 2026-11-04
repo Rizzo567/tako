@@ -141,6 +141,10 @@ export function correctionPrice(t:string):number|null{
  const r=t.toLowerCase().replace(/€/g,' euro ').replace(/[!.]+\s*$/,'').replace(/\s+/g,' ').trim()
  const m=r.match(/^(?:no|anzi|scusa|scusami|scusate|pardon|ops|oops|sbagliato|errore)\b[\s,]*(?:(?:no|anzi|scusa|ho sbagliato|sbagliato|volevo dire|intendevo|era|è|e|a|metti|mettilo|mettila|facciamo|fai|fallo|diciamo)[\s,]+)*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur)?$/)
  if(!m)return null;const v=Number(m[1]!.replace(',','.'));return v>0&&Number.isFinite(v)?v:null}
+/** Posizioni delle opzioni (nomi) che corrispondono a `q` già normalizzato (`plain`): nome intero, inizio del nome, o senza «solo»
+ * («primo» = «Solo primo»). Usata per la risposta a «Quale opzione?» e per i prezzi del menu scritti sulla foto (route). */
+export function formulaHits(q:string,names:string[]):number[]{
+ return names.map((name,i)=>{const n=name?plain(name):'';return n&&(n===q||n.startsWith(q+' ')||q===n.replace(/^solo /,''))?i:-1}).filter(i=>i>=0)}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
  // 04/11 (prova avversaria): «tutti e due» / «entrambi» con 3 opzioni toglieva l'Insalata mista da TRE Menu. Il numero detto deve tornare con
  // le opzioni della domanda; altrimenti non è una risposta (il motore ripete la domanda dicendo quante sono). «tutti» resta tutti.
@@ -176,7 +180,7 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   const menu=snap.menus.find(m=>{const fs=(m.formulas??[]) as {id?:string,name:string}[];return fs.length>0&&state.options.every(o=>fs.some(f=>(f.id??f.name)===o))})
   if(menu){const fs=(menu.formulas??[]) as {id?:string,name:string}[],q=p.replace(/^(?:(?:si|ok|allora|no|il|lo|la|quello|quella|numero|opzione|l)\s+)+/,'').replace(/\s+(?:grazie|per favore)$/,'').trim()
    const num=q.match(/^(\d)$/);if(num&&state.options[Number(num[1])-1])return rule({kind:'number',n:Number(num[1])})
-   if(q&&q.split(' ').length<=3){const hits=state.options.map((o,i)=>{const f=fs.find(x=>(x.id??x.name)===o);const n=f?plain(f.name):'';return n&&(n===q||n.startsWith(q+' ')||q===n.replace(/^solo /,''))?i:-1}).filter(i=>i>=0)
+   if(q&&q.split(' ').length<=3){const hits=formulaHits(q,state.options.map(o=>fs.find(x=>(x.id??x.name)===o)?.name??''))
     if(hits.length===1)return rule({kind:'number',n:hits[0]!+1})}}}
  if(state.kind==='propose'){
   // §7.35: con nomi corretti nella proposta, «così com'è» / «lascia così» = scrivili come li ha scritti il titolare

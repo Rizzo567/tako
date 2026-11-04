@@ -29,7 +29,7 @@ import type {RuleMenu} from '../lib/owner-brain-svuota.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
-import {withProposalAdd} from './reader.js'
+import {withProposalAdd,formulaHits} from './reader.js'
 import type {Intent,LastPrice,PendingPhoto,PhotoMode,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
 import {pendingMode} from './types.js'
 // 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
@@ -41,6 +41,7 @@ import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
 import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
+import {formulaSet,photoPricesIgnored} from './replies.js'
 import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored} from './replies.js'
 
 type Tx=Pick<DB,'execute'>
@@ -216,7 +217,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   return V2_FAILED}
 
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
- if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true})
+ if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true},photoJob.photo.menuPrices??[])
   return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
  // revisione 3 04/11: come la foto, il ripristino che SCRIVE fa decadere la proposta/conferma aperta e lo dice; se non scrive (niente da
  // ripristinare / già ripristinato) lo stato salvato non si tocca e la proposta resta viva
@@ -319,13 +320,13 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
    // il foglio non si scrive: la proposta (se c'è) resta viva, nessuna frase (revisione 04/11)
    // la lettura resta in sospeso 10 minuti e la risposta «giorno»/«cena» basta: foglio senza titolo né Menu in didascalia, e (revisione 3
    // 04/11, Manuel) anche titolo che non è un Menu del locale o Menu ambiguo (col titolo la risposta riscrive il Menu intero, come la foto)
-   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode}
+   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode,...(r.menuPrices?.length?{menuPrices:r.menuPrices}:{})}
    // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
    const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
    await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
    const words=names.map(photoMenuWord)
    return r.title&&!byTitle.length&&!byCaption.length?photoMenuNotFound(r.title,words):r.title||byCaption.length?photoMenuWhich(words):photoAskMenu(words)}
-  const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true})
+  const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true},r.menuPrices??[])
   // la frase solo se il foglio è stato SCRITTO (la scrittura rimette lo stato a riposo); piatti senza prezzo / foglio vuoto: la proposta resta
   return writing?join2(dropped,reply):reply
  }catch(error){
@@ -346,7 +347,7 @@ const photoMenuWord=(name:string)=>{const p=plainT(name).replace(/^menu\s+(?:del
 const sheetCase=(n:string)=>{const t=n.trim();return /\p{Ll}/u.test(t)||!/\p{Lu}/u.test(t)?t:t.charAt(0)+t.slice(1).toLocaleLowerCase('it')}
 
 /** Scrive il foglio letto sul Menu `menuId` (intero: svuota e riscrive; parziale: solo i sottomenu scritti; add: aggiunge) e risponde. */
-async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void):Promise<string>{
+async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void,menuPrices:SheetPrice[]=[]):Promise<string>{
  const {tx}=deps,now=Date.now()
  const target=w.menus.find(m=>m.id===menuId);if(!target)return photoMenuWhich(contentMenus(w).map(m=>photoMenuWord(m.name)))
  const fixed=(target as any).pricing==='fisso'
@@ -362,6 +363,11 @@ async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired
   const hasChildren=(id:string)=>m.sections.some((c:any)=>c.parentSectionId===id&&c.items.length)
   const dropped=m.sections.filter((x:any)=>!x.items.length&&!touched.has(x.name)&&!inFormula.has(x.id)&&!hasChildren(x.id)).map((x:any)=>x.id)
   if(dropped.length){const gone=new Set(dropped);m.sections=m.sections.filter((x:any)=>!gone.has(x.id)&&!(x.parentSectionId&&gone.has(x.parentSectionId)&&!x.items.length))}}}
+ // 04/11 (Manuel): i prezzi del menu scritti sul foglio («Completo 16,90») vanno sulle opzioni, nella stessa scrittura (stesso «annulla»),
+ // con le stesse azioni del motore per il prezzo di un'opzione (set_formula)
+ const prices=matchSheetPrices(target as any,menuPrices)
+ if(prices.set.length)applyActions(changed as any,prices.set.map(x=>({kind:'set_formula',menuId:target.id,menuName:target.name,formulaId:x.formulaId,isNew:false,name:x.name,price:x.price,before:x.before} as MenuAction)),{uploads:new Map(),timezone:'Europe/Rome'})
+ const priceLines=[...prices.set.map(x=>formulaSet(x.name,target.name,x.before,x.price)),...photoPricesIgnored(target.name,prices.ignored)]
  const next=workspaceSchema.parse(changed)
  const undoRec=await readUndo(tx,ctx.phone)
  if(deps.isExpired?.()||(deps.beginWrite&&!deps.beginWrite()))throw new Error('WhatsApp turn expired')
@@ -372,10 +378,33 @@ async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired
  void enqueueNewTextTranslations(ctx.tenant,summary.newTexts).catch(()=>{})
  const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
  const base=photoMenuApplied(target.name,blocks,{fixed,doubts,missing})
- if(mode==='whole')return base
  const done=summary.sections.map(s=>s.name),untouched=(next.menus.find(m=>m.id===target.id)?.sections??[]).filter(s=>!s.parentSectionId&&!done.includes(s.name)).map(s=>s.name)
+ const extra=[...(mode==='whole'?[]:[photoPartialLine(target.name,done,untouched,mode==='add')]),...(priceLines.length?[priceLines.join('\n')]:[])]
+ if(!extra.length)return base
  const parts=base.split('\n\n'),tail=parts.pop()!
- return [...parts,photoPartialLine(target.name,done,untouched,mode==='add'),tail].join('\n\n')}
+ return [...parts,...extra,tail].join('\n\n')}
+
+export type SheetPrice={label:string|null,price:number}
+export type SheetPriceIgnored={label:string|null,price:number,why:'none'|'unknown'|'twice'|'range'}
+/** 04/11 (Manuel): prezzi del menu letti sul foglio → opzioni del Menu di destinazione. Etichetta assente = *Completo* (o l'unica opzione);
+ * etichetta = stesso riconoscimento della risposta a «Quale opzione?» (`formulaHits`). Una voce senza opzione, una seconda voce sulla stessa
+ * opzione o un prezzo fuori 4–200 € si ignora (e si dice); Menu senza opzioni → tutte ignorate. Prezzo uguale a quello di adesso: niente. */
+export function matchSheetPrices(menu:{name:string,formulas?:{id?:string,name:string,price:number}[]|null},prices:SheetPrice[]):{set:{formulaId:string,name:string,price:number,before:number}[],ignored:SheetPriceIgnored[]}{
+ const fs=(menu.formulas??[]).filter(f=>f&&f.name),set:{formulaId:string,name:string,price:number,before:number}[]=[],ignored:SheetPriceIgnored[]=[]
+ if(!prices.length)return{set,ignored}
+ if(!fs.length)return{set,ignored:prices.map(x=>({...x,why:'none' as const}))}
+ const used=new Set<number>()
+ for(const x of prices){
+  let k=-1
+  if(x.label===null){const c=fs.findIndex(f=>plainT(f.name)==='completo');k=c>=0?c:fs.length===1?0:-1}
+  else{const q=plainT(x.label),hits=q?formulaHits(q,fs.map(f=>f.name)):[];k=hits.length===1?hits[0]!:-1}
+  if(k<0){ignored.push({...x,why:'unknown'});continue}
+  if(used.has(k)){ignored.push({...x,why:'twice'});continue}
+  used.add(k)
+  if(!(x.price>=4&&x.price<=200)){ignored.push({...x,why:'range'});continue}
+  const f=fs[k]!,before=Number(f.price);if(Math.abs(before-x.price)<0.005)continue
+  set.push({formulaId:f.id??f.name,name:f.name,price:x.price,before})}
+ return{set,ignored}}
 
 /** 04/11: risposta «giorno»/«cena» alla domanda «Per quale Menu è il foglio?». Solo un messaggio breve che nomina UN Menu di contenuto;
  * qualunque altro messaggio fa decadere la lettura (nessun altro effetto: il turno prosegue normale). */

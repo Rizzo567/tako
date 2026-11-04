@@ -208,6 +208,16 @@ export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:
  (untouched.length?' '+andList(untouched.map(star))+' non li ho toccati.':'')
 /** foglio senza titolo e senza didascalia col nome del Menu: la risposta col nome basta (niente seconda foto) */
 export const photoAskMenu=(words:string[])=>'*Ho letto il foglio*. Per quale Menu è? Rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
+/** 04/11 (Manuel): prezzi del menu sul foglio NON scritti, una riga per voce (Menu senza opzioni: una riga sola) */
+export function photoPricesIgnored(menu:string,xs:{label:string|null,price:number,why:'none'|'unknown'|'twice'|'range'}[]):string[]{
+ const what=(x:{label:string|null,price:number})=>'«'+(x.label?x.label+' ':'')+eur(x.price)+'»'
+ const none=xs.filter(x=>x.why==='none'),out:string[]=[]
+ if(none.length===1&&none[0]!.label===null)out.push('Sul foglio c’è il prezzo '+eur(none[0]!.price)+' accanto al titolo, ma il '+menuLabel(menu)+' non ha un’opzione Completo: non l’ho scritto.')
+ else if(none.length)out.push('Sul foglio '+(none.length===1?'c’è '+what(none[0]!):'ci sono '+andList(none.map(what)))+', ma il '+menuLabel(menu)+' non ha opzioni di prezzo: '+(none.length===1?'non l’ho scritto.':'non li ho scritti.'))
+ for(const x of xs){if(x.why==='unknown')out.push('Sul foglio c’è '+what(x)+' ma il '+menuLabel(menu)+' non ha quest’opzione: non l’ho scritto.')
+  else if(x.why==='twice')out.push('Sul foglio c’è anche '+what(x)+' per la stessa opzione: non l’ho scritto.')
+  else if(x.why==='range')out.push('Sul foglio c’è '+what(x)+': mi sembra un prezzo strano per il menu, non l’ho scritto. Se è giusto scrivimelo.')}
+ return out}
 export const PHOTO_PROPOSAL_DROPPED='La proposta di prima è annullata: non l’ho scritta.'
 /** «tutti e due» quando le opzioni sono 3 (04/11): non scelgo a caso */
 export const allCountAgain=(n:number)=>'Le possibilità sono '+n+': non ho cambiato niente. Rispondi col numero, oppure scrivi *tutti* se le vuoi tutte.'
