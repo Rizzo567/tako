@@ -30,6 +30,16 @@ import type {Lexicon} from '../lib/dish-split.js'
 import {step,expireState,STATE_TTL_MS} from './engine.js'
 import {HaikuReader,RulesThenHaikuReader,HAIKU_MODEL} from './haiku.js'
 import type {Intent,Reader,Recent,Saved,Snapshot,State,StepResult} from './types.js'
+// 04/11: foto del foglio col menu (Opus legge, il Menu viene riscritto subito; stesse scritture del «menu intero» di v1)
+import {readMenuPhoto,type PhotoRead} from '../lib/menu-photo-read.js'
+import {replaceMenuContent} from '../lib/menu-replace.js'
+import {snapshotLabel} from '../lib/twilio-menu-fullmenu.js'
+import {contentMenus} from '../lib/menu-full-flow.js'
+import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
+import {menusIn} from '../lib/owner-brain-svuota.js'
+import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
+import type {FullMenuRow} from '../lib/menu-full-extract.js'
+import {photoMenuApplied,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY} from './replies.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -226,3 +236,59 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{/* la cronologia non deve mai rompere la risposta */}}
  await flushLog(tx,log) // eventuali errori della scrittura/PDF, prima del commit
  return reply}
+
+// ---------- 04/11 (decisione Manuel): foto del foglio col menu → Opus 5.5 legge, il Menu viene svuotato e riscritto SUBITO ----------
+// Entra prima del motore (come PDF e vocali): il motore testuale non cambia. Scrive come il «menu intero» di v1 (replaceMenuContent,
+// copia di sicurezza «ripristina il menu di prima», pila «annulla» di v1/v2, Menu di contesto per i messaggi dopo).
+// Risposta immediata con l'elenco letto; i dubbi di lettura e i piatti senza prezzo (menu alla carta) vanno in coda alla risposta:
+// le correzioni si fanno con le frasi di sempre («tagliere a 12,50»), nessuno stato nuovo, nessuna domanda che blocca.
+export type PhotoTurnDeps={tx:Tx,/** chiave Anthropic (vuota = la foto segue il flusso «foto del piatto» di sempre) */key:string,fetch?:(u:string,i:RequestInit)=>Promise<Response>,read?:typeof readMenuPhoto}
+let photoReaderOverride:typeof readMenuPhoto|null=null
+/** Lettore delle foto da usare al posto di Opus (test). */
+export function setPhotoReader(r:typeof readMenuPhoto|null){photoReaderOverride=r}
+const PHOTO_LABELS:[string,string]=['WhatsApp: foto del menu (bozza)','WhatsApp: foto del menu pubblicata']
+const MENU_CAPTION=/\b(?:menu|menù|cambio|cambia|cambiamo|nuovo|nuova|sostituisci|sostituisco|foglio|aggiorna|aggiorno|pranzo|cena|giorno|sera)\b/i
+/** Didascalia = nome di un piatto del menu e nessuna parola di menu: foto del piatto, flusso di sempre, nessuna lettura. */
+export function captionIsDish(caption:string,refs:{name:string}[]){const c=caption.trim();if(!c||MENU_CAPTION.test(c))return false;return refs.some(r=>sameOnboardingDish(r.name,c))}
+
+/** Turno foto col motore v2. `null` = non è un foglio col menu (o lettura non disponibile): il webhook prosegue col flusso «foto del piatto».
+ * Un testo = risposta al titolare (menu cambiato o motivo per cui non è cambiato). Errori durante la scrittura → rilanciati (transazione annullata). */
+export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,caption:string},deps:PhotoTurnDeps):Promise<string|null>{
+ const {tx}=deps,now=Date.now(),log=turnLog(),caption=photo.caption.trim()
+ let writing=false
+ try{
+  const row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
+  if(!row.published)return copy.notPublished
+  if(row.revision!==row.published_revision)return copy.dashboardPending
+  const w=workspaceSchema.parse(row.draft),{refs}=catalogOf(w),menus=ruleMenusOf(w),content=contentMenus(w)
+  if(captionIsDish(caption,refs))return null
+  const read=deps.read??photoReaderOverride??readMenuPhoto
+  if(!deps.key&&read===readMenuPhoto)return null
+  const r:PhotoRead=await read(photo.bytes,photo.type,{key:deps.key,menuNames:content.map(m=>m.name),fetch:deps.fetch,meter:e=>log.meter(e)})
+  if(r.kind==='error'){log.fail({kind:'photo_failed',tenant:ctx.tenant,phone:ctx.phone,detail:'foto menu: '+r.reason+(r.detail?' '+r.detail:'')});await flushLog(tx,log);return r.reason==='no_key'?null:PHOTO_MENU_FAILED}
+  await flushLog(tx,log)
+  if(r.kind==='not_menu')return null
+  // Menu di destinazione: didascalia → titolo del foglio → unico Menu di contenuto del locale
+  const byCaption=caption?menusIn(caption,menus):[],byTitle=r.title?menusIn(r.title,menus):[]
+  const pick=byCaption.length===1?byCaption[0]!:byTitle.length===1?byTitle[0]!:!byCaption.length&&!byTitle.length&&content.length===1?content[0]!:null
+  const names=content.map(m=>m.name)
+  if(!pick)return r.title&&!byTitle.length&&!byCaption.length?photoMenuNotFound(r.title,names):photoMenuWhich(names)
+  const target=w.menus.find(m=>m.id===pick.id);if(!target)return photoMenuWhich(names)
+  const fixed=(target as any).pricing==='fisso'
+  // righe come nel «menu intero»: nei menu a prezzo fisso i prezzi del foglio si ignorano (valgono le opzioni del Menu); alla carta un piatto senza prezzo non va online
+  const rows:FullMenuRow[]=[],missing:string[]=[]
+  for(const s of r.sections)for(const d of s.dishes){if(!fixed&&d.price===null){missing.push(d.name);continue}rows.push({section:s.name,name:d.name,price:fixed?0:d.price!,description:'',evidence:''})}
+  if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
+  const beforeW=structuredClone(w),{workspace:changed,summary}=replaceMenuContent(w,target.id,rows),next=workspaceSchema.parse(changed)
+  const undoRec=await readUndo(tx,ctx.phone)
+  writing=true
+  const saved2=await applyBotChange(ctx.tenant,ctx.actor,PHOTO_LABELS,{expectedPublishedRevision:row.revision,next,replaceMenuIds:[target.id],before:[{label:snapshotLabel+target.id,doc:workspaceSchema.parse(beforeW)}],draftBackupLabel:'Bozza prima di WhatsApp (foto del menu '+target.name+')',notice:'Da WhatsApp è arrivata la foto del menu «'+target.name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
+  const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
+  await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:target.id,ctxAt:now})
+  void enqueueNewTextTranslations(ctx.tenant,summary.newTexts).catch(()=>{})
+  const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
+  return photoMenuApplied(target.name,blocks,{fixed,doubts:r.doubts,missing})
+ }catch(error){
+  if(writing)throw error
+  log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2 foto: '+errText(error)});await flushLog(tx,log)
+  return PHOTO_MENU_FAILED}}

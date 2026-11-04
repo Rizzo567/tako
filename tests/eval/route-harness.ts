@@ -54,7 +54,7 @@ export const onboardingMock={expiredOnboardingNotice:async()=>null,startsOnboard
 // ---------------- Rete finta ----------------
 // groqChat (V4, motore Haiku 21/10): richieste a .../chat/completions. In un giro Haiku (anthropic installato) ognuna è vietata:
 // si risponde 503 senza rete e il runner la conta come errore del caso. Whisper (/audio/transcriptions) resta ammesso.
-const net={transcript:'',sent:[] as string[],llm:{calls:0,tokens:0,misses:0,ms:0},groqChat:0}
+const net={transcript:'',/** 04/11: byte della prossima foto (altrimenti un finto ogg) */media:null as null|{bytes:Uint8Array,type:string},sent:[] as string[],llm:{calls:0,tokens:0,misses:0,ms:0},groqChat:0}
 let groq:Groq|null=null,anth:Anthropic|null=null
 export const netStats=()=>({groqChat:net.groqChat})
 export function installNet(g:Groq|null,realFetch:typeof fetch,a:Anthropic|null=null){groq=g;anth=a
@@ -65,7 +65,7 @@ export function installNet(g:Groq|null,realFetch:typeof fetch,a:Anthropic|null=n
    const r=await groq.handle(u,init);if(r.miss)net.llm.misses++;else net.llm.calls++;net.llm.tokens+=r.tokens;net.llm.ms+=r.ms;return r.response}
   if(u.includes('/audio/transcriptions'))return new Response(JSON.stringify({text:net.transcript,duration:5}),{status:200,headers:{'Content-Type':'application/json'}})
   if(u.endsWith('/Messages.json')){net.sent.push(new URLSearchParams(String(init.body)).get('Body')!);return new Response('{}',{status:201,headers:{'Content-Type':'application/json'}})}
-  if(u.includes('/Media/'))return new Response(new Uint8Array([79,103,103,83]),{status:200,headers:{'Content-Type':'audio/ogg'}})
+  if(u.includes('/Media/')){if(net.media)return new Response(net.media.bytes,{status:200,headers:{'Content-Type':net.media.type}});return new Response(new Uint8Array([79,103,103,83]),{status:200,headers:{'Content-Type':'audio/ogg'}})}
   if(u.includes('api.groq.com')||u.includes('twilio.com'))throw new Error('eval: rete vera non ammessa: '+u.slice(0,60))
   return realFetch(url,init)})}
 
@@ -109,6 +109,7 @@ export function createRouteBot(o:{name:string,settings?:Record<string,unknown>,e
     turns.push({reply:(unxml(r2.body).trim()+'\n'+net.sent.slice(before).join('\n')).trim(),menuAfter:structuredClone(S.published),latencyMs:Math.round((performance.now()-t0)*10)/10,llm:{calls:net.llm.calls-llm0.calls,tokens:net.llm.tokens-llm0.tokens,misses:net.llm.misses-llm0.misses,recordedMs:net.llm.ms-llm0.ms}} as any)
     skipNext=true;vi.setSystemTime(new Date(Date.now()+20000));continue}
    try{if('text' in t){const res=await post({MessageSid:sid(),Body:t.text});reply=unxml(res.body).trim()}
+    else if('photo' in t){net.media={bytes:t.photo.bytes,type:t.photo.type??'image/jpeg'};const s=sid('MM');try{const res=await post({MessageSid:s,Body:t.photo.caption,NumMedia:'1',MediaContentType0:net.media.type,MediaUrl0:`https://api.twilio.com/2010-04-01/Accounts/${account}/Messages/${s}/Media/ME1`});reply=unxml(res.body).trim()}finally{net.media=null}}
     else{net.transcript=t.voice;const s=sid('MM');const res=await post({MessageSid:s,Body:'',NumMedia:'1',MediaContentType0:'audio/ogg',MediaUrl0:`https://api.twilio.com/2010-04-01/Accounts/${account}/Messages/${s}/Media/ME1`});reply=unxml(res.body).trim()}}catch(e){reply='';if(process.env.TAKO_BRAIN_DEBUG)(await import('node:fs')).appendFileSync(process.env.TAKO_BRAIN_DEBUG,'HARNESS-ERR '+String((e as any)?.stack??e).slice(0,600)+'\n')}
    reply=(reply+'\n'+net.sent.slice(before).join('\n')).trim()
    turns.push({reply,menuAfter:structuredClone(S.published),latencyMs:Math.round((performance.now()-t0)*10)/10,llm:{calls:net.llm.calls-llm0.calls,tokens:net.llm.tokens-llm0.tokens,misses:net.llm.misses-llm0.misses,recordedMs:net.llm.ms-llm0.ms},...({groqChat:net.groqChat-g0} as {})})

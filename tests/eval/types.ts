@@ -14,6 +14,7 @@ export type Turn=
  |{voice:string,q?:boolean} // trascrizione già storpiata, come la restituirebbe Whisper
  |{wait:number} // minuti che passano senza messaggi
  |{dash:{dish:string,field:'price'|'available'|'hidden'|'featured',value:unknown}} // modifica fatta dalla dashboard nel frattempo
+ |{photo:{caption:string,bytes:Uint8Array,type?:string}} // 04/11: foto (foglio col menu o piatto) con didascalia
 
 /** Modifica attesa sullo stato finale del menu, per nome del piatto (i nomi sono unici nella fixture). */
 export type Change=

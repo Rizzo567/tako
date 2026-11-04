@@ -187,3 +187,15 @@ export const OFF_TOPIC:[RegExp,string][]=[
  [/\b(?:prenotazion\w*|prenot\w*|tavol\w*)\b/,'Le prenotazioni si vedono nella dashboard.'],
  [/\b(?:descrizion\w*|ingredient\w*|allergen\w*)\b/,'Descrizioni e allergeni si scrivono dalla dashboard.']]
 export const alreadyWritten=(menu:string,blocks:{sec:string,names:string[]}[])=>'È già scritto nel '+menuLabel(menu)+': '+blocks.map(b=>star(b.sec)+' '+b.names.map(n=>'• '+n).join(' ')).join(' ')+'. Vuoi cambiare qualcosa?'
+// ---------- 04/11 (decisione Manuel): foto del foglio col menu → Opus legge, il Menu viene svuotato e riscritto subito ----------
+/** Esito della foto: elenco per sottomenu (prezzi solo nei menu alla carta), dubbi di lettura e piatti senza prezzo in coda, «annulla» per tornare indietro. */
+export const photoMenuApplied=(menu:string,blocks:{sec:string,rows:{name:string,price:number|null}[]}[],o:{fixed:boolean,doubts:string[],missing:string[]})=>
+ menuLabel(menu).replace(/^Menu \*/,'*Menu ').replace(/\*$/,'*')+' *aggiornato dalla foto*\n\n'+
+ blocks.map(b=>star(b.sec)+'\n'+b.rows.map(r=>'• '+r.name+(!o.fixed&&r.price!==null?' '+eurC(r.price):'')).join('\n')).join('\n\n')+
+ (o.doubts.length?'\n\n*Non ero sicuro di:*\n'+o.doubts.map(d=>'• '+d).join('\n')+'\nSe ho sbagliato scrivimi la correzione, per esempio «tagliere a 12,50» o «togli le patate».':'')+
+ (o.missing.length?'\n\n*Senza prezzo, non messi:* '+andList(o.missing.map(star))+'. Scrivimi «'+(o.missing[0]??'piatto')+' a 9» e li aggiungo.':'')+
+ '\n\nPer tornare come prima scrivi *annulla*.'
+export const PHOTO_MENU_FAILED='*Non sono riuscito a leggere il foglio.* Il menu non è cambiato. Rifai la foto dritta e con più luce, oppure scrivimi i piatti.'
+export const PHOTO_MENU_EMPTY='*Ho letto il foglio ma non ho trovato piatti.* Il menu non è cambiato. Rifai la foto più da vicino, oppure scrivimi i piatti.'
+export const photoMenuWhich=(names:string[])=>'*Ho letto il foglio* ma non so per quale Menu è. Rimandami la foto scrivendo sotto «'+(names[0]??'menu giorno').toLowerCase()+'»'+(names[1]?' o «'+names[1].toLowerCase()+'»':'')+', oppure scrivi il titolo in cima al foglio.'
+export const photoMenuNotFound=(title:string,names:string[])=>'*Ho letto il foglio* con il titolo «'+title+'», ma qui non c\'è un Menu con quel nome. I tuoi Menu: '+andList(names.map(star))+'. Rimandami la foto scrivendo sotto il nome giusto.'

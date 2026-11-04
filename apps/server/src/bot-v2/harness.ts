@@ -13,7 +13,7 @@ import type {Reader,State} from './types.js'
 
 export type EvalMenu={menus:any[],design?:Record<string,unknown>}
 /** Un messaggio scritto del titolare, un vocale (`voice` = trascrizione già pronta, Whisper finto), oppure minuti che passano (orologio finto). */
-export type Message=string|{voice:string}|{wait:number}
+export type Message=string|{voice:string}|{wait:number}|{photo:{caption:string,bytes:Uint8Array,type?:string}}
 export type Conversation={replies:string[],menus:any[],states:State[]}
 
 const ROOT='../../../../'
@@ -47,7 +47,7 @@ export async function runConversation(messages:Message[],menu:'victoria'|EvalMen
  const live=()=>{const x=RH.S.proposals.get(RH.phone);return x&&x.exp>Date.now()?x.command:null}
  try{
   const run=await RH.createRouteBot({name:'v2',settings:{botEngine:'v2',...(opts.settings??{})},extraSql,afterTurn:(i:number)=>{const c=live();states[i]=c?.kind==='v2'?structuredClone(c.saved.state):{kind:'idle'}}})
-   .run({id:'bot-v2',family:'manuel',menu:'v2',turns:messages.map(m=>typeof m==='string'?{text:m}:'voice' in m?{voice:m.voice}:{wait:m.wait}),changes:[]},structuredClone(start),{restaurant:'Victoria (copia)'})
+   .run({id:'bot-v2',family:'manuel',menu:'v2',turns:messages.map(m=>typeof m==='string'?{text:m}:'voice' in m?{voice:m.voice}:'photo' in m?{photo:m.photo}:{wait:m.wait}),changes:[]},structuredClone(start),{restaurant:'Victoria (copia)'})
   return{replies:run.turns.map((t:any)=>String(t.reply).replace(/^Sono l.*?persona\.\s*/s,'')),menus:[workspaceSchema.parse(structuredClone(start)),...run.turns.map((t:any)=>t.menuAfter)],states}}
  finally{route.setV2Reader(null);if(opts.anthropic)delete process.env.ANTHROPIC_API_KEY}}
 
