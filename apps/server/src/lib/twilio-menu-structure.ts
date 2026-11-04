@@ -14,7 +14,7 @@ export type StructAction=
  |{kind:'set_menu_active',menuId:string,name:string,value:boolean,items:number}
  |{kind:'set_section_active',sectionId:string,name:string,menuName?:string,value:boolean,items:number}
  // Menu a prezzo fisso (21/10): opzioni di prezzo (formule) e tipo di prezzo del Menu.
- |{kind:'set_formula',menuId:string,menuName:string,formulaId:string,isNew:boolean,name:string,price:number,before?:number|null,note?:string|null}
+ |{kind:'set_formula',menuId:string,menuName:string,formulaId:string,isNew:boolean,name:string,price:number,before?:number|null,note?:string|null,/** solo per un'opzione nuova: i Sottomenu che comprende */sectionIds?:string[]}
  |{kind:'delete_formula',menuId:string,menuName:string,formulaId:string,name:string}
  |{kind:'set_menu_pricing',menuId:string,name:string,value:'carta'|'fisso'}
  |{kind:'delete_menu',menuId:string,name:string,
@@ -66,7 +66,7 @@ export function applyStructAction(w:any,a:StructAction):string{
  if(a.kind==='create_menu'){if(w.menus.some((m:any)=>m.id===a.newMenuId||fold(m.name)===fold(a.name)))return a.name
   w.menus.push({id:a.newMenuId,name:a.name,description:null,type:a.type,active:false,translations:{},sections:[]});return a.name}
  if(a.kind==='set_formula'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.formulas??=[];const f=m.formulas.find((x:any)=>x.id===a.formulaId)
-  if(f){f.price=a.price;if(a.note!==undefined&&a.note!==null)f.note=a.note}else m.formulas.push({id:a.formulaId,name:a.name,price:a.price,note:a.note??null,translations:{}});return a.name}
+  if(f){f.price=a.price;if(a.note!==undefined&&a.note!==null)f.note=a.note}else m.formulas.push({id:a.formulaId,name:a.name,price:a.price,note:a.note??null,...(a.sectionIds?.length?{sectionIds:a.sectionIds}:{}),translations:{}});return a.name}
  if(a.kind==='delete_formula'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.formulas=(m.formulas??[]).filter((x:any)=>x.id!==a.formulaId);return a.name}
  if(a.kind==='set_menu_pricing'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.pricing=a.value;return a.name}
  if(a.kind==='set_menu_active'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.active=a.value;return a.name}

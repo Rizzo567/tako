@@ -509,6 +509,11 @@ function cmdDeleteMenu(intent:Extract<Intent,{kind:'delete_menu'}>,snap:Snapshot
 // NASCOSTO ai clienti (applyStructAction create_menu → active:false): si riempie con le frasi di sempre, poi «pubblica il menu di Natale».
 const menuTypeOf=(n:string):'main'|'lunch'|'dinner'|'drinks'|'event'=>{const k=plain(n);return /\b(?:natal\w*|capodann\w*|cenon\w*|pasqu\w*|fest\w*|event\w*|san valentino|ferragosto|halloween|matrimon\w*|compleann\w*|cerimon\w*|carneval\w*|epifania|befana)\b/.test(k)?'event':/\b(?:pranz\w*|giorno|mezzogiorno)\b/.test(k)?'lunch':/\b(?:cen[ae]|sera|serale)\b/.test(k)?'dinner':/\b(?:bevand\w*|bibit\w*|vin[io]|drink\w*|cocktail|bar)\b/.test(k)?'drinks':'main'}
 const freshId=()=>globalThis.crypto.randomUUID()
+/** opzioni del Menu da copiare con nota e nomi dei sottomenu che comprendono (gli id del Menu nuovo li mette cmdCreateMenu) */
+function likeFormulas(like:RuleMenu,snap:Snapshot):{name:string,price:number,note?:string|null,secs?:string[]}[]{
+ const secName=(id:string)=>secsOf(snap,like).find(s=>s.id===id)?.name
+ return ((like.formulas??[]) as {name:string,price:number,note?:string|null,sectionIds?:string[]}[]).map(f=>{const secs=(f.sectionIds??[]).map(secName).filter((x):x is string=>!!x);return{name:f.name,price:Number(f.price),...(f.note?{note:f.note}:{}),...(secs.length?{secs}:{})}})}
+const withMainPrice=<T extends {name:string,price:number}>(fs:T[],price:number):T[]=>{const i=Math.max(0,fs.findIndex(f=>plain(f.name)==='completo'));return fs.map((f,k)=>k===i?{...f,price}:f)}
 function cmdCreateMenu(intent:Extract<Intent,{kind:'create_menu'}>,snap:Snapshot,keep:Keep):Cmd{
  const name=intent.name.replace(/\s+/g,' ').trim();if(!name)return res(R.CREATE_NEED_NAME)
  // 04/11 revisione: anche gli alias («crea il menu pranzo» col Menu Giorno già presente) contano come «c'è già»
@@ -520,12 +525,17 @@ function cmdCreateMenu(intent:Extract<Intent,{kind:'create_menu'}>,snap:Snapshot
  if(!sections.length&&like)sections=secsOf(snap,like).map(s=>s.name).filter((s,i,a)=>a.findIndex(x=>plain(x)===plain(s))===i)
  if(!sections.length){const st:State={kind:'ask_create',intent:{...intent,name}};if(keep)st.prev=keep;return res(R.askCreateSections(name),st)}
  const fixed=intent.price!==null||!!(like&&isFixed(like))
- const formulas=intent.formulas?.length?intent.formulas:intent.price!==null?[{name:'Completo',price:intent.price}]:like&&isFixed(like)?(like.formulas??[]).map(f=>({name:f.name,price:Number(f.price)})):[]
+ // 04/11 (prova avversaria): «come il menu cena» copia le opzioni CON nota e sottomenu (per nome, rimappati sui sottomenu nuovi); un prezzo
+ // detto («… a 40») vale per il Completo (o la prima opzione), le altre restano copiate
+ const copied=like&&isFixed(like)?likeFormulas(like,snap):[]
+ const formulas=intent.formulas?.length?intent.formulas:copied.length?(intent.price!==null?withMainPrice(copied,intent.price):copied):intent.price!==null?[{name:'Completo',price:intent.price}]:[]
  if(!confirmed(intent))return askConfirm({...intent,name,sections,formulas,like:like?{id:like.id}:null},R.confirmCreateMenu(name,sections,fixed?formulas:null),keep)
  const menuId=freshId(),secIds=sections.map(()=>freshId())
  const actions:MenuAction[]=[{kind:'create_menu',newMenuId:menuId,name,type:menuTypeOf(name)} as MenuAction]
  sections.forEach((s,i)=>actions.push({kind:'create_section',newSectionId:secIds[i]!,name:s,menuId,menuName:name} as MenuAction))
- if(fixed){actions.push({kind:'set_menu_pricing',menuId,name,value:'fisso'} as MenuAction);for(const f of formulas)actions.push({kind:'set_formula',menuId,menuName:name,formulaId:freshId(),isNew:true,name:f.name,price:f.price,before:null} as MenuAction)}
+ if(fixed){actions.push({kind:'set_menu_pricing',menuId,name,value:'fisso'} as MenuAction)
+  for(const f of formulas){const ids=(f.secs??[]).map(n=>secIds[sections.findIndex(x=>plain(x)===plain(n))]).filter(Boolean) as string[]
+   actions.push({kind:'set_formula',menuId,menuName:name,formulaId:freshId(),isNew:true,name:f.name,price:f.price,before:null,...(f.note?{note:f.note}:{}),...(ids.length?{sectionIds:ids}:{})} as MenuAction)}}
  return res(R.menuCreated(name,sections,fixed?formulas:null),IDLE,{actions,ctxMenuId:menuId,wrote:{menuId,secIds}})}
 // 04/11: «pubblica / nascondi il menu di Natale» (campo `active` del Menu: i clienti lo vedono o no). Niente «annulla»: si rifà col comando opposto.
 function cmdMenuVisible(intent:Extract<Intent,{kind:'menu_visible'}>,snap:Snapshot,keep:Keep):Cmd{

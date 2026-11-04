@@ -15,7 +15,7 @@ export type Intent=(
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
- |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,formulas?:{name:string,price:number}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
+ |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,formulas?:{name:string,price:number,/** 04/11 «come il menu X»: nota e sottomenu (per nome) dell'opzione copiata */note?:string|null,secs?:string[]}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
  |{kind:'menu_visible',menu:MenuPick,value:boolean}                            // 04/11 «pubblica / nascondi il menu di Natale»
  |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
  |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}

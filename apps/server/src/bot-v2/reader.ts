@@ -493,8 +493,9 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  let rest=m[1]!.trim(),named=false
  if(NAMED.test(rest)){rest=rest.replace(NAMED,'').trim();named=true}
  let like:MenuPick|null=null,price:number|null=null,sections:string[]=[]
+ // 04/11 (prova avversaria): il prezzo prima del «come…»: «come il menu cena a 40» perdeva il 40 dentro il nome del Menu da copiare
+ const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).replace(/\s+/g,' ').trim()}
  const lk=rest.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)like={id:ms[0]!.id};else if(ms.length>1)like={alias:'giorno'};rest=rest.slice(0,lk.index).trim()}
- const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).trim()}
  const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
  // «crea menu festa mettilo come menu del giorno»: il verbo appoggiato al «come…» non fa parte del nome
  rest=rest.replace(/\s+(?:mettil[oa]|fall[oa]|impostal[oa]|configural[oa]|fatt[oa]|strutturat[oa]|uguale|identic[oa]|e)$/i,'')
