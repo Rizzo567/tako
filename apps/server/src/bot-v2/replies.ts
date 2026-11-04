@@ -105,12 +105,12 @@ export const doubtLine=(d:{one:string,parts:string[]})=>'Un dubbio: *'+d.one+'* 
 export const DOUBT_FIRST='*Prima dimmi questo*\n\nNon ho ancora scritto niente.'
 export const DOUBT_AGAIN='*Non ho capito la risposta*'
 export const DOUBT_OK='*Ok*'
-export const PROPOSAL_DROPPED='*Annullato*\n\nLascio stare: non ho scritto niente.'
+export const PROPOSAL_DROPPED='*Lascio stare*\n\nNon ho scritto niente.'
 export const VOICE_YES_ASK='*Serve una conferma scritta*\n\nDal vocale non sono sicuro che sia un sì: non ho scritto niente.'
 export const droppedFromProposal=(names:string[])=>star(names.length>1?'Tolti dalla proposta':'Tolto dalla proposta')+'\n'+(names.length>2?bullets(names):andList(names)+'.')
 export const PROPOSAL_MERGED='*Aggiunto alla proposta*'
 export const ONE_PROPOSAL='*Una cosa alla volta*\n\nNon ho cambiato nulla: prima finiamo i piatti che mi hai già mandato, poi passiamo all’altro Menu.'
-export const PROPOSAL_EMPTY='*Annullato*\n\nNella proposta non resta niente: non ho scritto niente.'
+export const PROPOSAL_EMPTY='*Lascio stare*\n\nNella proposta non resta niente: non ho scritto niente.'
 
 // ---------- scrittura ----------
 export const alreadyThere=(items:{name:string,sec:string}[],menu:string)=>{const xs=items.map(i=>star(i.name)+' ('+i.sec+')')
@@ -130,7 +130,7 @@ export const dishNotFound=(names:string[],menu:string|null)=>{const w=menu?'nel 
  return star(names.length>1?'Non trovo i piatti':'Non trovo il piatto')+'\n\n'+(names.length>2?'Non ci sono '+w+':\n'+bullets(names)+'\n\nNon ho cambiato niente.':andList(names.map(star))+(names.length===1?' non c’è ':' non ci sono ')+w+': non ho cambiato niente.')+'\n\nScrivimi il nome come è in carta.'}
 export const sameDish=(names:string[])=>'*È già così*\n\n'+andList(names.map(star))+' resta com’è: non ho cambiato nulla.'
 export const swapNeedsPrice=(menu:string)=>'*Manca il prezzo*\n\nNel '+menuLabel(menu)+' il piatto nuovo vuole il prezzo: non ho cambiato nulla.\n\nScrivimelo, per esempio «togli la carbonara e metti la gricia a 12 euro».'
-export const NO_CHANGE='*Annullato*\n\nOk, non ho cambiato niente.'
+export const NO_CHANGE='*Lascio stare*\n\nOk, non ho cambiato niente.'
 
 // ---------- PDF ----------
 /** Ogni blocco del PDF nomina «PDF»: se il link non si può firmare il route (`pdfFailedIn`) toglie questi blocchi e mette la sua riga. */
