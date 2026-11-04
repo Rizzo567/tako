@@ -287,7 +287,14 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   const rows:FullMenuRow[]=[],missing:string[]=[]
   for(const s of r.sections)for(const d of s.dishes){if(!fixed&&d.price===null){missing.push(d.name);continue}rows.push({section:s.name,name:d.name,price:fixed?0:d.price!,description:'',evidence:''})}
   if(!rows.length)return PHOTO_MENU_EMPTY+(missing.length?'\n\nHo letto senza prezzo: '+missing.map(n=>'*'+safe(n)+'*').join(', ')+'. Scrivimi per esempio «'+safe(missing[0]!)+' a 9».':'')
-  const beforeW=structuredClone(w),{workspace:changed,summary}=replaceMenuContent(w,target.id,rows),next=workspaceSchema.parse(changed)
+  const beforeW=structuredClone(w),{workspace:changed,summary}=replaceMenuContent(w,target.id,rows)
+  // 04/11 (prova di Manuel): un sottomenu che il foglio non cita e che resta vuoto (es. «Antipasti» creato da una foto precedente) sparisce;
+  // restano, anche vuoti, i sottomenu che fanno parte di un'opzione di prezzo (Completo = Primi+Secondi+Contorni) e quelli con sotto-sezioni piene
+  {const m=changed.menus.find(x=>x.id===target.id) as any;if(m){const touched=new Set(summary.sections.map(x=>x.name)),inFormula=new Set<string>(((m.formulas??[]) as any[]).flatMap(f=>f.sectionIds??[]))
+   const hasChildren=(id:string)=>m.sections.some((c:any)=>c.parentSectionId===id&&c.items.length)
+   const dropped=m.sections.filter((x:any)=>!x.items.length&&!touched.has(x.name)&&!inFormula.has(x.id)&&!hasChildren(x.id)).map((x:any)=>x.id)
+   if(dropped.length){const gone=new Set(dropped);m.sections=m.sections.filter((x:any)=>!gone.has(x.id)&&!(x.parentSectionId&&gone.has(x.parentSectionId)&&!x.items.length))}}}
+  const next=workspaceSchema.parse(changed)
   const undoRec=await readUndo(tx,ctx.phone)
   if(deps.isExpired?.()||(deps.beginWrite&&!deps.beginWrite()))throw new Error('WhatsApp turn expired')
   writing=true

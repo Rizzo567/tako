@@ -136,6 +136,9 @@ const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mett
 /** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
 function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return j&&typeof j==='object'&&typeof j.mode==='string'?j.mode:null}catch{return null}}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
+ // 04/11 (prova di Manuel): alla proposta «Creo il Menu X…?», «no, si chiama menu festa» / «chiamalo menu festa» = stessa creazione col nome giusto
+ if(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'){const m=t.match(/(?:si\s+chiama|chiamal[oa]|chiamiamol[oa]|il\s+nome\s+e|nome|col\s+nome|dal\s+nome|intitolal[oa])\s*[:]?\s+(.+?)\s*$/i)
+  if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(nm)||/^men[uù]\b/i.test(nm)?capName(nm):'Menu '+capName(nm);const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare
  // 04/11 «Con quali sottomenu creo il Menu X?» → elenco di parole separate da virgola/«e» → scheda completa; «no» lascia stare
  if(state.kind==='ask_create'){if(NO.test(p))return rule({kind:'no'})
   // 04/11 revisione: solo un elenco di portate plausibili è la risposta («antipasti, primi, dolci»); «annulla», «sì», «mandami il menu cena»,
@@ -493,6 +496,8 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  const lk=rest.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)like={id:ms[0]!.id};else if(ms.length>1)like={alias:'giorno'};rest=rest.slice(0,lk.index).trim()}
  const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).trim()}
  const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
+ // «crea menu festa mettilo come menu del giorno»: il verbo appoggiato al «come…» non fa parte del nome
+ rest=rest.replace(/\s+(?:mettil[oa]|fall[oa]|impostal[oa]|configural[oa]|fatt[oa]|strutturat[oa]|uguale|identic[oa]|e)$/i,'')
  rest=rest.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').replace(/\s+(?:per|di)\s*$/i,'').trim()
  if(!rest||/\d/.test(rest))return null
  // «nuovo menu cena», «fammi un nuovo menu giorno»: il Menu esiste → non è una creazione (frase lasciata com'era prima: Haiku/altre regole); solo «crea…» risponde «c'è già»

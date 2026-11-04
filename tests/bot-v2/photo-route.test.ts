@@ -56,6 +56,14 @@ describe('foto del foglio col menu (v2)',()=>{
   // «annulla» (pila v1/v2) rimette il Menu Giorno com'era
   expect(all(r.menus[2])).toBe(all(r.menus[0]));expect(r.replies[1]).toContain('Annullato')})
 
+ it('seconda foto senza una sezione: il sottomenu vuoto creato dalla prima sparisce; i sottomenu delle opzioni di prezzo restano anche vuoti',async()=>{
+  const CENA_SHEET={is_menu:true,title:'Menu Giorno',doubts:[],sections:[{name:'Antipasti',dishes:[{name:'Tagliere',price:null}]},{name:'Primi',dishes:[{name:'Orecchiette',price:null}]},{name:'Secondi',dishes:[{name:'Lonza',price:null}]},{name:'Contorni',dishes:[{name:'Patate',price:null}]}]}
+  const o1=opus(CENA_SHEET),r1=await runConversation([{photo:{caption:'menu pranzo',bytes:JPG}}],'victoria',{anthropic:o1.handler})
+  expect(M(r1.menus[1],'Menu Giorno').sections.map((s:any)=>[s.name,s.items.length])).toEqual([['Antipasti',1],['Primi',1],['Secondi',1],['Contorni',1]])
+  // stessa partenza (menu[1]) → foto con solo Primi/Secondi: Antipasti (vuoto, non del Completo) sparisce; Contorni (nel Completo) resta vuoto
+  const o2=opus({...GIORNO,sections:GIORNO.sections.filter(s=>s.name!=='Contorni')}),r2=await runConversation([{photo:{caption:'menu pranzo',bytes:JPG}}],r1.menus[1],{anthropic:o2.handler})
+  expect(M(r2.menus[1],'Menu Giorno').sections.map((s:any)=>[s.name,s.items.length])).toEqual([['Primi',3],['Secondi',2],['Contorni',0]])
+  expect(r2.replies[0]).not.toContain('Antipasti')})
  it('menu alla carta: prezzi scritti, piatto senza prezzo non messo (ma detto), dubbi in coda; poi «tagliere a 12,50» corregge come sempre',async()=>{
   const o=opus(CARTA)
   const r=await runConversation([{photo:{caption:'',bytes:JPG}}],'victoria',{anthropic:o.handler})

@@ -61,3 +61,11 @@ describe('coda del prompt Whisper senza comandi eseguibili',()=>{
  it('niente «annulla» né «svuota» come frasi',async()=>{const {whisperTail,whisperServiceWords}=await import('../../apps/server/src/lib/twilio-menu-ai.js')
   expect(whisperTail).not.toMatch(/annulla|svuota/i);expect(whisperServiceWords).toMatch(/ANNULLA/);expect(whisperTail).toMatch(/16,90/)})
 })
+
+describe('prova dal telefono di Manuel 04/11 12:30',()=>{
+ it('«crea menu festa mettilo come menu del giorno» = Menu Festa come il Menu Giorno; alla proposta «no, si chiama menu festa» cambia il nome',async()=>{
+  const r=await runConversation(['crea menu festa mettilo come menu del giorno','no, si chiama menu della festa','sì'],'victoria')
+  expect(r.replies[0]).toMatch(/Creo il \*Menu Festa\* con i sottomenu Primi, Secondi e Contorni/);expect(r.replies[0]).not.toContain('Mettilo')
+  expect(r.replies[1]).toMatch(/Creo il \*Menu della Festa\*/);expect(r.replies[1]).not.toContain('Non ho capito')
+  expect(M(r.menus[3],'Menu della Festa')).toBeTruthy();expect(M(r.menus[3],'Menu Festa')).toBeFalsy()})
+})
