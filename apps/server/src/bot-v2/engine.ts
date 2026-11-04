@@ -828,7 +828,7 @@ function cmdMove(intent:Extract<Intent,{kind:'move_recent'}>,snap:Snapshot,keep:
 function cmdInfo(intent:Extract<Intent,{kind:'ask_info'}>,snap:Snapshot,keep:Keep):Cmd{
  if(intent.what==='presence'){const name=intent.name??'';if(!plain(name))return res(R.notUnderstood(ctxName(snap)))
   let menu:RuleMenu|null=null;if(intent.menu){const r=resolveMenu(intent.menu,snap);if(r.kind==='one')menu=r.menu}
-  const scope=menu?itemsOf(snap,menu):snap.items,hs=(findDish(name,scope).length?findDish(name,scope):findDish(name,scope,true)).filter(h=>!h.hidden)
+  const scope=menu?itemsOf(snap,menu):snap.items,hs0=findDish(name,scope),hs=(hs0.length?hs0:findDish(name,scope,true)).filter(h=>!h.hidden)
   if(!hs.length)return res(R.presenceNo(name,menu?.name??null))
   const av=hs.filter(h=>h.available!==false);if(!av.length)return res(R.presenceSoldOut(hs[0]!.name,hs[0]!.section,hs[0]!.menu))
   return res(R.presenceYes(av.slice(0,3),av.length>3))}

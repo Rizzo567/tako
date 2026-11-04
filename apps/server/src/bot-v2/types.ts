@@ -58,7 +58,7 @@ export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** 
  photo?:PendingPhoto,
  /** 04/11: ultimo prezzo scritto (un piatto o un'opzione), per «no, 14» / «anzi 14» entro 10 minuti */lastPrice?:LastPrice}
 export type LastPrice={at:number,menuId:string,dish?:string,formula?:string}
-export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],caption:string,add?:boolean}
+export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],add?:boolean}
 
 export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** 03/11: turno da vocale (trascrizione): un «sì» letto dal modello non scrive la proposta, si chiede per testo */voice?:true,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean,
  /** dal Saved, se più recente di 10 min: ultimo prezzo scritto (lo usa solo il lettore per «no, 14») */lastPrice?:LastPrice}

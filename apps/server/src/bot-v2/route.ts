@@ -319,7 +319,7 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
    if(r.title&&!byTitle.length&&!byCaption.length)return photoMenuNotFound(r.title,names)
    if(r.title||byCaption.length)return photoMenuWhich(names)
    // foglio senza titolo e senza Menu in didascalia: la lettura resta in sospeso 10 minuti, la risposta «giorno»/«cena» basta
-   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,caption,...(add?{add:true}:{})}
+   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,...(add?{add:true}:{})}
    // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
    const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
    await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
@@ -381,7 +381,7 @@ async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired
  * qualunque altro messaggio fa decadere la lettura (nessun altro effetto: il turno prosegue normale). */
 export function photoAnswerMenu(text:string,w:Workspace):string|null{
  const content=contentMenus(w),p=plainT(text);if(!p||p.split(' ').length>6)return null
- const FILL=/^(?:e|è|il|lo|la|l|del|della|di|per|quello|quella|menu|si|ok|va|bene|grazie|allora|e per|sono|sul|nel|al)$/
+ const FILL=/^(?:e|il|lo|la|l|del|della|di|per|quello|quella|menu|si|ok|va|bene|grazie|allora|sono|sul|nel|al)$/ // `p` è già senza accenti e diviso per spazi
  let hits=menusIn(text,content as any[]) as Workspace['menus'];if(!hits.length&&/\bcarta\b/.test(p))hits=content.filter(m=>/\bcarta\b/.test(plainT(m.name))) // «carta» = «Alla carta»
  if(hits.length!==1)return null
  const nameWords=new Set(plainT(hits[0]!.name).split(' '))
