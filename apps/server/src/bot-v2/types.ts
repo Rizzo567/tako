@@ -10,7 +10,7 @@ export type MenuPick={id:string}|{alias:string}|null
 export type ListPart={section:string,names:string[],doubts?:{one:string,parts:string[],at?:number}[]}
 export type Intent=(
  |{kind:'clear',menu:MenuPick,sections:string[]|'all',/** «tutto tranne X, Y»: piatti da tenere */keep?:string[]}
- |{kind:'list',menu:MenuPick,lists:ListPart[],replace:boolean,guessed?:boolean}
+ |{kind:'list',menu:MenuPick,lists:ListPart[],replace:boolean,guessed?:boolean,/** 04/11 «aggiungi anche X» con una proposta aperta: X si aggiunge alla proposta */add?:true}
  |{kind:'swap',menu:MenuPick,out:string[],in:string[],/** piatto nuovo con confini indovinati o dubbio («la gricia e le lasagne»): il motore propone invece di scrivere (§7.26) */guessed?:boolean}
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}

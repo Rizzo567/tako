@@ -529,7 +529,12 @@ export function voiceFix(s:string,voice=true):string{
   const c=wordNumber(y.toLowerCase());return c&&c>=10&&c<100?pre+' '+a+','+c:m})
  if(voice)s=s.replace(/\b(\d{1,3})\s+e\s+(\d{2})\b(?!\s*(?:piatt|port|prim|second|contorn|dolc|antipast|pizz))/gi,'$1,$2')
  return s}
+// 04/11 (prova avversaria): «aggiungi anche la tagliata» con una proposta aperta = aggiunta alla proposta (il motore la unisce), non un elenco nuovo
+const ADD_TOO=/\b(?:aggiung\w*|anche|pure)\b/
 export function readRules(text:string,snap:Snapshot,state:State):Intent|null{
+ const r=readRules0(text,snap,state)
+ return r&&r.kind==='list'&&!r.replace&&state.kind==='propose'&&ADD_TOO.test(plain(String(text??'')))?{...r,add:true}:r}
+function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  const raw=voiceFix(String(text??'').replace(/[🎤]/gu,' ').replace(/\s+$/,'').trim(),!!snap.voice);if(!plain(raw))return null
  const t=politeStrip(fixMealWords(shorthand(raw))).trim()||raw,p=plain(t),p0=plain(raw)
  // 1) risposta allo stato in sospeso (prima di tutto)

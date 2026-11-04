@@ -257,11 +257,19 @@ function mergeList(st:Propose,intent:Extract<Intent,{kind:'list'}>,snap:Snapshot
   const from=st.lists[0]!.secId,fromItems=new Set(itemsOf(snap,menu).filter(x=>x.sectionId===from).map(x=>x.id))
   const next=tidy({...st,lists:[{secId:to.id,names:st.lists[0]!.names}],clearIds:st.clearIds.filter(id=>!fromItems.has(id)),doubts:st.doubts.map(d=>({...d,secId:to.id}))})
   return res(proposalText(next,snap,'new',{guessed:!!next.confirm}),next)}
- const r=resolveLists(intent.lists,menu,snap,st.ctxSec),notes=listNotes(r,menu,snap)
+ // 04/11 (prova avversaria): «aggiungi anche la tagliata» (senza sottomenu) con la proposta su UN sottomenu = stesso sottomenu della proposta
+ const addOnly=!intent.replace&&intent.add===true
+ const r=resolveLists(intent.lists,menu,snap,st.ctxSec??(addOnly&&st.lists.length===1?st.lists[0]!.secId:undefined)),notes=listNotes(r,menu,snap)
  if(!r.lists.length)return withSectionAsk(res(R.join([r.notPlaced.length?null:R.notUnderstood(menu.name),...notes,proposalText(st,snap,'pending')]),st),menu,r.notPlaced,snap,st)
  const sp=spellFix(r.lists,menu,snap,r.doubts.map(d=>d.one));if(sp.lines.length)r.lists=sp.lists
  const newSecs=new Set(r.lists.map(l=>l.secId)),newNames=r.lists.flatMap(l=>l.names)
  const items=itemsOf(snap,menu),secOfItem=(id:string)=>items.find(x=>x.id===id)?.sectionId
+ // «aggiungi anche X» = X si AGGIUNGE alla proposta (stesso sottomenu: i piatti di prima e i «Tolgo …» restano), non la sostituisce
+ if(addOnly){const lists=[...st.lists.map(l=>{const add=r.lists.filter(x=>x.secId===l.secId).flatMap(x=>x.names).filter(n=>!l.names.some(y=>sameName(y,n)));return add.length?{...l,names:[...l.names,...add]}:l}),...r.lists.filter(x=>!st.lists.some(l=>l.secId===x.secId))]
+  const next=tidy({...st,lists,doubts:[...st.doubts,...r.doubts],confirm:!!st.confirm||!!intent.guessed})
+  if(visibleClear(next,snap).length)next.confirm=true
+  if(sp.lines.length){next.original={...(next.original??{}),...sp.original};next.confirm=true}
+  return withSectionAsk(res(proposalText(next,snap,'new',{guessed:true,notes,spell:sp.lines}),next),menu,r.notPlaced,snap,next)}
  let lists=st.lists.filter(l=>!newSecs.has(l.secId)).map(l=>({...l,names:l.names.filter(n=>!newNames.some(x=>sameName(x,n)))}))
  lists=[...lists,...r.lists]
  let clearIds=st.clearIds.filter(id=>!newSecs.has(secOfItem(id)??''))
