@@ -25,6 +25,7 @@ import {foodish} from '../lib/food-words.js'
 import {sameSection} from '../lib/twilio-menu-structure.js'
 import {dishCourse} from '../lib/owner-brain-sera.js'
 import type {Intent,MenuPick,ListPart,Snapshot,State} from './types.js'
+import {allCountMismatch} from './replies.js'
 
 type Dist<T>=T extends unknown?Omit<T,'confidence'|'source'>:never
 /** Intent senza `confidence`/`source` (le aggiunge `rule`). */
@@ -136,6 +137,9 @@ const MOVE=/^(?:(?:no|ok|si|allora)\s+)?(?:(?:sono|vanno|va|mettili|mettile|mett
 /** Scheda parcheggiata dal motore in `ask_menu.text` (`{v2:1,intent,prev,mode?}`); null se non è JSON. */
 function parkedMode(text:string):string|null{try{const j=JSON.parse(text);return j&&typeof j==='object'&&typeof j.mode==='string'?j.mode:null}catch{return null}}
 function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
+ // 04/11 (prova avversaria): «tutti e due» / «entrambi» con 3 opzioni toglieva l'Insalata mista da TRE Menu. Il numero detto deve tornare con
+ // le opzioni della domanda; altrimenti non è una risposta (il motore ripete la domanda dicendo quante sono). «tutti» resta tutti.
+ if((state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_section'||state.kind==='ask_pdf')&&allCountMismatch(p,state.options.length))return rule({kind:'other',text:t})
  // 04/11 (prova di Manuel): alla proposta «Creo il Menu X…?», «no, si chiama menu festa» / «chiamalo menu festa» = stessa creazione col nome giusto
  if(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'){const m=t.match(/(?:si\s+chiama|chiamal[oa]|chiamiamol[oa]|il\s+nome\s+e|nome|col\s+nome|dal\s+nome|intitolal[oa])\s*[:]?\s+(.+?)\s*$/i)
   if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(nm)||/^men[uù]\b/i.test(nm)?capName(nm):'Menu '+capName(nm);const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare

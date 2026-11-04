@@ -207,3 +207,8 @@ export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:
 /** foglio senza titolo e senza didascalia col nome del Menu: la risposta col nome basta (niente seconda foto) */
 export const photoAskMenu=(words:string[])=>'*Ho letto il foglio*. Per quale Menu è? Rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
 export const PHOTO_PROPOSAL_DROPPED='La proposta di prima è annullata: non l’ho scritta.'
+/** «tutti e due» quando le opzioni sono 3 (04/11): non scelgo a caso */
+export const allCountAgain=(n:number)=>'Le possibilità sono '+n+': non ho cambiato niente. Rispondi col numero, oppure scrivi *tutti* se le vuoi tutte.'
+/** «tutti e due», «entrambi», «tutti e tre»: quante cose dice; null se non dice un numero */
+export function allCount(p:string):number|null{const m=p.match(/^(?:(?:tutti|tutte)\s+e\s+(due|tre|quattro|cinque)|(entramb[ie]))$/);if(!m)return null;return m[2]?2:({due:2,tre:3,quattro:4,cinque:5} as Record<string,number>)[m[1]!]!}
+export const allCountMismatch=(p:string,options:number)=>{const n=allCount(p);return n!==null&&n!==options}

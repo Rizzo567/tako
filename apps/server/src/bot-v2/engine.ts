@@ -895,6 +895,8 @@ function stepInner(state:State,intent0:Intent,snap:Snapshot):StepResult{
   if(intent.kind==='no')return finish(res(R.NO_CHANGE),keep,snap)
   return stepInner(prev,intent,snap)}
  if(state.kind==='ask_menu'||state.kind==='ask_dish'||state.kind==='ask_pdf'||state.kind==='ask_section'||state.kind==='ask_price'||state.kind==='ask_formula_price'||state.kind==='ask_create'){
+  // 04/11: «tutti e due» con 3 opzioni non è una risposta: si ripete la domanda dicendo quante sono (mai «tutti»)
+  if(intent.kind==='other'&&'options' in state&&state.options.length>1&&R.allCountMismatch(plain(intent.text),state.options.length))return res(R.join([R.allCountAgain(state.options.length),askText(state,snap)]),state)
   const r=answerAsk(state,intent,snap);if(r){const {wrote:_w,...o}=r as Cmd;return o}
   // un «sì» che non risponde alla domanda la ripete (§7.22)
   if(intent.kind==='yes')return res(askText(state,snap),state)
