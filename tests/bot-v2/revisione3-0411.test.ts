@@ -70,3 +70,20 @@ describe('difetto 4: «elimina il menu nuovo / appena creato…» senza nome usa
  it('«elimina il menu di natale» (che non c\'è) resta «Non trovo questo Menu»',async()=>{
   const r=await runConversation(['elimina il menu di natale'],'victoria');expect(r.replies[0]).toContain('Non trovo questo Menu')})
 })
+
+describe('difetto 5: «ripristina il menu di prima» con una proposta aperta',()=>{
+ const SHEET=sheet('Menu Giorno',[['Primi',['Lasagne']],['Secondi',['Pollo']]])
+ it('se ripristina, dice che la proposta è annullata; il «sì» dopo non scrive la proposta',async()=>{
+  const {PHOTO_PROPOSAL_DROPPED}=await import('../../apps/server/src/bot-v2/replies.js')
+  const r=await runConversation([P(''),{wait:15},'i primi del menu cena sono carbonara, gricia','ripristina il menu di prima','sì'],'victoria',{anthropic:opus(SHEET)})
+  expect(r.replies[2].startsWith(PHOTO_PROPOSAL_DROPPED)).toBe(true);expect(r.replies[2]).toContain('*Ripristinato.*')
+  expect(secs(r.menus[4],'Menu Cena')).toEqual(secs(r.menus[0],'Menu Cena'))})
+ it('se non c\'è niente da ripristinare, la proposta resta viva e «sì» la scrive',async()=>{
+  const {PHOTO_PROPOSAL_DROPPED}=await import('../../apps/server/src/bot-v2/replies.js')
+  const r=await runConversation(['i primi del menu cena sono carbonara, gricia','ripristina il menu di prima','sì'],'victoria')
+  expect(r.replies[1]).toContain('Non trovo un menu di prima');expect(r.replies[1]).not.toContain(PHOTO_PROPOSAL_DROPPED)
+  expect(secs(r.menus[3],'Menu Cena')[0]).toEqual(['Primi',['Carbonara','Gricia']])})
+ it('già ripristinato: la proposta resta viva',async()=>{
+  const r=await runConversation([P(''),{wait:15},'ripristina il menu di prima','i primi del menu cena sono carbonara, gricia','ripristina il menu di prima','sì'],'victoria',{anthropic:opus(SHEET)})
+  expect(r.replies[3]).toContain('già ripristinato');expect(secs(r.menus[5],'Menu Cena')[0]).toEqual(['Primi',['Carbonara','Gricia']])})
+})

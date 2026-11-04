@@ -217,7 +217,10 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  // ---- da qui si scrive: un errore annulla tutta la transazione del webhook ----
  if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,photoJob.photo.add?'add':'partial',()=>{wrote=true})
   return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
- if(restoreJob)return restoreBeforeSheet(ctx,tx,row,w)
+ // revisione 3 04/11: come la foto, il ripristino che SCRIVE fa decadere la proposta/conferma aperta e lo dice; se non scrive (niente da
+ // ripristinare / già ripristinato) lo stato salvato non si tocca e la proposta resta viva
+ if(restoreJob){let wrote=false;const r=await restoreBeforeSheet(ctx,tx,row,w,()=>{wrote=true})
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
  if(res.undo){const rec=undoRec
   // il testo di «annulla» lo compone il route (come v1); `res.reply` (es. la proposta aperta ripetuta) resta in coda
@@ -387,7 +390,7 @@ export function photoAnswerMenu(text:string,w:Workspace):string|null{
 
 /** 04/11: «ripristina / rimetti il menu di prima» nel v2 = la copia di sicurezza salvata prima dell'ultima foto o dell'ultimo «menu intero»
  * (stessa versione `snapshotLabel` e stessi testi di v1), solo per quel Menu; con «annulla» per 10 minuti (pila v1/v2). */
-async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Workspace):Promise<string>{
+async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Workspace,onWrite:()=>void):Promise<string>{
  const now=Date.now(),rows=await tx.execute(sql`SELECT revision,label,snapshot FROM menu_workspace_versions WHERE restaurant_id=${ctx.tenant} AND (label LIKE ${snapshotLabel+'%'} OR label LIKE ${restoredLabel+'%'}) ORDER BY revision DESC LIMIT 1`) as any[]
  const last=rows?.[0];if(!last)return fullMenuCopy.restoreNone
  const label=String(last.label);if(label.startsWith(restoredLabel))return fullMenuCopy.restoreDone
@@ -395,6 +398,7 @@ async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Worksp
  const restored=restoreMenuFrom(w,parsed.data,menuId);if(!restored)return fullMenuCopy.restoreNone
  const next=workspaceSchema.parse(restored),name=w.menus.find(m=>m.id===menuId)?.name??'Menu'
  const undoRec=await readUndo(tx,ctx.phone)
+ onWrite()
  const saved2=await applyBotChange(ctx.tenant,ctx.actor,['WhatsApp: ripristino menu di prima (bozza)',restoredLabel+menuId],{expectedPublishedRevision:row.revision,next,replaceMenuIds:[menuId],draftBackupLabel:'Bozza prima di WhatsApp (ripristino '+name+')',notice:'Da WhatsApp è stato ripristinato il menu di prima «'+name+'»: le modifiche non pubblicate di quel Menu sono state sostituite. Le trovi in Storico versioni.'},tx as unknown as DB)
  const rec=undoRecordFor(w,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
  await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:menuId,ctxAt:now})
