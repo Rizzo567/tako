@@ -1,4 +1,15 @@
-# Bot v3 — stato (aggiornato 06/11/2026 14:55 — v243 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 15:10 — v244 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 15:05 — v244 online (edge v242, sha `80d3a950…`): «crea il menu» a domande (motore v2, vale per tutti)
+- Decisione Manuel (per i due Menu nuovi di Luisa a Victoria): «crea il menu di Natale» senza struttura → «Come lo facciamo? 1. Un prezzo unico 2. Come il Menu Giorno:
+  Completo 12 € / Solo primo 9 € / Solo secondo 10 € 3. Alla carta» (numero o parole: «come il menu giorno», «alla carta», «45»); prezzo unico → «Quanto costa il … completo?»;
+  poi i sottomenu (copiati se «come il menu X»); poi la conferma. Tutto ciò che è già nella frase si salta. Tutto a regole. La domanda «tieni i prezzi copiati?» è stata
+  provata e tolta (una domanda in più; il prezzo diverso si dice nella frase o si cambia dopo).
+- Codice: `bot-v2/{types,reader,engine,replies}.ts` (stato `ask_create` con `stage` kind/price/sections). Corpus `tests/bot-v2/corpus/crea-menu.json` CM-6…CM-10; due prove
+  unitarie allineate. Prove: bot-v2 1066/1066, replay reale 28/28, bot-v3 959/959 (benche `_rev4/_rev5` saltano senza `REV4_CASES`/`REV5_CASES`), tsc, lazy-boot.
+- Rilascio: fusione a tre vie online v243 / base (albero committato) / nuovo: delta 74 righe tutte bot-v2, 0 righe bot-v3. `release-backend-v244.mjs --apply`, verify-post
+  matches:true, probe eu-central-1. Ritorno `release-v243/`. Commit a154fc5a.
+- Limite: la riga «compreso …» del PDF per un Menu nuovo va impostata dalla dashboard (non esiste un'azione del bot).
 
 ## 06/11 14:52 — v243 online (edge v241, sha `73e8efc2…`): revisione 5 (nomi e promesse del piano)
 - Secondo giro di revisori Opus 5.5; il primo (nomi) ha trovato 7 bloccanti, 10 alti, 8 medi su 878 nomi e 110 conversazioni (rapporto `docs/bot-v3/revisione-2026-11-06/review-5-nomi.md`,
