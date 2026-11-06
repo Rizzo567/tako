@@ -1,4 +1,20 @@
-# Bot v3 — stato (aggiornato 06/11/2026 15:10 — v244 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 15:45 — v245 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 15:40 — v245 online (edge v243, sha `4758e5f6…`): foto col titolo nuovo → Menu nuovo; risposte alla foto anche sul v3
+- Idea di Manuel: foglio con un titolo che non è un Menu del locale («Menu di Natale») → «Lo creo nuovo con i N piatti del foglio? Rispondi *nuovo*. Se invece è per un
+  Menu che c'è già, rispondi «giorno», «cena»…». Al «nuovo» (o al nome del titolo «natale», o «crea il menu X», anche con un nome diverso dal titolo): intento
+  `create_menu` forzato con i sottomenu del foglio e la struttura dedotta (prezzi sotto ai piatti = alla carta; `menu_prices` «Completo 45 / Solo primo 20» = opzioni
+  fisse; prezzo nel titolo «Menu di Natale 45 €» = unico; niente prezzi = la domanda a numeri di v244). Riepilogo con «Ci metto subito i N piatti letti dal foglio.»,
+  al «sì» Menu nascosto + piatti nella STESSA scrittura (`photoIntoCreated`). Foglio senza titolo + «nuovo» → «Come si chiama il Menu nuovo?». Titoli generici
+  («Menù di oggi», «Menu fisso», «della casa») e fogli parziali/aggiunte restano come prima. Didascalia «ecco il menu di natale» senza titolo = titolo.
+- Il foglio col titolo nuovo resta in sospeso mentre il motore chiede com'è fatto il Menu / la conferma (`photoCarry`); lì «come il menu giorno» è una risposta
+  al motore e NON riscrive il Menu Giorno col foglio. Ogni altro messaggio lo fa decadere come prima; «nuovo» dopo 10 minuti → «La foto di prima è scaduta».
+- **Falla chiusa sul v3**: `bot-v3/route.ts` non gestiva le risposte al foglio in sospeso («giorno»/«cena», «ripristina il menu di prima»): sui locali v3
+  (PortoFranco, prova) si perdevano. Ora usa le stesse funzioni del v2 (`applyPhotoSheet`, `restoreBeforeSheet`, `photoFollowUp`…); harness v3 con le foto.
+- Codice: `bot-v2/route.ts` (photoNewTitle, photoFollowUp, sheetIntent, photoConfirmNote, photoCarry, photoIntoCreated), `replies.ts` (photoMenuNew, PHOTO_NEW_NAME,
+  PHOTO_NEW_EXPIRED, photoNewConfirmLine, photoIntoNewMenu), `reader.ts` (createMenuName, «menù» → «Menu»), `types.ts` (PendingPhoto.title/titlePrice).
+  Prove: `tests/bot-v2/photo-new-menu.test.ts` (11), `tests/bot-v3/photo-new-menu.test.ts` (2); bot-v2 1077/1077, bot-v3 961/961, replay reale, tsc, lazy-boot.
+- Rilascio: delta 254 righe identico a base→nuovo; primo `--apply` caduto prima del deploy (riprovato: ok). Ritorno `release-v244/`. Commit b41894dc.
 
 ## 06/11 15:05 — v244 online (edge v242, sha `80d3a950…`): «crea il menu» a domande (motore v2, vale per tutti)
 - Decisione Manuel (per i due Menu nuovi di Luisa a Victoria): «crea il menu di Natale» senza struttura → «Come lo facciamo? 1. Un prezzo unico 2. Come il Menu Giorno:
