@@ -1,4 +1,17 @@
-# Bot v3 — stato (aggiornato 06/11/2026 12:30 — v237 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 12:55 — v238 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 12:52 — v238 online (edge v236, sha `aabf1945…`): confronto diretto v2 ↔ v3
+- Banco testa a testa su 800 messaggi generati (stesso seme, stesso menu Victoria, sequenza scritta A, B, C come verità): scritti puliti 400, scritti con una
+  domanda 200, vocali 200. Esito (v2 → v3): **persi in silenzio 17+9+2 → 0+2+0; scritti sbagliati 19+4+13 → 3+3+4; ok 6+6+3 → 387+166+180**. I 10 «sbagliati/persi»
+  residui del v3 letti uno a uno: domande di conflitto §1.18, letture intere identiche al v2 («svuota i primi e poi svuota i contorni del menu giorno»),
+  «elimina il menu cena + svuota i primi» (v3: svuota i primi e chiede dell'elimina; v2: legge «svuota» come risposta). Nel banco il modello è finto: il v2 su un
+  messaggio misto in produzione fa UNA cosa e perde le altre (è il suo disegno), qui conta come «non capito e detto».
+- Corretto da quel banco: «mandami il menu alla carta nei dolci metti il tiramisù a 5» (voce) scriveva senza piano (la guardia «alla carta» bloccava il taglio davanti
+  a «nei dolci metti»); «in umido è finito» non è una locuzione; code di prezzo con nomi fino a 5 parole.
+- Banco statistico (`BOT_V3_STATS=1`): corpus v2 680/680 per entrambi (v3 = v2 sui messaggi singoli, 105 vs 104 letture del modello); casi misti 140/140 v3 contro
+  14/140 v2; coppie «A e B» 40/40 contro 0/40; ms per messaggio 7,7 (v3) vs 7,9 (v2) sul corpus, 24,9 vs 17,1 sui misti (più passi).
+- Prove: 863 + 26 segmentatore, fuzz 0/600, 0/250, vocali 0/300, tsc, lazy-boot. Delta 14 righe. Ritorno `release-v237/`.
+
 
 ## 06/11 12:27 — v237 online (edge v235, sha `e6d85fa4…`): giro 5, dal modello vero sul menu di PortoFranco
 - Banco vivo (8 frasi stile Ale sul menu vero di PortoFranco, 7 chiamate Haiku, media 1,6 s): letture buone; due migliorie fatte: (1) un passo incerto del modello
@@ -56,7 +69,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v237 (edge v235, sha `e6d85fa4…`; prima v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v238 (edge v236, sha `aabf1945…`; prima v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

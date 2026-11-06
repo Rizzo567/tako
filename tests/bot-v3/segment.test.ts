@@ -44,7 +44,10 @@ describe('segmentatore — vocali (06/11 giro 3)',()=>{
   ['la bruschetta a 7 la margherita a 8 mandami il menu cena',['la bruschetta a 7','la margherita a 8','mandami il menu cena']],
   ['togli le zucchine trifolate dal menu cena togli la bruschetta',['togli le zucchine trifolate dal menu cena','togli la bruschetta']],
   ['togli le zucchine trifolate dal menu cena e togli la marinara',['togli le zucchine trifolate dal menu cena','togli la marinara']],
-  ['togli la caprese e nei dolci metti il tiramisù',['togli la caprese','nei dolci metti il tiramisù']]]
+  ['togli la caprese e nei dolci metti il tiramisù',['togli la caprese','nei dolci metti il tiramisù']],
+  ['mandami il menu alla carta nei dolci metti il tiramisù a 5',['mandami il menu alla carta','nei dolci metti il tiramisù a 5']],
+  ['nei contorni del menu cena metti patate lesse il merluzzo in umido è finito svuota i contorni del menu giorno',['nei contorni del menu cena metti patate lesse','il merluzzo in umido è finito','svuota i contorni del menu giorno']],
+  ['nei primi del menu giorno metti la carbonara la tagliata rucola e grana a 22',['nei primi del menu giorno metti la carbonara','la tagliata rucola e grana a 22']]]
  for(const [t,want] of cases)it(t,()=>{expect(segment(t,{voice:true})).toEqual(want)})
  it('senza voce non si taglia sul verbo nudo',()=>{expect(segment('togli la caprese metti la bruschetta a 7')).toEqual(['togli la caprese metti la bruschetta a 7'])})})
 
