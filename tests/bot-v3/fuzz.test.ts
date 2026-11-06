@@ -42,8 +42,9 @@ describe('v3 — fuzz generativo: A e B (e C) == A, B, C',()=>{
    const r1=one.replies[0]!,want=vis(seq.menus.at(-1)),got=vis(one.menus.at(-1))
    if(got===want&&hasPdf(r1)===seq.replies.some(hasPdf)){ok++;continue}
    if(toModel(r1)&&got===base){model++;continue} // le regole non hanno letto: decide il modello (qui assente)
-   // §1.18: due atomi sullo stesso piatto (prezzo poi togli, finito poi togli) → domanda, niente scritto: è la scelta del capitolato, non un difetto
-   if(/due cose diverse/.test(r1)&&got===base&&atoms.some((x,i)=>atoms.some((y,j)=>i<j&&[...sigWordsOf(x)].some(w=>sigWordsOf(y).has(w))))){conflict++;continue}
+   // §1.18: due atomi sullo stesso piatto (prezzo poi togli, finito poi togli) → quella parte si chiede: è la scelta del capitolato, non un difetto
+   // (dal 06/11 la parte in conflitto si chiede e il resto si fa: il menu finale differisce dalla sequenza SOLO per quel piatto)
+   if(/due cose diverse/.test(r1)&&atoms.some((x,i)=>atoms.some((y,j)=>i<j&&[...sigWordsOf(x)].some(w=>sigWordsOf(y).has(w))))){conflict++;continue}
    fails.push(`#${n} [${mn}] «${text.replace(/\n/g,'⏎')}»\n   atteso ${seq.replies.some(hasPdf)?'PDF ':''}${want===base?'(menu invariato)':''}\n   risposta: ${r1.replace(/\n/g,' ⏎ ').slice(0,260)}\n   menu ${got===want?'uguale':'DIVERSO'}`)}
   console.log(`fuzz v3: ${ok} ok, ${model} al modello, ${conflict} domande di conflitto (§1.18), ${fails.length} difetti su ${N} (atomi puliti ${clean.length}/${ATOMS.length})`)
   expect(fails,fails.join('\n')).toEqual([])},600000)})

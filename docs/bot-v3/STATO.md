@@ -1,7 +1,20 @@
-# Bot v3 — stato (aggiornato 06/11/2026 11:05 — v232 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 11:15 — v233 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 11:12 — v233 online (edge v231, sha `12094c82…`): dal primo vocale vero di Ale
+- Ale (PortoFranco, 10:35, vocale): «Puoi cambiare il prezzo degli arrosticini a 7 euro, nascondermi guacamole nachos e cambiare il prezzo degli arrosticini a
+  8 euro?» → v232: «Nel messaggio c’è una parte che non ho capito» (segmentatore senza infiniti/clitici → tutto a Haiku; Haiku leggeva bene ma dava fiducia
+  0,7 al terzo passo, il conflitto 7 vs 8). Ora (verificato sul menu vero di PortoFranco, dalle regole, senza modello): «*Ho capito così, in ordine* 1. Tolgo
+  *GUACAMOLE NACHOS* … Su *ARROSTICINI* mi dici due cose diverse (7 € e 8 €): questa parte non la faccio, riscrivimela con quella giusta.»
+- Cambi (solo v3): segmentatore con infiniti e clitici («cambiare», «nascondermi», «mandarmi», …) e cortesia di richiesta («puoi…?», «mi potresti…», «riesci a…»,
+  col «?» finale); `tidy` traduce gli infiniti in imperativo per il lettore v2; **conflitti §1.18 prima della piega e nel piano** (`planConflicts`: due prezzi,
+  finito+tolto, prezzo+tolto sullo stesso piatto → quella parte si chiede, il resto si fa/propone; prima si buttava tutto); vocale misto = sempre piano anche
+  con un passo solo rimasto; `planUnclear` nomina la parte non capita; nomi dei piatti come in carta nel piano (`inCarta`). Casi `V3R-114…116`, V3R-24/25/80/84 aggiornati.
+- Prove: 858/858 + fuzz 600 (594 ok, 1 al modello, 3 conflitti, 0 difetti), tsc, lazy-boot. Delta 145 righe, zero `bot-v2/`. Ritorno: `release-v232/`.
+- Il primo vocale di Ale (09:42, locale ancora su v2) ha avuto «Non ho capito» dal v2: trascrizione non salvata (il v2 non scrive la cronologia in quel caso).
+
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v232 (edge v230, sha `d4ca7e5c…`, verify-post matches:true, webhook 200 in eu-central-1 app ~350–680 ms). Delta sull'online v229: 124 righe,
+- **Online**: v233 (edge v231, sha `12094c82…`; prima v232 edge v230 alle 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

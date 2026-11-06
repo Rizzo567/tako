@@ -350,8 +350,8 @@
      "expect": {
       "same": true,
       "reply": [
-       "non ho capito",
-       "una per messaggio"
+       "Non ho capito una parte",
+       "Riscrivimi quella parte"
       ]
      }
     }
@@ -3754,7 +3754,7 @@
      "expect": {
       "same": true,
       "reply": [
-       "non ho capito",
+       "Non ho capito una parte",
        "Attenzione|Non li ho ancora|Penne al ragù"
       ],
       "notReply": [
@@ -3767,11 +3767,21 @@
      "m": "la caprese a 9, poi il nodino alla griglia è finito e togli la caprese",
      "expect": {
       "noModel": true,
-      "same": true,
       "reply": [
        "due cose diverse",
        "Attenzione|Non li ho ancora|Penne al ragù"
-      ]
+      ],
+      "available": {
+       "Menu Cena › Secondi › Nodino alla griglia": false
+      },
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "prices": {
+       "Alla carta › Antipasti di terra › Caprese": 10
+      }
      }
     },
     {
@@ -3786,7 +3796,7 @@
      }
     }
    ],
-   "note": "06/11: con il layout v231 (titoli in grassetto) la proposta ripetuta sotto una risposta fissa non deve portarsi dietro «*Non ho capito* / Scrivimi per esempio» del v2."
+   "note": "06/11: con il layout v231 (titoli in grassetto) la proposta ripetuta sotto una risposta fissa non deve portarsi dietro «*Non ho capito* / Scrivimi per esempio» del v2. 06/11: il conflitto sulla caprese (prezzo e togli) si chiede, il nodino finito si fa (prima si buttava tutto)."
   },
   {
    "id": "V3R-81",
@@ -5024,6 +5034,128 @@
       ],
       "reply": [
        "non l’ho capit|non le ho capite"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-114",
+   "source": "06/11 vocale vero di Ale (PortoFranco, trasposto su Victoria): «puoi cambiare… nascondermi… cambiare…?» letto dalle regole; due prezzi sullo stesso piatto → quella parte si chiede, il resto si propone (vocale = piano); «sì» fa il resto",
+   "start": "victoria",
+   "script": {
+    "Puoi cambiare il prezzo della bruschetta a 7 euro, nascondermi la caprese e cambiare il prezzo della bruschetta a 8 euro?": [
+     {
+      "kind": "price",
+      "name": "bruschetta",
+      "price": 7,
+      "menu": null,
+      "confidence": 0.9
+     },
+     {
+      "kind": "availability",
+      "name": "caprese",
+      "available": false,
+      "confidence": 0.85
+     },
+     {
+      "kind": "price",
+      "name": "bruschetta",
+      "price": 8,
+      "menu": null,
+      "confidence": 0.7
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "Puoi cambiare il prezzo della bruschetta a 7 euro, nascondermi la caprese e cambiare il prezzo della bruschetta a 8 euro?",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "1\\. Tolgo \\*Caprese\\*",
+       "Su \\*Bruschetta\\* mi dici due cose diverse \\(7 € e 8 €\\)"
+      ],
+      "notReply": [
+       "Non ho capito una parte",
+       "[Bb]ruschetta\\* a"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "prices": {
+       "Alla carta › Antipasti di terra › Bruschetta": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-115",
+   "source": "06/11: infiniti e «puoi…?» cortese nel segmentatore («cambiare», «togliere», «mandarmi»); un «?» finale non è una domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Puoi mettere la bruschetta a 7 euro, togliere la caprese e mandarmi il menu cena?",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "prices": {
+       "Alla carta › Antipasti di terra › Bruschetta": 7
+      },
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-116",
+   "source": "06/11: «non ho capito una parte» nomina la parte (passo other del modello) e non fa niente",
+   "start": "victoria",
+   "script": {
+    "la bruschetta a 7 e quella cosa che ti dicevo ieri": [
+     {
+      "kind": "price",
+      "name": "bruschetta",
+      "price": 7,
+      "menu": null,
+      "confidence": 0.9
+     },
+     {
+      "kind": "other",
+      "text": "quella cosa che ti dicevo ieri",
+      "confidence": 0.4
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "la bruschetta a 7 e quella cosa che ti dicevo ieri",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Non ho capito una parte",
+       "«quella cosa che ti dicevo ieri»"
       ]
      }
     }

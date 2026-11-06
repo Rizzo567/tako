@@ -1,5 +1,6 @@
 /** Bot titolare v3 — testi fissi aggiunti al v2 (le risposte dei singoli passi restano quelle di `../bot-v2/replies.ts`). Modulo puro. */
 import {menuLabel,andList,join,UNDO_TAIL,cap,PENDING_HEAD} from '../bot-v2/replies.js'
+import {plain} from '../lib/twilio-menu-ai.js'
 import type {Intent,Snapshot} from '../bot-v2/types.js'
 import type {MenuPick} from '../bot-v2/types.js'
 import {resolveMenu} from '../bot-v2/engine.js'
@@ -16,6 +17,10 @@ export const stripQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>!/\?|^(?:Ris
 export const PLAN_HEAD='*Ho capito così, in ordine*'
 export const PLAN_TAIL='*Non ho ancora fatto niente*: rispondi *sì* e faccio tutto, oppure *no* e rimandami tutto corretto.'
 export const planQuestion=(lines:string[])=>join([PLAN_HEAD,lines.map((l,i)=>(i+1)+'. '+l).join('\n'),PLAN_TAIL])
+/** 06/11 (vocale di Ale): la parte poco chiara si nomina */
+export const planUnclear=(what0:string[])=>{const what=[...new Set(what0)];return '*Non ho capito una parte*\n\n'+(what.length?'Non sono sicuro di: '+andList(what.map(w=>'«'+w.slice(0,80)+'»'))+'. Non ho fatto niente.':'Nel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.')+'\n\nRiscrivimi quella parte da sola, poi il resto.'}
+/** §1.18 già nel piano (06/11): due prezzi/disponibilità diverse sullo stesso piatto nello stesso messaggio → quella parte non si fa, si dice; il resto va avanti */
+export const planConflict=(name:string,what:string[])=>'Su *'+name+'* mi dici due cose diverse ('+andList(what)+'): questa parte non la faccio, riscrivimela con quella giusta.'
 export const PLAN_UNCLEAR='*Non ho capito una parte*\n\nNel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.\n\nMandami le richieste una per messaggio, per esempio «togli la lasagna» e poi «mandami il menu».'
 export const PLAN_DROPPED='*Lascio stare*\n\nOk, lascio stare: non ho fatto niente.'
 export const PLAN_YES_OR_NO='Qui mi serve solo *sì* o *no*:'
@@ -45,8 +50,11 @@ function menuOf(pick:MenuPick|'all'|{ids:string[]}|undefined,snap:Snapshot):stri
 const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!need)return '';const m=menuOf(pick,snap);return m?' del '+m:''}
 /** Un passo del piano letto dal modello, detto in una riga (§1.17): il titolare deve vedere ESATTAMENTE cosa farò. `ctxMenu` = il Menu
  * nominato da un passo precedente dello stesso piano: un elenco senza Menu dopo «svuota il menu cena» va lì. */
+const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);return snap.items.find(it=>plain(it.name)===p)?.name??snap.items.find(it=>plain(it.name).includes(p)||p.includes(plain(it.name)))?.name??n}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
- const i=i0,snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
+ const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
+ // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)
+ const i:Intent=(i0.kind==='price'||i0.kind==='availability')?{...i0,name:inCarta((i0 as any).name,snap)} as Intent:i0.kind==='remove'?{...i0,names:i0.names.map(n=>inCarta(n,snap))}:i0.kind==='swap'?{...i0,out:i0.out.map(n=>inCarta(n,snap))}:i0
  switch(i.kind){
   case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(star))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
