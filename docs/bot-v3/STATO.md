@@ -1,4 +1,16 @@
-# Bot v3 — stato (aggiornato 06/11/2026 14:20 — v242 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 14:55 — v243 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 14:52 — v243 online (edge v241, sha `73e8efc2…`): revisione 5 (nomi e promesse del piano)
+- Secondo giro di revisori Opus 5.5; il primo (nomi) ha trovato 7 bloccanti, 10 alti, 8 medi su 878 nomi e 110 conversazioni (rapporto `docs/bot-v3/revisione-2026-11-06/review-5-nomi.md`,
+  prove `tests/bot-v3/_rev5-*`): la mia `resolveDish` di v242 accettava sottostringhe e prefissi di una lettera («smash burger» → U.S.A BURGER, «pomodoro» → una pizza), distanza 2 su
+  nomi corti («fanta» → Fantasia), l'alias «stasera» sostituito dal Menu del passo prima, conflitti controllati prima della risoluzione, «togli X e Y» che perdeva Y se X era assente.
+- Corretto: parole intere; prefissi e refusi solo fra parole di 5+ lettere (+2); distanza ≤1 sotto le 8 lettere e stessa iniziale; `sameName` del v2 per l'esatto; ingrediente dentro
+  un nome = si chiede («in carta c'è solo *X*: se è quello…»); ambiguo = fuori dal piano con l'elenco dei candidati; omonimi esatti annunciati («ce n'è più di uno: ti chiedo quale al sì»);
+  alias risolti nel piano e mai sovrascritti dal contesto; conflitti dopo la risoluzione; nomi assenti tolti uno a uno dal passo; «rimetti X» appena tolto = nota annulla già nel piano.
+- Prove: 898/898, fuzz 0/600, 0/250, 0/300, banchi del revisore 5 senza falsi vicini. Delta 126 righe solo v3. Ritorno `release-v242/`.
+- Restano dal revisore 5 (medi/edge): prezzo su piatto di Menu fisso promesso nel piano (A9), sostituzione verso piatto nuovo senza prezzo (A10), numeri in lettere («quattro formaggi»),
+  «pizza/pinsa X», piatti nascosti preferiti ai visibili con nomi doppi (M8).
+
 
 ## 06/11 14:15 — v242 online (edge v240, sha `c13a09ea…`): dai test dal vivo di Manuel (10 vocali, locale di prova)
 - Problemi trovati da Manuel (chat 13:42–13:51): nome storpiato dal vocale accettato nel piano e scoperto solo al «sì» («tagliata ru con le grane»); conflitto attribuito a
@@ -107,7 +119,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v242 (edge v240, sha `c13a09ea…`; prima v241 13:20, v240 13:00, v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v243 (edge v241, sha `73e8efc2…`; prima v242 14:15, v241 13:20, v240 13:00, v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.
