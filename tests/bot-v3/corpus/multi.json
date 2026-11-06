@@ -5386,6 +5386,48 @@
      }
     ]
    }
+  },
+  {
+   "id": "V3R-124",
+   "source": "06/11 giro 4 (fuzz vocali): code di prezzo e disponibilità senza separatore nella trascrizione; «dal menu cena» non apre un pezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli le zucchine trifolate dal menu cena la margherita a 8 la siciliana è finita mandami il menu cena",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "1\\. Tolgo \\*Zucchine trifolate\\*",
+       "2\\. \\*Margherita\\* a 8 €",
+       "3\\. \\*Siciliana\\* finito",
+       "4\\. .*PDF"
+      ],
+      "notReply": [
+       "5\\. "
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Zucchine trifolate"
+       ]
+      },
+      "prices": {
+       "Alla carta › Pizze e calzoni › Margherita": 8
+      },
+      "available": {
+       "Alla carta › Pizze e calzoni › Siciliana": false
+      }
+     }
+    }
+   ]
   }
  ]
 }

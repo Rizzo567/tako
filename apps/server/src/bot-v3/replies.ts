@@ -71,7 +71,9 @@ const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);const exact=snap.items
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
  const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
  // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)
- const i:Intent=(i0.kind==='price'||i0.kind==='availability')?{...i0,name:inCarta((i0 as any).name,snap)} as Intent:i0.kind==='remove'?{...i0,names:i0.names.map(n=>inCarta(n,snap))}:i0.kind==='swap'?{...i0,out:i0.out.map(n=>inCarta(n,snap))}:i0
+ let i:Intent=(i0.kind==='price'||i0.kind==='availability')?{...i0,name:inCarta((i0 as any).name,snap)} as Intent:i0.kind==='remove'?{...i0,names:i0.names.map(n=>inCarta(n,snap))}:i0.kind==='swap'?{...i0,out:i0.out.map(n=>inCarta(n,snap))}:i0
+ // elenco senza Menu: se il sottomenu nominato esiste in UN solo Menu, è quello (06/11: «Nei *Dolci* del Menu da dirmi» diventava «Alla carta» dopo il «sì»)
+ if(i.kind==='list'&&!i.menu&&!snap.ctxMenuId){const secs=i.lists.map(l=>l.section).filter((x):x is string=>!!x);if(secs.length){const menus=new Set(snap.sections.filter(x=>secs.some(sc=>plain(x.name)===plain(sc))).map(x=>x.menu));if(menus.size===1){const m=snap.menus.find(x=>x.name===[...menus][0]);if(m)i={...i,menu:{id:m.id}} as Intent}}}
  switch(i.kind){
   case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(star))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')

@@ -1,4 +1,13 @@
-# Bot v3 — stato (aggiornato 06/11/2026 11:50 — v235 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 12:10 — v236 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 12:08 — v236 online (edge v234, sha `2fd53fdd…`): giro 4, banco fuzz dei vocali
+- Nuovo banco `tests/bot-v3/fuzz-vocali.test.ts` (300 trascrizioni senza punteggiatura: atomi uniti da spazio/« e »/« poi », tutto minuscolo; proprietà: piano
+  numerato senza scritture, dopo «sì» stesso menu della sequenza scritta): da 57 difetti a 0 (286 ok, 11 al modello, 3 conflitti).
+- Segmentatore vocale: code «articolo + piatto + a N» e «articolo + piatto + è finito» senza separatore → pezzi separati (`splitTails`: coda più corta dall'ultimo
+  articolo, solo se a sinistra resta una richiesta completa che non finisce con un verbo); «nei X [del menu Y] metti/togli» apre un pezzo; «dal menu cena» no
+  (è la provenienza di un togli). Nel piano un elenco senza Menu il cui sottomenu esiste in un solo Menu si descrive con quel Menu («Nei *Dolci* del Menu *Alla carta*»).
+- Prove: 861 + 23 segmentatore (V3R-124), fuzz vocali 0/300, fuzz 0/600, fuzz domande 0/250, tsc, lazy-boot. Delta 31 righe solo v3. Ritorno `release-v235/`.
+
 
 ## 06/11 11:48 — v235 online (edge v233, sha `a9673053…`): vocali senza punteggiatura
 - Nelle trascrizioni un verbo di comando all'imperativo apre un pezzo anche senza virgola né «e» («togli la caprese metti la bruschetta a 7 mandami il menu» → 3 passi
@@ -37,7 +46,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v235 (edge v233, sha `a9673053…`; prima v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v236 (edge v234, sha `2fd53fdd…`; prima v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.
