@@ -30,7 +30,8 @@ describe('foto col titolo nuovo → Menu nuovo (v2)',()=>{
  it('prezzi sotto ai piatti: «nuovo» → conferma alla carta coi sottomenu del foglio → «sì» crea il Menu nascosto coi piatti e i prezzi; senza prezzo detto',async()=>{
   const o=opus(CARTA),r=await runConversation([P(),'nuovo','sì'],'victoria',{anthropic:o.handler})
   expect(o.calls).toHaveLength(1)
-  expect(r.replies[0]).toContain('Il titolo è «Menu di Natale», ma qui non c\'è un Menu con quel nome.');expect(r.replies[0]).toContain('Lo creo nuovo con i 5 piatti del foglio? Rispondi *nuovo*.');expect(r.replies[0]).toContain('rispondi «giorno», «cena» o «alla carta».')
+  // 06/11 sera (Manuel): conferma UNICA: il riepilogo arriva con la foto; «nuovo» lo ripete, «sì» crea
+  expect(r.replies[0]).toContain('Il titolo è «Menu di Natale», ma qui non c\'è un Menu con quel nome: lo creo nuovo.');expect(r.replies[0]).toContain('*Creo il Menu di Natale*');expect(r.replies[0]).toContain('Ci metto subito i 5 piatti letti dal foglio.');expect(r.replies[0]).toContain('rispondi «giorno», «cena» o «alla carta».')
   expect(M(r.menus[1],'Menu di Natale')).toBeFalsy()
   expect(r.replies[1]).toContain('*Creo il Menu di Natale*');expect(r.replies[1]).toContain('Sottomenu: Antipasti e Primi.');expect(r.replies[1]).toContain('Alla carta');expect(r.replies[1]).toContain('Ci metto subito i 5 piatti letti dal foglio.\n\nVa bene?')
   expect(M(r.menus[2],'Menu di Natale')).toBeFalsy()

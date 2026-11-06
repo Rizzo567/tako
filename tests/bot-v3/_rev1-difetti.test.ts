@@ -36,7 +36,7 @@ describe('BLOCCANTE B3 — cortesia davanti al comando senza virgola (scritto): 
 describe('ALTA',()=>{
  it('A1 «togli la caprese e mi mandi il menu alla carta»: non deve rispondere «mi mandi non c’è nel menu»',async()=>{const {reply}=await run('togli la caprese e mi mandi il menu alla carta');expect(reply).not.toMatch(/\*mi mandi\* non c’è/)})
  it('A2 «metti la caprese e la bruschetta a 8»: niente domanda «mettere caprese: Giorno o Cena?» (la Caprese c’è già)',async()=>{const {reply}=await run('metti la caprese e la bruschetta a 8');expect(reply).not.toMatch(/mettere \*caprese\*/)})
- it('A3 «mi puoi dire se il merluzzo in umido è finito?»: è una domanda, non «Non trovo il piatto dire se…»',async()=>{const {reply}=await run('mi puoi dire se il merluzzo in umido è finito?');expect(reply).not.toMatch(/dire se il merluzzo/)})
+ it('A3 «mi puoi dire se il merluzzo in umido è finito?»: è una domanda, non «Non trovo il piatto dire se…»',async()=>{const {reply}=await run('mi puoi dire se il merluzzo in umido è finito?');expect(reply).not.toMatch(/Non trovo il piatto|\*dire se/)})
  it('A4 «no, togli la caprese» senza niente aperto: niente «questa parte non l’ho fatta»',async()=>{const {reply}=await run('no, togli la caprese');expect(reply).not.toMatch(/questa parte non l’ho fatta/)})
  it('A4 «sì, togli la caprese» senza niente aperto: niente «Non c’è niente da confermare» accanto alla scrittura',async()=>{const {reply}=await run('sì, togli la caprese');expect(reply).not.toMatch(/Non c’è niente da confermare/)})})
 

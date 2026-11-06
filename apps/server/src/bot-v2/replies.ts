@@ -206,6 +206,7 @@ export const whichMenuLike=(names:string[])=>'Come quale Menu?\n'+(names.length>
 export const confirmCreateMenu=(name:string,sections:string[],formulas:{name:string,price:number}[]|null)=>'*Creo il '+menuHead(name)+'*\n\n'+sectionsBlock(sections)+'\n\n'+formulasBlock(formulas)+'\n\nResta nascosto ai clienti finché non scrivi «pubblica il '+menuTitle(name)+'».\n\nVa bene? Rispondi *sì* per crearlo, *no* per lasciare stare.'
 export const menuCreated=(name:string,sections:string[],formulas:{name:string,price:number}[]|null)=>menuDone(name,'creato')+'\n\n'+sectionsBlock(sections)+'\n\n'+formulasBlock(formulas)+'\n\nÈ nascosto ai clienti: quando è pronto scrivi «pubblica il '+menuTitle(name)+'».\n\nOra scrivimi i piatti, per esempio «'+withArticle((sections[0]??'primi').toLocaleLowerCase('it'),'in')+' del '+menuTitle(name)+' metti …».'
 export const menuVisibilitySet=(name:string,value:boolean,items:number)=>value?menuDone(name,'pubblicato')+'\n\nOra i clienti lo vedono'+(items?'':' (per ora senza piatti)')+'.\n\nPer nasconderlo scrivi «nascondi il '+menuTitle(name)+'».':menuDone(name,'nascosto')+'\n\nI clienti non lo vedono più.\n\nPer rimetterlo scrivi «pubblica il '+menuTitle(name)+'».'
+export const menuMoved=(name:string,pos:number,total:number,wasAuto:boolean)=>menuDone(name,'spostato')+'\n\n'+(pos<=1?'Ora è il primo che vedono i clienti.':pos>=total?'Ora è l’ultimo.':'Ora è al posto '+pos+' su '+total+'.')+(wasAuto?'\n\nDa adesso l’ordine dei Menu è quello che decidi tu (prima seguiva l’ora del giorno). Per cambiarlo scrivimi per esempio «sposta il '+menuTitle(name)+' in fondo».':'')
 export const menuVisibilitySame=(name:string,value:boolean)=>'*Non ho cambiato nulla*\n\nIl '+menuLabel(name)+(value?' è già visibile ai clienti.':' è già nascosto ai clienti.')
 export const deleteMenuAgain='*Svuoto o elimino?*\n\nNon ho ancora cambiato niente.\n\nPer togliere solo i piatti scrivi *svuota*, per il Menu intero *elimina*, altrimenti *no*.'
 export const alreadyAvailable=(name:string)=>'*Già disponibile*\n\n'+star(name)+' non era segnato finito: non ho cambiato nulla.\n\nQuale piatto è tornato?'
@@ -299,13 +300,14 @@ export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:
 /** foglio senza titolo e senza didascalia col nome del Menu: la risposta col nome basta (niente seconda foto) */
 // 06/11 (Manuel): titolo del foglio che non è un Menu del locale → si offre di crearlo nuovo coi piatti letti («nuovo»), oppure il Menu che c'è già
 export const photoMenuNew=(title:string,words:string[],n:number)=>'*Ho letto il foglio*\n\nIl titolo è «'+title+'», ma qui non c\'è un Menu con quel nome.\n\nLo creo nuovo con '+(n===1?'l’unico piatto':(/^(?:8|11)/.test(String(n))?'gli ':'i ')+n+' piatti')+' del foglio? Rispondi *nuovo*.\n\nSe invece è per un Menu che c’è già, rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
+export const photoNewHead=(title:string)=>'*Ho letto il foglio*\n\nIl titolo è «'+title+'», ma qui non c\'è un Menu con quel nome: lo creo nuovo.'
 export const PHOTO_NEW_NAME='*Il foglio non ha un titolo*\n\nCome si chiama il Menu nuovo? Scrivimi per esempio «crea il menu di Natale» e ci metto i piatti letti.'
 export const PHOTO_NEW_EXPIRED='*La foto di prima è scaduta*\n\nPassati 10 minuti non la tengo più: rimandamela e rispondi *nuovo*.'
 /** riga nella conferma di creazione: i piatti del foglio entrano al «sì» */
 export const photoNewConfirmLine=(n:number)=>'Ci metto subito '+(n===1?'l’unico piatto letto':(/^(?:8|11)/.test(String(n))?'gli ':'i ')+n+' piatti letti')+' dal foglio.'
 /** coda alla creazione dalla foto: i piatti del foglio scritti nel Menu nuovo (prezzi solo alla carta), dubbi e piatti senza prezzo */
 export const photoIntoNewMenu=(menu:string,blocks:{sec:string,rows:{name:string,price:number|null}[]}[],o:{fixed:boolean,doubts:string[],missing:string[]})=>
- '*Dal foglio ho messo:*\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.rows.map(r=>'• '+r.name+(!o.fixed&&r.price!==null?' '+eurC(r.price):'')).join('\n')).join('\n\n')+
+ (blocks.length?'*Dal foglio ho messo:*\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.rows.map(r=>'• '+r.name+(!o.fixed&&r.price!==null?' '+eurC(r.price):'')).join('\n')).join('\n\n'):'*Dal foglio non ho messo nessun piatto*')+
  (o.doubts.length?'\n\n*Non ero sicuro di:*\n'+bullets(o.doubts)+'\n\nSe ho sbagliato scrivimi la correzione, per esempio «tagliere a 12,50» o «togli le patate».':'')+
  (o.missing.length?'\n\n*Senza prezzo, non messi:*\n'+bullets(o.missing)+'\n\nScrivimi «'+(o.missing[0]??'piatto')+' a 9» e l'+(o.missing.length>1?'i':'o')+' aggiungo.':'')+
  '\n\nPer toglierlo tutto scrivi «elimina il '+menuTitle(menu)+'».'

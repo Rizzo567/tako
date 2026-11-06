@@ -443,7 +443,7 @@ const KIND_OF:[RegExp,string[]][]=[
  [/\b(?:dimmi|dicci|quanto|quali|cosa\s+c|c\s?[eé]\b|ci\s+sono)/,['ask_info']],
  [/\bannull\w*/,['undo']],
  [/^(?:niente|basta|via|stop|non\s+(?:c\s?[eé]|abbiamo|ho|facciamo))\b/,['remove','availability','clear']],
- [/\bspost\w*/,['move_recent','correction']]]
+ [/\bspost\w*/,['move_recent','correction','menu_order']]]
 const stepNames=(s:Intent):string[]=>{const x=s as any;return [x.name,...(x.names??[]),...(x.out??[]),...(x.in??[]),...(x.keep??[]),...(Array.isArray(x.sections)?x.sections:[]),...(((x.lists??[]) as any[]).flatMap(l=>[...(l.names??[]),l.section]))].filter((n:unknown):n is string=>typeof n==='string'&&!!n)}
 const sigWords=(t:string)=>new Set(plain(t).split(' ').filter(w=>w.length>=4))
 export function uncovered(pieces:string[],steps:Intent[],_snap:Snapshot):string[]{

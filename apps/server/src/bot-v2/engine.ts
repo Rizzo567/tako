@@ -632,6 +632,13 @@ function cmdMenuVisible(intent:Extract<Intent,{kind:'menu_visible'}>,snap:Snapsh
  const m=mr.menu,n=itemsOf(snap,m).length
  if((m.active!==false)===intent.value)return res(R.menuVisibilitySame(m.name,intent.value),IDLE,{ctxMenuId:m.id})
  return res(R.menuVisibilitySet(m.name,intent.value,n),IDLE,{actions:[{kind:'set_menu_active',menuId:m.id,name:m.name,value:intent.value,items:n} as MenuAction],ctxMenuId:m.id})}
+// 06/11 (Manuel): «sposta il menu X in prima posizione»: l'ordine visto dai clienti diventa manuale (congelato com'è adesso) e il Menu va al posto detto
+function cmdMenuOrder(intent:Extract<Intent,{kind:'menu_order'}>,snap:Snapshot,keep:Keep):Cmd{
+ const mr=resolveMenu(intent.menu,snap,{ctxMenuId:ctxMenu(keep)})
+ if(mr.kind==='ask')return askMenuState(intent,mr.options,keep);if(mr.kind==='none')return menuNotFound(snap)
+ const m=mr.menu,total=snap.menus.length,position=intent.position==='last'?total:Math.max(1,Math.min(intent.position,total))
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Europe/Rome'}).format(new Date(snap.now)))||12
+ return res(R.menuMoved(m.name,position,total,!snap.manualOrder),IDLE,{actions:[{kind:'move_menu',menuId:m.id,name:m.name,position,hour} as MenuAction],ctxMenuId:m.id})}
 function execDeleteMenu(m:RuleMenu,snap:Snapshot):Cmd{
  const n=itemsOf(snap,m).length,secs=secsOf(snap,m)
  return res(R.join([R.menuDeleted(m.name,n,secs.map(s=>s.name)),R.UNDO_TAIL]),IDLE,{actions:[{kind:'delete_menu',menuId:m.id,name:m.name,withItems:true,items:n}],wrote:{menuId:m.id,secIds:secs.map(s=>s.id)}})}
@@ -717,6 +724,7 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'delete_menu':return cmdDeleteMenu(intent,snap,keep)
   case 'create_menu':return cmdCreateMenu(intent,snap,keep)
   case 'menu_visible':return cmdMenuVisible(intent,snap,keep)
+  case 'menu_order':return cmdMenuOrder(intent,snap,keep)
   case 'no':return res(R.NO_IDLE)
   case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){
    // solo l'ultimo gruppo: i piatti creati in coda con lo stesso Menu, nei sottomenu che quel Menu ha ancora

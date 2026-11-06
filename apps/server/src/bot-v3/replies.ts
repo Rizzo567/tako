@@ -57,6 +57,7 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   case 'pdf':return 'il PDF del menu'
   case 'formula_price':return 'il prezzo delle opzioni'
   case 'create_menu':return 'creare il '+menuLabel(String(x.name??'Menu'))
+  case 'menu_order':return 'spostare il '+(menuOf(x.menu,snap)||'Menu')
   default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
 /** articolo di un sottomenu: «i Primi», «gli Antipasti», «le Pizze», «la Caffetteria», «il Brunch» */
 /** lo svuota di un sottomenu con piatti passa dalla conferma del v2: nel piano si dice (R2-M5) */
@@ -163,6 +164,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
   case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price)+' (al sì ti chiedo conferma)':' (ti chiedo il prezzo)')
   case 'create_menu':return 'Creo il '+menuLabel(String((i as any).name??'Menu'))+' (ti chiedo com’è fatto)' // rev. 8 M7: mai «create_menu» grezzo
+  case 'menu_order':{const x=i as any;return 'Sposto il '+(menuOf(x.menu,snap)||'Menu')+(x.position==='last'?' in fondo':x.position===1?' in prima posizione':' al posto '+x.position)}
   case 'menu_visible':{const x=i as any;return (x.value?'Pubblico il ':'Nascondo il ')+(menuOf(x.menu,snap)||'Menu')+(x.value?' (i clienti lo vedranno)':' (i clienti non lo vedranno più)')} // rev. 6 A9: mai «Menu_visible» grezzo
   case 'correction':return star(i.phrase)+(i.how==='join'?' è un piatto solo':' sono piatti separati')
   case 'yes':return 'Confermo quello che avevo proposto'
@@ -215,3 +217,13 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  for(const p of tailP)push(p)
  // accanto a una scrittura «non ho cambiato niente» sarebbe falso: vale per QUELLA parte
  return (wrote?out.map(p=>p.replace(/[:,]\s*non ho cambiato (?:niente|nulla)\.?/g,': questa parte non l’ho fatta.').replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'Questa parte non l’ho fatta.').replace(/\bnon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'questa parte non l’ho fatta.')):out).join('\n\n')}
+
+/** 06/11 (Manuel, test dal telefono): «Non ho capito» dice COSA non ha capito e cosa sa fare con ciò che il messaggio nomina, al posto dei due esempi fissi */
+export function notUnderstoodAbout(text:string,snap:Snapshot):string{
+ const t=text.trim().replace(/\s+/g,' '),q='«'+(t.length>120?t.slice(0,120).replace(/\s+\S*$/,'')+'…':t)+'»',p=plain(t)
+ const menu=snap.menus.find(m=>{const n=plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'');return n.length>=3&&(' '+p+' ').includes(' '+n+' ')})
+ const dish=!menu?snap.items.find(i=>plain(i.name).length>=4&&(' '+p+' ').includes(' '+plain(i.name)+' ')):undefined
+ const can=menu?'Con il '+menuLabel(menu.name)+' posso: mandartelo in PDF, svuotarlo, eliminarlo, pubblicarlo o nasconderlo ai clienti, spostarlo di posizione («sposta il '+menuLabel(menu.name).replace(/\*/g,'')+' in prima posizione»), cambiare i prezzi delle opzioni.'
+  :dish?'Con *'+dish.name+'* posso: cambiare il prezzo («'+dish.name.toLocaleLowerCase('it')+' a 12»), segnarlo finito o di nuovo disponibile, toglierlo o rimetterlo, spostarlo in un altro sottomenu.'
+  :'Posso: aggiungere piatti («nei primi metti …»), cambiare prezzi («X a 12»), segnare finiti, togliere, mandare il PDF, creare, eliminare o spostare un Menu.'
+ return '*Non ho capito*\n\n'+q+'\n\n'+can+'\n\nSe era un’altra cosa, riscrivimela con parole semplici.'}

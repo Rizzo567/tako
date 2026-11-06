@@ -23,7 +23,7 @@ const all=(w:any)=>JSON.stringify(w.menus.map((m:any)=>[m.name,m.sections.map((s
 describe('foglio in sospeso sul v3',()=>{
  it('titolo nuovo: «nuovo» → conferma → «sì» crea il Menu coi piatti del foglio',async()=>{
   const r=await runConversation([P(),'nuovo','sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12],['Tortellini in brodo',11]]]]))})
-  expect(r.replies[0]).toContain('Rispondi *nuovo*');expect(r.replies[1]).toContain('*Creo il Menu di Natale*');expect(r.replies[1]).toContain('Ci metto subito i 2 piatti letti dal foglio.')
+  expect(r.replies[0]).toContain('lo creo nuovo.');expect(r.replies[0]).toContain('*Creo il Menu di Natale*');expect(r.replies[1]).toContain('*Creo il Menu di Natale*');expect(r.replies[1]).toContain('Ci metto subito i 2 piatti letti dal foglio.')
   expect(secs(r.menus[3],'Menu di Natale')).toEqual([['Primi',['Lasagne:12','Tortellini in brodo:11']]]);expect(r.replies[2]).toContain('*Dal foglio ho messo:*')})
  it('foglio senza titolo: «giorno» scrive il Menu Giorno; «ripristina il menu di prima» lo rimette',async()=>{
   const r=await runConversation([P(),'giorno','ripristina il menu di prima'],'victoria',{anthropic:opus(sheet(null,[['Primi',[['Lasagne',null]]]]))})

@@ -16,7 +16,8 @@ export type Intent=(
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
  |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,/** 06/11 flusso a domande: «a prezzo fisso» senza cifra, «alla carta» */fixed?:boolean,carta?:boolean,formulas?:{name:string,price:number,/** 04/11 «come il menu X»: nota e sottomenu (per nome) dell'opzione copiata */note?:string|null,secs?:string[]}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
- |{kind:'menu_visible',menu:MenuPick,value:boolean}                            // 04/11 «pubblica / nascondi il menu di Natale»
+ |{kind:'menu_visible',menu:MenuPick,value:boolean}
+ |{kind:'menu_order',menu:MenuPick,/** 1 = primo; 'last' = in fondo */position:number|'last'}            // 06/11 «sposta il menu di natale in prima posizione»                            // 04/11 «pubblica / nascondi il menu di Natale»
  |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
  |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}
  |{kind:'as_written'}                                                          // §7.35 «così com'è», «lascia così»: scrivi i nomi come li ho scritti
@@ -65,7 +66,7 @@ export type PhotoMode='whole'|'partial'|'add'
 /** modalità della lettura in sospeso, anche per le righe salvate col vecchio campo `add` */
 export const pendingMode=(p:Pick<PendingPhoto,'mode'|'add'>):PhotoMode=>p.mode==='whole'||p.mode==='partial'||p.mode==='add'?p.mode:p.add?'add':'partial'
 
-export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** 03/11: turno da vocale (trascrizione): un «sì» letto dal modello non scrive la proposta, si chiede per testo */voice?:true,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean,
+export type Snapshot={menus:RuleMenu[],sections:SectionRef[],items:MenuRef[],history:{role:'owner'|'bot',text:string,at:number}[],now:number,lexicon:Lexicon|null,/** 03/11: turno da vocale (trascrizione): un «sì» letto dal modello non scrive la proposta, si chiede per testo */voice?:true,/** 06/11: l'ordine dei Menu è già manuale (design.manualOrder) */manualOrder?:true,/** ultima scrittura del bot per questo numero (finestra «annulla» 10 min) */lastWriteAt?:number,/** dal Saved: Menu di contesto se più recente di 10 min (vince sulla cronologia; la cronologia si legge SOLO dai turni del titolare) */ctxMenuId?:string,/** dal Saved, se più recente di 10 min */recent?:Recent,/** il route lo mette a true quando una proposta è scaduta (31 min) prima di questo messaggio: il motore lo dice */expiredProposal?:boolean,
  /** dal Saved, se più recente di 10 min: ultimo prezzo scritto (lo usa solo il lettore per «no, 14») */lastPrice?:LastPrice}
 export type StepResult={actions:MenuAction[],reply:string,state:State,learn:SplitRule[],/** origine delle regole imparate (default 'clarify') */learnOrigin?:'correction'|'clarify',
  /** richiesta di PDF da soddisfare dal route (il motore non firma link) */pdf?:{menuIds:string[]},

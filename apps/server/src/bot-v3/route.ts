@@ -115,7 +115,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   // 06/11 (rev. 8/9): `voice` (il «sì» a voce letto dal modello non scrive; prezzi in lettere) e `lastPrice» («no, 14» dopo un prezzo) come nel route v2
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...((w as any).design?.manualOrder?{manualOrder:true as const}:{}),...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
   // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
   const t=tidy(text,{voice:deps.voice})||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
@@ -125,6 +125,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
    r=r?.toModel&&!h.actions.length&&!h.pdf&&!h.undo&&(h.state.kind==='idle'||h.state.kind==='names_ctx')&&/^\*Non ho capito/.test(h.reply)?{...r,toModel:undefined}:h} // rev. 7 A8: «Non trovo il piatto» → modello; se nemmeno lui capisce resta la risposta delle regole
   res=resumePending(r,older,snap,state)
   if(saved?.photo)res={...res,reply:photoConfirmNote(res.reply,res.state as State,saved.photo,now)}
+  if((state.kind==='idle'||state.kind==='names_ctx')&&/^\*Non ho capito\*\n\nScrivimi per esempio:/.test(res.reply))res={...res,reply:res.reply.replace(/^\*Non ho capito\*\n\nScrivimi per esempio:\n(?:• [^\n]*\n?)+/,R3.notUnderstoodAbout(text,snap)+'\n').replace(/\n+$/,'')} // 06/11 (Manuel): si dice cosa non si è capito
   if(deps.voice&&/^\*Non ho capito(?: una parte)?\*|^\*Non trovo il piatto\*/.test(res.reply))res={...res,reply:R.join([R3.heard(raw),res.reply])} // P4: un vocale non capito mostra la trascrizione
   {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
    for(const q of expiredQ){const what=q.intent?R3.subjectOf(q.intent,snap):(q.question?.split('\n')[0]??'');if(what)notes.push(R3.expiredQuestion(what))}
@@ -136,7 +137,8 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
 
  // ---- da qui si scrive: identico al v2 ----
  if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true},photoJob.photo.menuPrices??[])
-  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:wrote&&state.kind==='ask_plan'?R3.PLAN_LEFT+'\n\n'+r:r}
+  const fromPhotoConfirm=state.kind==='ask_confirm'&&(state as any).intent?.kind==='create_menu'&&!!photoJob.photo.title
+  return wrote&&(state.kind==='propose'||(state.kind==='ask_confirm'&&!fromPhotoConfirm))?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:wrote&&state.kind==='ask_plan'?R3.PLAN_LEFT+'\n\n'+r:r}
  if(restoreJob){let wrote=false;const r=await restoreBeforeSheet(ctx,tx,row,w,()=>{wrote=true})
   return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:wrote&&state.kind==='ask_plan'?R3.PLAN_LEFT+'\n\n'+r:r}
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt,photoUsed=false

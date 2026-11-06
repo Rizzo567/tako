@@ -12,6 +12,9 @@ export type StructAction=
  |{kind:'create_section',newSectionId:string,name:string,menuId:string,menuName?:string,parentSectionId?:string,parentName?:string,hidden?:boolean}
  // run Haiku 21/10 (decisione Manuel): mostrare/nascondere un intero Menu o Sottomenu (campo `active`); `items` = piatti dentro.
  |{kind:'set_menu_active',menuId:string,name:string,value:boolean,items:number}
+ // 06/11 (Manuel, test dal telefono «sposta il menu di natale mettilo in prima posizione»): ordine dei Menu. L'ordine pubblico di adesso (per ora del giorno,
+ // `hour` = ora locale del titolare) diventa l'ordine manuale (`design.manualOrder`) e il Menu va alla posizione detta (1 = primo).
+ |{kind:'move_menu',menuId:string,name:string,position:number,hour:number}
  |{kind:'set_section_active',sectionId:string,name:string,menuName?:string,value:boolean,items:number}
  // Menu a prezzo fisso (21/10): opzioni di prezzo (formule) e tipo di prezzo del Menu.
  |{kind:'set_formula',menuId:string,menuName:string,formulaId:string,isNew:boolean,name:string,price:number,before?:number|null,note?:string|null,/** solo per un'opzione nuova: i Sottomenu che comprende */sectionIds?:string[]}
@@ -26,7 +29,7 @@ export type StructAction=
  |{kind:'rename_section',sectionId:string,name:string,before?:string}
  // Prova dal vivo 21/10 sera («cambia il nome del menù da menù di verifica a menù di prova»): rinomina di un Menu (livello menus[]).
  |{kind:'rename_menu',menuId:string,name:string,before:string}
-export const STRUCT_KINDS=new Set(['delete','rename','move','create_section','rename_section','rename_menu','create_menu','delete_menu','delete_section','set_menu_active','set_section_active','set_formula','delete_formula','set_menu_pricing'])
+export const STRUCT_KINDS=new Set(['delete','rename','move','create_section','rename_section','rename_menu','create_menu','delete_menu','delete_section','set_menu_active','move_menu','set_section_active','set_formula','delete_formula','set_menu_pricing'])
 export const isStructAction=(a:{kind:string}):a is StructAction=>STRUCT_KINDS.has(a.kind)
 
 const fold=(s:string)=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
@@ -70,6 +73,8 @@ export function applyStructAction(w:any,a:StructAction):string{
  if(a.kind==='delete_formula'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.formulas=(m.formulas??[]).filter((x:any)=>x.id!==a.formulaId);return a.name}
  if(a.kind==='set_menu_pricing'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.pricing=a.value;return a.name}
  if(a.kind==='set_menu_active'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.active=a.value;return a.name}
+ if(a.kind==='move_menu'){const manual=w.design?.manualOrder===true,base:any[]=manual?[...w.menus]:orderDayMenus(w.menus,a.hour);const i=base.findIndex((m:any)=>m.id===a.menuId);if(i<0)throw new Error('Menu missing')
+  const m=base[i],rest=base.filter((x:any)=>x!==m),pos=Math.max(0,Math.min(a.position-1,rest.length));rest.splice(pos,0,m);w.menus=rest;w.design={...(w.design??{}),manualOrder:true};return a.name}
  if(a.kind==='set_section_active'){for(const m of w.menus){const sec=m.sections.find((x:any)=>x.id===a.sectionId);if(sec){sec.active=a.value;return a.name}}throw new Error('Section missing')}
  if(a.kind==='create_section'){const menu=w.menus.find((m:any)=>m.id===a.menuId)??w.menus.find((m:any)=>m.id===menuForSection(a.name,w));if(!menu)throw new Error('Menu missing');if(w.menus.some((m:any)=>m.sections.some((s:any)=>s.id===a.newSectionId)))return a.name
   if(a.parentSectionId){const pi=menu.sections.findIndex((s:any)=>s.id===a.parentSectionId);if(pi<0)throw new Error('Section missing');let at=pi+1;while(at<menu.sections.length&&menu.sections[at].parentSectionId===a.parentSectionId)at++;menu.sections.splice(at,0,{id:a.newSectionId,name:a.name,parentSectionId:a.parentSectionId,active:true,items:[]});return a.name}
@@ -168,3 +173,14 @@ function cleanName(raw:string,foldedPart:string):string|null{
  let name=out.replace(/[.,;:!?]+$/,'').replace(/^(?:il|lo|la|l'|i|gli|le)\s+(?=\S)/i,'').trim()
  if(!name||name.length>80)return null
  return cap(name)}
+
+// ---------- ordine dei Menu per ora del giorno: COPIA di apps/web/src/lib/menu-day-order.ts (la pagina pubblica usa quella; qui serve per congelarlo quando si passa all'ordine manuale) ----------
+const BREAKFAST=/colazion|breakfast|brunch|fruhstuck|petit-dejeuner|desayuno|pequeno-almoco|ontbijt|sniadanie|завтрак|الإفطار|早餐|朝食/
+export function dayMenuKind(menu:{name:string,type?:string}):string{
+ const name=menu.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ if(BREAKFAST.test(name)||BREAKFAST.test(menu.name.toLowerCase()))return 'breakfast'
+ if(['lunch','dinner','drinks'].includes(menu.type||''))return menu.type!
+ return /pranzo|lunch/.test(name)?'lunch':/drink|cocktail|bevande/.test(name)?'drinks':/cena|dinner|^menu$/.test(name)?'dinner':'other'}
+export function orderDayMenus<T extends {name:string,type?:string}>(menus:readonly T[],hour:number):T[]{
+ const order=hour>=6&&hour<16?['breakfast','lunch','dinner','drinks']:hour>=16&&hour<22?['breakfast','dinner','drinks','lunch']:['breakfast','drinks','lunch','dinner']
+ return menus.map((menu,index)=>({menu,index,rank:order.indexOf(dayMenuKind(menu))})).sort((a,b)=>(a.rank<0?order.length:a.rank)-(b.rank<0?order.length:b.rank)||a.index-b.index).map(x=>x.menu)}

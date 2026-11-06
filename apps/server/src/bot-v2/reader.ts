@@ -597,6 +597,17 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,...(carta?{carta:true}:{}),...(fixedSaid?{fixed:true}:{}),confidence:1,source:'rules'}}
 const SHOW=/^(?:pubblica(?:lo|la|mi)?|metti\s+on\s*line|attiva(?:mi|lo)?|rendi\s+visibile|fai\s+vedere|fa\s+vedere|mostra(?:mi|lo)?)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|on\s*line|sul\s+sito|sul\s+menu\s+digitale))?$/i
 const HIDE=/^(?:nascondi(?:lo|mi)?|metti\s+off\s*line|disattiva(?:lo)?|togli\s+dal\s+sito|togli\s+on\s*line|non\s+far\s+vedere|spegni)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|dal\s+sito|on\s*line|sul\s+sito))?$/i
+// 06/11 (test di Manuel): «sposta il menu di natale mettilo in prima posizione», «metti il menu cena per primo», «il menu giorno va in fondo», «menu drinks al terzo posto»
+const ORD_WORD:Record<string,number>={prima:1,primo:1,seconda:2,secondo:2,terza:3,terzo:3,quarta:4,quarto:4,quinta:5,quinto:5,sesta:6,sesto:6}
+const POS_RE=/(?:\b(?:in|al|alla|nella|come|per)\s+)?(?:(prima|seconda|terza|quarta|quinta|sesta)\s+(?:posizione|riga|fila)|(primo|secondo|terzo|quarto|quinto|sesto)\s+posto|\bper\s+(primo|ultimo)\b|\b(?:in\s+cima|all[’' ]?\s*inizio|in\s+alto|in\s+testa)\b|\b(?:in\s+fondo|alla\s+fine|in\s+coda|per\s+ultimo|in\s+ultima\s+posizione|all[’' ]?\s*ultimo\s+posto)\b|\b(?:posizione|posto)\s+(\d)\b)/i
+const ORD_VERB=/\b(?:spost\w*|metti\w*|mettil[oa]|porta\w*|portal[oa]|muovi\w*|va|vada|deve\s+(?:andare|stare|essere)|mettere)\b/i
+export function readMenuOrder(text:string,snap:Snapshot):Extract<Intent,{kind:'menu_order'}>|null{
+ const raw=text.replace(/[«»"“”']/g,'').trim();if(!/men[uù](?=\s|$)/i.test(raw)||!ORD_VERB.test(raw))return null
+ const pm=raw.match(POS_RE);if(!pm)return null
+ const position:number|'last'=pm[1]?ORD_WORD[pm[1].toLowerCase()]!:pm[2]?ORD_WORD[pm[2].toLowerCase()]!:pm[3]?(pm[3].toLowerCase()==='primo'?1:'last'):pm[4]?Number(pm[4]):/fondo|fine|coda|ultim/i.test(pm[0])?'last':1
+ const rest=raw.replace(POS_RE,' ').replace(ORD_VERB,' ').replace(/\b(?:il|lo|la|e|poi|anche|ai\s+clienti|nel\s+sito|sul\s+sito|nella\s+lista|dei\s+menu|tra\s+i\s+menu)\b/gi,' ').replace(/\s+/g,' ').trim()
+ const f=fullMenu(rest,snap.menus);const ms=f?[f]:menusIn(rest,snap.menus);if(ms.length!==1)return null
+ return{kind:'menu_order',menu:{id:ms[0]!.id},position,confidence:1,source:'rules'}}
 /** «pubblica il menu di Natale» / «nascondi il menu cena» → {kind:'menu_visible'}. «mostra il menu X» vale solo se X è un Menu nascosto (altrimenti è un PDF o un piatto). */
 export function readMenuVisible(text:string,snap:Snapshot):Extract<Intent,{kind:'menu_visible'}>|null{
  const raw=text.replace(/[«»"“”']/g,'').trim()
@@ -659,6 +670,7 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  if(UNDO.test(p)||UNDO.test(p0))return rule({kind:'undo'})
  // 3-bis) 04/11: «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro», «nuovo menu … come il menu giorno»; «pubblica / nascondi il menu X»
  {const c=readCreateMenu(t,snap);if(c)return rule(c)}
+ {const o=readMenuOrder(t,snap);if(o)return rule(o)}
  {const v=readMenuVisible(t,snap);if(v)return rule(v)}
  // 3a) §7.34: «come ieri» (non si torna al menu di ieri) e rinomina di Menu/sottomenu (si fa dalla dashboard) → other, mai un piatto
  if(/^(?:(?:ok|allora|no|anzi|scusa)\s+)*(?:(?:ri)?mett\w*\s+(?:tutto\s+)?|fai\s+|torna\s+|lascia\s+)?(?:come|com\s*era)\s+(?:ieri|l altro ieri|la settimana scorsa|l altra volta|sabato|domenica|lunedi|martedi|mercoledi|giovedi|venerdi)(?:\s+.{0,20})?$/.test(p)||RENAME.test(p))return rule({kind:'other',text:raw})

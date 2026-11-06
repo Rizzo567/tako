@@ -112,7 +112,7 @@ describe('revisione 8 — ciclo di vita',()=>{
   expect(r.replies[1]).toContain('svuot');expect(menuIds(r.menus[2])).toContain('Menu Giorno')})
  it('A6: foto col titolo mentre «crea il menu» è aperto: «nuovo» funziona',async()=>{
   const r=await runConversation(['crea il menu di natale',P(),'nuovo','sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12]]]]))})
-  expect(r.replies[1]).toContain('Rispondi *nuovo*');expect(r.replies[2]).toContain('*Creo il Menu di Natale*');expect(items(r.menus[4])['Menu di Natale › Primi › Lasagne'].price).toBe(12)})
+  expect(r.replies[1]).toContain('*Creo il Menu di Natale*');expect(r.replies[2]).toContain('*Creo il Menu di Natale*');expect(items(r.menus[4])['Menu di Natale › Primi › Lasagne'].price).toBe(12)})
  it('B1: «rimetti la caprese» dopo il «sì» a un piano rimette solo la Caprese (il prezzo confermato resta)',async()=>{
   const r=await runConversation([V('togli la caprese e la bruschetta a 7 e mandami il menu cena'),'sì','rimetti la caprese'],'victoria')
   const w=items(r.menus[3]);expect(w['Alla carta › Antipasti di terra › Bruschetta'].price).toBe(7);expect(w['Alla carta › Antipasti di terra › Caprese']).toBeTruthy()})
@@ -155,4 +155,29 @@ describe('chat di Ale 06/11 (v245) — correzioni v247',()=>{
  it('scritto, un solo passo incerto: resta incerto (nessuna scrittura diretta)',async()=>{
   const pf=PF(),reader=new FakePlanReader({'rosticini 6,50':[{kind:'price',name:'rosticini',price:6.5,confidence:0.6}]})
   const r=await runConversation(['rosticini 6,50'],pf,{reader});const w=items(r.menus[1]);const k=Object.keys(w).find(x=>/ARROSTICINI$/.test(x))!;expect(w[k].price).not.toBe(6.5)})
+})
+
+describe('test di Manuel dal telefono (06/11 17:30) — v249',()=>{
+ it('ordine dei Menu: «sposta il menu giorno in prima posizione», «metti il menu giorno per ultimo», «il menu cena va in cima»',async()=>{
+  const r=await runConversation(['sposta il menu giorno mettilo in prima posizione','metti il menu giorno per ultimo','il menu cena va in cima'],'victoria')
+  expect(r.replies[0]).toContain('*Menu Giorno spostato*');expect(r.replies[0]).toContain('il primo che vedono i clienti');expect(r.replies[0]).toContain('quello che decidi tu')
+  expect(r.menus[1].menus[0].name).toBe('Menu Giorno');expect(r.menus[1].design.manualOrder).toBe(true)
+  expect(r.menus[2].menus.at(-1).name).toBe('Menu Giorno');expect(r.replies[1]).not.toContain('quello che decidi tu')
+  expect(r.menus[3].menus[0].name).toBe('Menu Cena')})
+ it('«Non ho capito» dice cosa non ha capito e cosa sa fare con quel Menu / piatto',async()=>{
+  const r=await runConversation(['colora il menu cena di rosso','fai la caprese più grande','abracadabra'],'victoria')
+  expect(r.replies[0]).toContain('«colora il menu cena di rosso»');expect(r.replies[0]).toContain('Con il *Menu Cena* posso');expect(r.replies[0]).not.toContain('Scrivimi per esempio')
+  expect(r.replies[1]).toContain('Con *Caprese* posso');expect(r.replies[2]).toContain('«abracadabra»');expect(r.replies[2]).toContain('Posso: aggiungere piatti')})
+ it('foto col titolo nuovo e prezzi: UNA conferma sola (riepilogo + piatti), «sì» crea',async()=>{
+  const r=await runConversation([P(),'sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12],['Tortellini in brodo',11]]],['Secondi',[['Cappone',20]]]]))})
+  expect(r.replies[0]).toContain('lo creo nuovo.');expect(r.replies[0]).toContain('*Creo il Menu di Natale*');expect(r.replies[0]).toContain('Alla carta');expect(r.replies[0]).toContain('Ci metto subito i 3 piatti');expect(r.replies[0]).toContain('rispondi «giorno», «cena» o «alla carta»');expect(r.replies[0]).not.toContain('Rispondi *nuovo*')
+  expect(items(r.menus[2])['Menu di Natale › Primi › Lasagne'].price).toBe(12);expect(items(r.menus[2])['Menu di Natale › Secondi › Cappone'].price).toBe(20);expect(r.replies[1]).toContain('*Dal foglio ho messo:*')})
+ it('foto senza prezzi: riepilogo come il Menu Giorno con «1/3» per cambiare; «3» → alla carta; «sì» crea',async()=>{
+  const r=await runConversation([P(),'sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',null]]],['Secondi',[['Cappone',null]]]]))})
+  expect(r.replies[0]).toContain('Lo faccio come il *Menu Giorno*');expect(r.replies[0]).toContain('*Completo* 12 €');const m=r.menus[2].menus.find((x:any)=>x.name==='Menu di Natale');expect(m.pricing).toBe('fisso');expect(items(r.menus[2])['Menu di Natale › Primi › Lasagne'].price).toBe(0)
+  const r2=await runConversation([P(),'3','sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',null]]]]))})
+  expect(r2.replies[1]).toContain('Alla carta');expect(r2.replies[1]).not.toContain('Completo');const m2=r2.menus[3].menus.find((x:any)=>x.name==='Menu di Natale');expect(m2).toBeTruthy();expect(m2.pricing).not.toBe('fisso');expect(r2.replies[2]).toContain('Senza prezzo')})
+ it('foto col titolo nuovo → «cena»: il foglio va sul Menu Cena, niente Menu nuovo, niente «lascio stare»',async()=>{
+  const r=await runConversation([P(),'cena'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12]]]]))})
+  expect(r.replies[1]).toContain('*Menu Cena aggiornato dalla foto*');expect(r.replies[1]).not.toContain('Lascio stare');expect(r.menus[2].menus.find((x:any)=>x.name==='Menu di Natale')).toBeFalsy();expect(r.states[1]!.kind).toBe('idle')})
 })
