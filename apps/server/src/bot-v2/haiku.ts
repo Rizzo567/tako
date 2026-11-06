@@ -74,7 +74,7 @@ kind:
 - "correction": "X e Y sono due piatti" (how="split") / "pasta e fagioli è un piatto solo" (how="join"); phrase = le parole del piatto;
   n = quanti piatti se detto ("sono tre piatti" → 3), altrimenti null.
 - "price": prezzo di un piatto alla carta. name, price (euro, numero). Se il bot ha appena chiesto il prezzo di un piatto, name = quel piatto.
-- "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name; menu se detto.
+- "availability": "X è finito / non c'è più" (available=false), "X è tornato" (available=true). name; menu se detto. «nascondi X», «nascondimi X», «togli X» (un piatto) NON è availability: è "remove" (il piatto esce dal menu; «rimetti X» lo rimette). «nascondi il menu X» = "menu_visible".
 - "move_recent": ripensamento sui piatti APPENA scritti: «no erano i primi», «erano secondi» → section; «era il menu pranzo» → menu.
 - "ask_info": domanda di lettura, nessuna modifica. what="presence" («c'è la carbonara?», name = il piatto), what="formulas»
   («quanto costa il menu pranzo?», «quanto viene il completo»), what="section" («cosa c'è nei primi?», section = il sottomenu), what="recent" («quali piatti ho messo oggi?», «cosa c'è oggi nel menu
@@ -173,7 +173,10 @@ export function parseHaikuIntent(raw:unknown,text:string,snap:Snapshot):Intent|n
   case 'number':{const n=r.n;return typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=20?done({kind:'number',n}):null}
   case 'correction':{const ph=typeof r.phrase==='string'?r.phrase.trim():'';const n=typeof r.n==='number'&&Number.isInteger(r.n)&&r.n>=2&&r.n<=9?r.n:null;return ph&&(r.how==='join'||r.how==='split')?done({kind:'correction',phrase:ph,how:r.how,...(n?{n}:{})}):null}
   case 'price':{const m=menu(),name=typeof r.name==='string'?r.name.trim():'',price=r.price;if(m===undefined||m==='all'||!name||typeof price!=='number'||!(price>0)||price>10000)return null;return done({kind:'price',name,price,menu:m})}
-  case 'availability':{const name=typeof r.name==='string'?r.name.trim():'',m=menu();if(m===undefined||m==='all')return null;return name&&typeof r.available==='boolean'?done({kind:'availability',name,available:r.available,...(m?{menu:m}:{})}):null}
+  case 'availability':{const name=typeof r.name==='string'?r.name.trim():'',m=menu();if(m===undefined||m==='all')return null;if(!name||typeof r.available!=='boolean')return null
+   // 06/11 (decisione Manuel, chat di Ale): «nascondi X» = togliere dal menu, non «finito» (se il testo non dice anche finito/esaurito/terminato/non c'è più)
+   if(r.available===false&&/\bnascond\w*/i.test(text)&&!/\b(?:finit|esaurit|terminat)\w*|non\s+c\s?[’']?\s?[eè]\s+pi[uù]/i.test(text))return done({kind:'remove',names:[name],...(m?{menu:m}:{menu:null})} as any)
+   return done({kind:'availability',name,available:r.available,...(m?{menu:m}:{})})}
   case 'move_recent':{const sec=typeof r.section==='string'&&r.section.trim()?r.section.trim():undefined,m=menu();if(m===undefined||m==='all')return null;if(!sec&&!m)return null;return done({kind:'move_recent',...(sec?{section:sec}:{}),...(m?{menu:m}:{})})}
   case 'ask_info':{const m=menu();if(m===undefined||m==='all')return null
    if(r.what==='presence'){const name=typeof r.name==='string'?r.name.trim():'';return name?done({kind:'ask_info',what:'presence',name,menu:m}):null}
