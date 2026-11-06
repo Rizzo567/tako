@@ -1,0 +1,4746 @@
+{
+ "cases": [
+  {
+   "id": "M3-1",
+   "source": "v3 SPEC §1.13/§1.15 due richieste: togli + PDF",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo e mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      },
+      "reply": [
+       "\\*Menu Giorno aggiornato\\*",
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Secondi": [
+      "Cotoletta di nodino",
+      "Lonza alla griglia con rucola e pomodori"
+     ]
+    },
+    "untouched": [
+     "Menu Cena",
+     "Drinks",
+     "Alla carta"
+    ]
+   }
+  },
+  {
+   "id": "M3-2",
+   "source": "v3 §1.13 a capo: svuota + inserisci = una sostituzione (v2 §7.5)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno\nnei contorni del menu giorno inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Tolgo:\\*\\n• Carote prezzemolate",
+       "Patate al forno",
+       "Non li ho ancora scritti"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Patate al forno",
+        "Spinaci"
+       ]
+      }
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Drinks",
+     "Alla carta"
+    ]
+   },
+   "note": "L'intero vince sui pezzi: è la regola v2 §7.5 (svuota + inserisci = sostituzione del sottomenu, proposta con «Tolgo» se ha piatti). Eccezione documentata alla proprietà §1.20."
+  },
+  {
+   "id": "M3-3",
+   "source": "v3 §1.15 finito + PDF nello stesso messaggio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il merluzzo in umido è finito e mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "available": {
+       "Menu Giorno › Secondi › Merluzzo in umido": false
+      }
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Drinks",
+     "Alla carta"
+    ]
+   }
+  },
+  {
+   "id": "M3-4",
+   "source": "v3 cortesia davanti al comando: «Ciao, togli …»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Ciao, togli le carote prezzemolate dal menu giorno",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Contorni": [
+        "Carote prezzemolate"
+       ]
+      },
+      "reply": [
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Giorno › Contorni": [
+      "Fagiolini lessi",
+      "Insalata mista"
+     ]
+    }
+   }
+  },
+  {
+   "id": "M3-5",
+   "source": "v3 §1.16 domanda scavalcata dal PDF: torna in coda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt",
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Giorno",
+     "Menu Cena",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "M3-6",
+   "source": "v3 §1.19 «annulla» dentro un messaggio misto: si salta, il resto si fa",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "annulla e togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "has": {
+       "Alla carta › Antipasti di mare": [
+        "Bruschetta Victoria"
+       ]
+      },
+      "reply": [
+       "\\*annulla\\* in un messaggio a parte"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Giorno",
+     "Menu Cena",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "M3-7",
+   "source": "v3 §1.12 troppe richieste → niente",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta; togli la caprese; togli la marinara; togli la siciliana; togli il wurstel; togli la pugliese; togli il tonno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due messaggi"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "M3-8",
+   "source": "v3 §1.17 piano di Haiku a due passi: domanda numerata, poi «sì» fa tutto",
+   "start": "victoria",
+   "script": {
+    "oggi niente merluzzo e fammi avere la carta del giorno": [
+     {
+      "kind": "availability",
+      "name": "merluzzo in umido",
+      "available": false,
+      "menu": {
+       "alias": "giorno"
+      }
+     },
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "giorno"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "oggi niente merluzzo e fammi avere la carta del giorno",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "Ho capito così, in ordine",
+       "1\\. ",
+       "2\\. ",
+       "Non ho ancora fatto niente"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "available": {
+       "Menu Giorno › Secondi › Merluzzo in umido": false
+      }
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Drinks",
+     "Alla carta"
+    ]
+   }
+  },
+  {
+   "id": "M3-9",
+   "source": "v3 §1.17 piano di Haiku: «no» lascia stare",
+   "start": "victoria",
+   "script": {
+    "oggi niente merluzzo e fammi avere la carta del giorno": [
+     {
+      "kind": "availability",
+      "name": "merluzzo in umido",
+      "available": false,
+      "menu": {
+       "alias": "giorno"
+      }
+     },
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "giorno"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "oggi niente merluzzo e fammi avere la carta del giorno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "lascio stare"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "M3-10",
+   "source": "v3 §1.17 piano di Haiku con un passo non capito → niente, si spiega",
+   "start": "victoria",
+   "script": {
+    "oggi niente merluzzo e poi quella cosa di ieri": [
+     {
+      "kind": "availability",
+      "name": "merluzzo in umido",
+      "available": false,
+      "menu": {
+       "alias": "giorno"
+      }
+     },
+     {
+      "kind": "other",
+      "text": "quella cosa di ieri",
+      "confidence": 0.3
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "oggi niente merluzzo e poi quella cosa di ieri",
+     "expect": {
+      "same": true,
+      "reply": [
+       "non ho capito",
+       "una per messaggio"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "M3-11",
+   "source": "v3 §1.13 «togli X e metti Y» resta UNA sostituzione (l'intero vince sui pezzi)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menu cena togli gnocchi sorrentina e metti rigatoni al ragù",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Primi": [
+        "Rigatoni al ragù"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Gnocchi sorrentina"
+       ]
+      },
+      "reply": [
+       "\\*Menu Cena aggiornato\\*"
+      ],
+      "notReply": [
+       "\\?"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Tagliolini cozze e pomodori",
+      "Rigatoni al ragù",
+      "Orecchiette broccoli e pancetta"
+     ]
+    }
+   }
+  },
+  {
+   "id": "M3-13",
+   "source": "v3 §1.13 due disponibilità nello stesso messaggio (virgola: la «e» nuda non taglia davanti a «è finito», «pasta e fagioli è finita»)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il merluzzo in umido è finito, le carote prezzemolate sono finite",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Menu Giorno › Secondi › Merluzzo in umido": false,
+       "Menu Giorno › Contorni › Carote prezzemolate": false
+      }
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Menu Cena",
+     "Drinks",
+     "Alla carta"
+    ]
+   }
+  },
+  {
+   "id": "M3-14",
+   "source": "v3 §1.13 un piatto per riga NON si spezza (RL15)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menu giorno",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "Primi\nPenne all'arrabbiata\nTagliolini panna speck e zucchine\nSecondi\nCoppa alla griglia\nParmigiana di melanzane",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Primi": [
+        "Penne all'arrabbiata",
+        "Tagliolini panna speck e zucchine"
+       ],
+       "Menu Giorno › Secondi": [
+        "Coppa alla griglia",
+        "Parmigiana di melanzane"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "Stesso percorso del v2 (RL15-4): gli a capo senza una richiesta nuova non spezzano il messaggio."
+  },
+  {
+   "id": "M3-12",
+   "source": "v3 §1.15 due Menu nello stesso messaggio: due blocchi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido dal menu giorno e togli le zucchine trifolate dal menu cena",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ],
+       "Menu Cena › Contorni": [
+        "Zucchine trifolate"
+       ]
+      },
+      "reply": [
+       "\\*Menu Giorno aggiornato\\*",
+       "\\*Menu Cena aggiornato\\*",
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "Drinks",
+     "Alla carta"
+    ]
+   }
+  },
+  {
+   "id": "V3R-1",
+   "source": "revisione 02/11 (integrazione #1): piatto creato e toccato nello stesso messaggio → il piano si ferma lì, niente errore",
+   "start": "victoria",
+   "script": {
+    "nei primi del menu cena inserisci panzanella e la panzanella è finita": [
+     {
+      "kind": "list",
+      "menu": {
+       "alias": "cena"
+      },
+      "lists": [
+       {
+        "section": "Primi",
+        "names": [
+         "panzanella"
+        ]
+       }
+      ],
+      "replace": false
+     },
+     {
+      "kind": "availability",
+      "name": "panzanella",
+      "available": false,
+      "menu": {
+       "alias": "cena"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "nei primi del menu cena inserisci panzanella e la panzanella è finita",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "has": {
+       "Menu Cena › Primi": [
+        "Panzanella"
+       ]
+      },
+      "reply": [
+       "messaggio dopo",
+       "annulla"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "available": {
+     "Menu Cena › Primi › Panzanella": true
+    }
+   }
+  },
+  {
+   "id": "V3R-2",
+   "source": "revisione 02/11 (integrazione #2): «rimetti X» appena tolto dentro un piano = annulla: mai muto",
+   "start": "victoria",
+   "script": {
+    "rimetti il merluzzo in umido e mandami il menu giorno": [
+     {
+      "kind": "restore",
+      "menu": {
+       "alias": "giorno"
+      },
+      "names": [
+       "merluzzo in umido"
+      ]
+     },
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "giorno"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido dal menu giorno",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      }
+     }
+    },
+    {
+     "m": "rimetti il merluzzo in umido e mandami il menu giorno",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "\\*annulla\\* in un messaggio a parte"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Merluzzo in umido"
+     ]
+    }
+   }
+  },
+  {
+   "id": "V3R-3",
+   "source": "revisione 02/11 (integrazione #4, SPEC §1.18): due cose diverse sullo stesso piatto → domanda, niente scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il merluzzo in umido è finito, il merluzzo in umido è tornato",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due cose diverse",
+       "Merluzzo in umido"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-4",
+   "source": "revisione 02/11 (motore #1): «pasta e fagioli è finita» è un piatto solo, mai tagliato",
+   "start": "victoria-plus",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "pasta e fagioli è finita",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Alla carta › Primi piatti › Pasta e fagioli": false,
+       "Menu Giorno › Contorni › Fagiolini lessi": true
+      }
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": []
+    }
+   }
+  },
+  {
+   "id": "V3R-5",
+   "source": "revisione 02/11 (motore #2): «va bene, poi togli…» con una proposta aperta NON è il «sì»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Tolgo",
+       "Non li ho ancora scritti"
+      ]
+     }
+    },
+    {
+     "m": "va bene, poi togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "keep": [
+       "Menu Giorno › Contorni"
+      ],
+      "reply": [
+       "Attenzione|Non li ho ancora|Rispondi \\*sì\\*"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Patate al forno",
+        "Spinaci"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-6",
+   "source": "revisione 02/11 (motore #3): «recent» non raddoppia → «no erano i secondi» sposta una volta sola",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei primi del menu cena aggiungi pasta alla gricia e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Primi": [
+        "Pasta alla gricia"
+       ]
+      },
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    },
+    {
+     "m": "no erano i secondi",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Sposto \\*Pasta alla gricia\\* dai"
+      ],
+      "notReply": [
+       "gricia\\* e \\*Pasta alla gricia"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Secondi": [
+        "Pasta alla gricia"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Pasta alla gricia"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-7",
+   "source": "revisione 02/11 (motore #4, §1.16): due domande → vale la prima, la seconda dopo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata e togli le scaloppine",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo",
+       "1 di 2"
+      ],
+      "notReply": [
+       "Quale \\*Scaloppine\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Quale \\*Scaloppine\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-8",
+   "source": "revisione 02/11 (motore #5): il PDF risponde a «Quale menu ti mando?»: la domanda non torna",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu, mandami quello di cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "notReply": [
+       "Quale menu ti mando"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-9",
+   "source": "revisione 02/11 (motore #6): titolo una volta in testa, blocco solo nell'ultima versione",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "^\\*Menu Alla carta aggiornato\\*"
+      ],
+      "notReply": [
+       "• Caprese",
+       "aggiornato[\\s\\S]*aggiornato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-10",
+   "source": "revisione 02/11 (motore #7): «non ho cambiato niente» non sta accanto a una scrittura",
+   "start": "victoria",
+   "script": {
+    "togli la caprese e togli la pizza hawaiana": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "caprese"
+      ]
+     },
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "pizza hawaiana"
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli la caprese e togli la pizza hawaiana",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "questa parte non l’ho fatta"
+      ],
+      "notReply": [
+       "non ho cambiato niente"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-11",
+   "source": "revisione 02/11 (motore #8) rivista alla sesta: un comando col piano aperto lo lascia cadere (il bot lo dice) e si esegue da solo",
+   "start": "victoria",
+   "script": {
+    "non voglio più la caprese e la bruschetta": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "caprese"
+      ]
+     },
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "bruschetta"
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "non voglio più la caprese e la bruschetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Lascio stare quello che ti avevo elencato",
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese",
+        "Bruschetta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-12",
+   "source": "revisione 02/11 (integrazione #5, §1.17): vocale con più richieste → piano da confermare",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido e mandami il menu giorno",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "Ho capito così, in ordine",
+       "(?i)Tolgo \\*merluzzo in umido\\*",
+       "PDF"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-13",
+   "source": "banco 02/11: cortesia e avverbio in testa («ok perfetto, adesso togli…»)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "ok perfetto, adesso togli il merluzzo in umido e mandami il menù giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-14",
+   "source": "banco 02/11: due conferme nello stesso messaggio → una alla volta, in ordine",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14 e il completo del menu cena a 18",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Menu Giorno\\* a 14",
+       "1 di 2"
+      ],
+      "notReply": [
+       "Menu Cena\\* a 18"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 12 € a \\*14 €\\*",
+       "Menu Cena\\* a 18"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 16,90 € a \\*18 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-15",
+   "source": "banco 02/11: «torta di ricotta e mandorle a 6» è un piatto solo (il pezzo «mandorle» non fa niente → l'intero vince)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci inserisci torta di ricotta e mandorle a 6",
+     "expect": {
+      "noModel": true,
+      "notReply": [
+       "Non trovo",
+       "\\*Torta di ricotta\\* nei"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-16",
+   "source": "banco 02/11: «togli la lasagna e mandami il menu» con la lasagna assente → non il solo PDF (il v2 lo perderebbe): decide Haiku",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la lasagna e mandami il menu giorno",
+     "expect": {
+      "same": true,
+      "pdf": false
+     }
+    }
+   ],
+   "note": "Con il lettore finto vuoto → «Non ho capito»; dal vivo Haiku dà [remove, pdf] → piano → «Non trovo lasagna» + PDF."
+  },
+  {
+   "id": "V3R-17",
+   "source": "revisione 3 #1: «elimina il menu giorno e mandami il menu cena» → domanda sul Giorno, PDF della Cena (l'intero non vince)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu giorno e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "(?i)svuotare\\*? il \\*Menu Giorno\\*"
+      ],
+      "notReply": [
+       "\\*Menu Cena\\* o \\*eliminarlo"
+      ]
+     }
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-18",
+   "source": "revisione 3 #1: sostituzione «forte» che non fa niente non vince sui pezzi (due Menu)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido dal menu giorno e metti la spigola nei secondi del menu cena",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      },
+      "has": {
+       "Menu Cena › Secondi": [
+        "Spigola"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-19",
+   "source": "revisione 3 #2: due elenchi su due Menu restano due (l'intero fonderebbe)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei secondi del menu giorno aggiungi orata e nei secondi del menu cena aggiungi spigola",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Orata"
+       ],
+       "Menu Cena › Secondi": [
+        "Spigola"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Secondi": [
+        "Orata"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-20",
+   "source": "revisione 3 #3: «svuota i secondi» senza Menu non è la risposta a niente: la domanda «Giorno o Cena?» torna (rigenerata, senza scrivere)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i secondi, poi svuota i contorni del menu cena, poi mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "keep": [
+       "Menu Giorno › Secondi",
+       "Menu Cena › Secondi"
+      ],
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": []
+      },
+      "keep": [
+       "Menu Giorno › Secondi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-21",
+   "source": "revisione 3 #4: domanda sul prezzo non persa dietro «Quale tagliata?» (§1.16)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti il tiramisù e togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*",
+       "1 di 2"
+      ],
+      "notReply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "8",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Dolci": [
+        "Tiramisù"
+       ]
+      },
+      "prices": {
+       "Alla carta › Dolci › Tiramisù": 8
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-22",
+   "source": "revisione 3 #5: la coda torna anche dietro un sottomenu appena svuotato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata e svuota i contorni del menu cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-23",
+   "source": "revisione 3 #6: il piano da confermare non butta la domanda sul prezzo aperta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    },
+    {
+     "m": "7",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Dolci › Tiramisù": 7
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-24",
+   "source": "revisione 3 #7: prezzo e poi elimina sullo stesso piatto = conflitto, niente scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la caprese a 12, togli la caprese",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due cose diverse",
+       "Caprese"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-25",
+   "source": "revisione 3 #7: elimina e poi «è finita» sullo stesso nome = conflitto (mai la Bruschetta Victoria)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta, la bruschetta è finita",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due cose diverse"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ],
+    "available": {
+     "Alla carta › Antipasti di mare › Bruschetta Victoria": true
+    }
+   }
+  },
+  {
+   "id": "V3R-26",
+   "source": "revisione 3 #8: «sì, e mandami…» con il piano aperto: prima il piano, poi il resto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì, e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "notReply": [
+       "niente da confermare",
+       "Ho capito così"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-27",
+   "source": "revisione 3 #9: «ok, mandami…» con una conferma aperta: la conferma non sparisce",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "a 14 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "ok, mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "Metto \\*Completo\\* del \\*Menu Giorno\\* a 14 €"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 12 € a \\*14 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-28",
+   "source": "revisione 3 #10: una domanda in coda non resuscita una proposta già scritta (con la proposta sotto resta viva l'ultima domanda, le altre aspettano)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la tagliata e togli le scaloppine",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Scaloppine\\*",
+       "in sospeso"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt",
+       "in sospeso"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": [
+        "Patate al forno",
+        "Spinaci"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ],
+      "notReply": [
+       "Attenzione",
+       "NON li ho ancora scritti"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-29",
+   "source": "revisione 3 #11: nel piano i passi senza Menu dicono quale Menu useranno",
+   "start": "victoria",
+   "script": {
+    "pulisci i contorni e stampa": [
+     {
+      "kind": "clear",
+      "menu": null,
+      "sections": [
+       "Contorni"
+      ]
+     },
+     {
+      "kind": "pdf",
+      "menu": null
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true
+     }
+    },
+    {
+     "m": "pulisci i contorni e stampa",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "Svuoto \\*Contorni\\* del \\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-30",
+   "source": "revisione 3 #12: la domanda in coda si rigenera: niente opzioni già eliminate",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, poi togli la tagliata rucola e grana",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ],
+      "notReply": [
+       "\\d\\. \\*Tagliata rucola e grana\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-31",
+   "source": "revisione 3 #13: Contorni del Giorno e Contorni della Cena sono due blocchi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli le carote prezzemolate dal menu giorno e togli le patate al forno dal menu cena",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "\\*Contorni\\*\\n• Fagiolini lessi",
+       "\\*Contorni\\*\\n• Zucchine trifolate"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-32",
+   "source": "revisione 4 #1: dopo «annulla» la coda aspetta (l'annullamento resta, niente doppioni)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli le scaloppine, nei dolci metti tiramisù a 5 e panna cotta, togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Dolci": [
+        "Tiramisù"
+       ]
+      }
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Dolci": [
+        "Tiramisù"
+       ]
+      },
+      "reply": [
+       "Annullato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-33",
+   "source": "revisione 4 #2: una domanda in coda non rigioca un passo che ha già scritto (un solo Tiramisù)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti tiramisù a 5 e panna cotta, togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Alla carta › Dolci": [
+        "Dolce della casa",
+        "Tartufo bianco",
+        "Tartufo al cioccolato",
+        "Torroncino",
+        "Meringa",
+        "Meringa con cioccolata calda",
+        "Sorbetto al limone/frutta",
+        "Sorbetto alla vodka",
+        "Torta della Nonna",
+        "Tiramisù"
+       ]
+      },
+      "reply": [
+       "A che prezzo metto \\*Panna cotta\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-34",
+   "source": "revisione 4 #3: una domanda che torna dalla coda non scrive mai (§1.20)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, poi togli la tagliata rucola e grana e la tagliata con funghi porcini e panna",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Secondi di pesce": [
+        "Tagliata di orata o branzino con rucola e grana"
+       ]
+      },
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana",
+        "Tagliata con funghi porcini e panna"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-35",
+   "source": "revisione 4 #4: l'intero non vince se perde un piatto dei pezzi («metti la panna cotta a 4» per le regole è un prezzo: decide Haiku, il piano fa entrambi)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci inserisci torta di mele a 5 e metti la panna cotta a 4",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ],
+      "notReply": [
+       "Panna cotta\\*: ora costa"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "has": {
+       "Alla carta › Dolci": [
+        "Torta di mele",
+        "Panna cotta"
+       ]
+      },
+      "prices": {
+       "Alla carta › Dolci › Torta di mele": 5,
+       "Alla carta › Dolci › Panna cotta": 4
+      }
+     }
+    }
+   ],
+   "script": {
+    "nei dolci inserisci torta di mele a 5 e metti la panna cotta a 4": [
+     {
+      "kind": "list",
+      "menu": null,
+      "lists": [
+       {
+        "section": "Dolci",
+        "names": [
+         "torta di mele a 5"
+        ]
+       }
+      ],
+      "replace": false
+     },
+     {
+      "kind": "list",
+      "menu": null,
+      "lists": [
+       {
+        "section": "Dolci",
+        "names": [
+         "panna cotta a 4"
+        ]
+       }
+      ],
+      "replace": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "V3R-36",
+   "source": "revisione 4 #5: una sostituzione letta male («nei dolci» come piatto) non vince sui pezzi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo|A che prezzo metto \\*Tiramisù\\*"
+      ],
+      "notReply": [
+       "nei dolci\\*"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt|A che prezzo"
+      ],
+      "notReply": [
+       "nei dolci\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-37",
+   "source": "revisione 4 #6: la domanda ereditata torna rigenerata, non come copia della risposta vecchia",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la caprese e togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "mandami il menu giorno e togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ],
+      "notReply": [
+       "Eliminato: \\*Caprese\\*",
+       "Rispondi col nume$"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-38",
+   "source": "revisione 4 #7: la domanda rigenerata usa il contesto di quando è stata posta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i secondi, nei dolci metti il tiramisù, togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ],
+      "notReply": [
+       "Alla carta\\*\\?"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Secondi": []
+      },
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*|Quale \\*Tagliata\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-39",
+   "source": "revisione 4 #8: ordine del messaggio anche quando l'ultima domanda è «che sopravvive»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, nei dolci metti il tiramisù e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo",
+       "1 di 2"
+      ],
+      "notReply": [
+       "^A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt",
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-40",
+   "source": "revisione 5 #1: «no, mandami il menu cena» chiude il piano; un «ok» dopo non fa niente",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "no, mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "lascio stare"
+      ],
+      "notReply": [
+       "Ho capito così"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Alla carta › Antipasti di terra": [
+      "Bruschetta",
+      "Caprese"
+     ]
+    }
+   }
+  },
+  {
+   "id": "V3R-41",
+   "source": "revisione 5 #2 rivista alla 12: «no» al piano scarta il piano; la proposta sotto resta e si VEDE («Attenzione… NON li ho ancora scritti»), poi «ok» vale come il «sì» del v2",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "Attenzione|Non li ho ancora"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "ok grazie",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-42",
+   "source": "revisione 5 #3: piano scaduto → un «sì» tardivo non scrive la proposta vecchia",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì",
+     "wait": 11,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)niente da confermare"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-43",
+   "source": "revisione 5 #4: un «sì» letto da Haiku col piano aperto conferma il piano, non la proposta sotto",
+   "start": "victoria",
+   "script": {
+    "si fallo": [
+     {
+      "kind": "yes"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "si fallo",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "keep": [
+       "Menu Giorno › Contorni"
+      ],
+      "reply": [
+       "Attenzione|Non li ho ancora"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-44",
+   "source": "revisione 5 #5 / 6 B1: «sì ma togli solo la bruschetta» NON è un sì: il piano cade, il resto è un messaggio nuovo (le regole non lo leggono: niente scritto)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì ma togli solo la bruschetta",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Lascio stare quello che ti avevo elencato"
+      ],
+      "notReply": [
+       "Eliminato"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-45",
+   "source": "revisione 5 #6: la sostituzione «tagliata / nei dolci» non vince: alla risposta si toglie la tagliata e il dolce non è perso",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana"
+       ]
+      },
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    },
+    {
+     "m": "6",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Dolci": [
+        "Tiramisù"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-46",
+   "source": "revisione 5 #7: «Non ho cambiato nulla» mai accanto a una scrittura (piano di Haiku)",
+   "start": "victoria",
+   "script": {
+    "via caprese e bruschetta, la tagliata a 22": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "caprese",
+       "bruschetta"
+      ]
+     },
+     {
+      "kind": "price",
+      "name": "tagliata",
+      "price": 22,
+      "menu": null
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "via caprese e bruschetta, la tagliata a 22",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "notReply": [
+       "(?i)non ho cambiato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-47",
+   "source": "revisione 5 #8: PDF con una domanda aperta sullo stesso Menu: si dice che non contiene ancora il piatto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nel menù giorno togli il merluzzo in umido e metti la spigola, poi mandami il menù giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      },
+      "reply": [
+       "In quale sottomenu metto \\*Spigola\\*",
+       "non contiene ancora \\*Spigola\\*"
+      ]
+     }
+    },
+    {
+     "m": "secondi",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Secondi": [
+        "Spigola"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-48",
+   "source": "revisione 5 #9: «annulla» svuota anche la coda delle domande",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, togli le scaloppine e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*",
+       "in sospeso"
+      ]
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Annullato"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "notReply": [
+       "Quale \\*Scaloppine\\*",
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-49",
+   "source": "revisione 6 B1: «sì non togliere la caprese» non toglie niente; «ok» dopo non fa niente",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì non togliere la caprese",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Lascio stare quello che ti avevo elencato"
+      ]
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-50",
+   "source": "revisione 6 B2: «sì e …» letto dal modello col piano aperto = piano esteso da confermare",
+   "start": "victoria",
+   "script": {
+    "sì perfetto e già che ci sei via la tagliata rucola e grana": [
+     {
+      "kind": "yes"
+     },
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "tagliata rucola e grana"
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì perfetto e già che ci sei via la tagliata rucola e grana",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "3\\. "
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ],
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-51",
+   "source": "revisione 6 B3: la domanda aperta sotto il piano torna dopo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho capito così",
+       "in sospeso"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\* tolgo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-52",
+   "source": "revisione 6 B4: «no la caprese a 14» col piano aperto: piano scartato, prezzo scritto una volta, niente ritorno a 12",
+   "start": "victoria",
+   "script": {
+    "niente più bruschetta, e la caprese a 12": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "bruschetta"
+      ]
+     },
+     {
+      "kind": "price",
+      "name": "caprese",
+      "price": 12,
+      "menu": null
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "niente più bruschetta, e la caprese a 12",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così"
+      ]
+     }
+    },
+    {
+     "m": "no la caprese a 14",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Antipasti di terra › Caprese": 14
+      },
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "reply": [
+       "lascio stare|Lascio stare"
+      ],
+      "notReply": [
+       "Ho capito così"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Antipasti di terra › Caprese": 14
+      },
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-53",
+   "source": "revisione 6 B5: «annulla» col piano aperto scarta il piano e non annulla a sorpresa la modifica prima",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      }
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "di nuovo \\*annulla\\*"
+      ]
+     }
+    },
+    {
+     "m": "ok grazie",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Merluzzo in umido"
+     ]
+    },
+    "has": {
+     "Alla carta › Antipasti di terra": [
+      "Bruschetta",
+      "Caprese"
+     ]
+    }
+   }
+  },
+  {
+   "id": "V3R-54",
+   "source": "revisione 6 B6: un vocale che risponde al piano con altre richieste → piano nuovo, niente scritture dirette",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì e togli la marinara e togli la margherita",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "4\\. "
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ],
+       "Alla carta › Pizze e calzoni": [
+        "Marinara",
+        "Margherita"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-55",
+   "source": "revisione 6 B1-bis: un «sì» del modello su «sì ma lascia la caprese» non conferma",
+   "start": "victoria",
+   "script": {
+    "sì ma lascia la caprese": [
+     {
+      "kind": "yes"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì ma lascia la caprese",
+     "expect": {
+      "same": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Lascio stare quello che ti avevo elencato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-56",
+   "source": "revisione 6 (non bloccante): «sì anzi no» = no",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì anzi no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "ok",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-57",
+   "source": "revisione 7 B1: «sì ma lascia la caprese» letto [yes] col piano sopra una proposta: niente scritto, nemmeno la proposta",
+   "start": "victoria",
+   "script": {
+    "sì ma lascia la caprese": [
+     {
+      "kind": "yes"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "svuota i contorni del menu giorno e inserisci patate al forno, spinaci",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì ma lascia la caprese",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Lascio stare quello che ti avevo elencato"
+      ],
+      "notReply": [
+       "aggiornato"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-58",
+   "source": "revisione 7 B2: «annulla tutto» / «torna indietro» / [undo] col piano aperto: piano scartato, niente annullato",
+   "start": "victoria",
+   "script": {
+    "annulla quello": [
+     {
+      "kind": "undo"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli il merluzzo in umido",
+     "expect": {
+      "noModel": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "annulla tutto",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "di nuovo \\*annulla\\*"
+      ],
+      "notReply": [
+       "Annullato"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "torna indietro",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "notReply": [
+       "Annullato"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "annulla quello",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "Annullato"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "lascia perdere, annulla",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "Annullato"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "hasNot": {
+     "Menu Giorno › Secondi": [
+      "Merluzzo in umido"
+     ]
+    },
+    "has": {
+     "Alla carta › Antipasti di terra": [
+      "Bruschetta",
+      "Caprese"
+     ]
+    }
+   }
+  },
+  {
+   "id": "V3R-59",
+   "source": "revisione 7 B3: «no» al piano non perde la domanda sul prezzo che stava sotto",
+   "start": "victoria",
+   "script": {
+    "meglio di no": [
+     {
+      "kind": "no"
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    },
+    {
+     "m": "8",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Dolci › Tiramisù": 8
+      }
+     }
+    },
+    {
+     "m": "nei dolci metti la panna cotta",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "meglio di no",
+     "expect": {
+      "same": true,
+      "reply": [
+       "A che prezzo metto \\*Panna cotta\\*"
+      ]
+     }
+    },
+    {
+     "m": "5",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Dolci › Panna cotta": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-60",
+   "source": "revisione 8 B1: la domanda «svuota o elimina?» nata nel messaggio non è chiusa dal pezzo dopo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "(?i)svuotare\\*? il \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-61",
+   "source": "revisione 8 B1: «svuota i contorni e mandami il menu giorno» → PDF subito, domanda «Giorno o Cena?» dopo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni e mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "giorno",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "keep": [
+       "Menu Cena › Contorni"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-62",
+   "source": "revisione 8 B1: «elimina il menu giorno e svuota i contorni del menu cena»: la Cena si svuota, la domanda sul Giorno torna",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu giorno e svuota i contorni del menu cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "keep": [
+       "Menu Giorno › Secondi",
+       "Menu Giorno › Contorni"
+      ],
+      "reply": [
+       "(?i)svuotare\\*? il \\*Menu Giorno\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "menuPresent": [
+     "Menu Giorno"
+    ],
+    "keep": [
+     "Menu Giorno › Secondi"
+    ]
+   }
+  },
+  {
+   "id": "V3R-63",
+   "source": "revisione 8 B2: un numero col piano aperto non risponde alla domanda sul prezzo sotto",
+   "start": "victoria",
+   "script": {
+    "fai solo la prima": [
+     {
+      "kind": "number",
+      "n": 1
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta e togli la caprese",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "solo \\*sì\\* o \\*no\\*",
+       "Ho capito così"
+      ]
+     }
+    },
+    {
+     "m": "fai solo la prima",
+     "expect": {
+      "same": true,
+      "reply": [
+       "solo \\*sì\\* o \\*no\\*"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    },
+    {
+     "m": "8",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Dolci › Tiramisù": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-64",
+   "source": "revisione 8 B3: una domanda in coda che non vale più cade (niente opzioni vecchie, niente piatto sbagliato)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli le scaloppine e togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Scaloppine\\*",
+       "1 di 2"
+      ]
+     }
+    },
+    {
+     "m": "togli la tagliata di orata o branzino con rucola e grana e togli la tagliata con funghi porcini e panna",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata con funghi porcini e panna"
+       ],
+       "Alla carta › Secondi di pesce": [
+        "Tagliata di orata o branzino con rucola e grana"
+       ]
+      }
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ],
+      "notReply": [
+       "\\d\\. \\*Tagliata con funghi"
+      ]
+     }
+    },
+    {
+     "m": "3",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "has": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-65",
+   "source": "revisione 9 B1: la domanda del turno prima il titolare l'ha vista: il primo pezzo le risponde («no, togli la caprese»)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "a 14 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "no, togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "notReply": [
+       "a 14 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "ok grazie",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "notReply": [
+       "14 €"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-66",
+   "source": "revisione 9 B1: «sì e mandami il menu giorno» conferma e manda; «1 e mandami il menu cena» risponde e manda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "sì e mandami il menu giorno",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "reply": [
+       "da 12 € a \\*14 €\\*"
+      ],
+      "notReply": [
+       "niente da confermare"
+      ]
+     }
+    },
+    {
+     "m": "togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "1 e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ],
+      "notReply": [
+       "Non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-67",
+   "source": "revisione 9 B2: a «svuotare o eliminare?» una frase libera non decide (il v2 eliminerebbe su «non eliminarlo»)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)svuotare"
+      ]
+     }
+    },
+    {
+     "m": "non eliminarlo",
+     "expect": {
+      "same": true,
+      "menuPresent": [
+       "Menu Cena"
+      ],
+      "reply": [
+       "(?i)svuota|elimina"
+      ]
+     }
+    },
+    {
+     "m": "aspetta, prima elimina il merluzzo in umido e poi vediamo",
+     "expect": {
+      "same": true,
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "menuPresent": [
+     "Menu Cena"
+    ],
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-68",
+   "source": "revisione 9 B2 rivista alla 18: «elimina, poi togli la caprese» = Menu eliminato, poi il bot si ferma (il resto si riscrive da solo)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina, poi togli la caprese",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "riscrivimelo da solo"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-69",
+   "source": "revisione 9 B1: «cena, poi togli la caprese» risponde a «Giorno o Cena?» e poi toglie (niente PDF inventato)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i secondi",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "cena, poi togli la caprese",
+     "expect": {
+      "noModel": true,
+      "pdf": false,
+      "sections": {
+       "Menu Cena › Secondi": []
+      },
+      "keep": [
+       "Menu Giorno › Secondi"
+      ],
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-70",
+   "source": "revisione 10 B1/B2: «mandami il menu cena (e togli la caprese)» con «svuotare o eliminare?» aperta non sceglie «svuota»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "mandami il menu cena e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Secondi",
+       "Menu Cena › Contorni"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ],
+      "reply": [
+       "(?i)svuotare"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "same": true,
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-71",
+   "source": "revisione 10 B1: «mandami il menu giorno e togli la caprese» con «Giorno o Cena?» aperta: PDF, caprese, domanda in coda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "mandami il menu giorno e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "keep": [
+       "Menu Giorno › Contorni",
+       "Menu Cena › Contorni"
+      ],
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-72",
+   "source": "revisione 10 B3: una frase libera letta «other» dal modello non risponde a «Giorno o Cena?»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "ieri sera al menu cena è andato tutto bene",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "giorno",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "keep": [
+       "Menu Cena › Contorni"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-73",
+   "source": "revisione 10 (non bloccante 2): un pezzo che non si legge non fa vincere l'intero («niente più caprese, nei dolci metti il tiramisù a 5»)",
+   "start": "victoria",
+   "script": {
+    "niente più caprese, nei dolci metti il tiramisù a 5": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "caprese"
+      ]
+     },
+     {
+      "kind": "list",
+      "menu": null,
+      "lists": [
+       {
+        "section": "Dolci",
+        "names": [
+         "tiramisù a 5"
+        ]
+       }
+      ],
+      "replace": false
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "niente più caprese, nei dolci metti il tiramisù a 5",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "has": {
+       "Alla carta › Dolci": [
+        "Tiramisù"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-74",
+   "source": "revisione 11 B1: un pezzo senza effetto non fa vincere uno «svuota» letto sull'intero (PDF e lasagna non spariscono)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la lasagna, svuota il menu cena e mandami il menu cena",
+     "expect": {
+      "same": true,
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Secondi"
+      ]
+     }
+    }
+   ],
+   "note": "Le regole non chiudono il messaggio (lasagna assente): decide Haiku (lettore finto → «Non ho capito»). Il v2 svuotava la Cena in silenzio."
+  },
+  {
+   "id": "V3R-75",
+   "source": "revisione 11 B1 (voce): a voce l'intero non scrive mai senza piano",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la lasagna, svuota il menu giorno, togli la caprese",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "keep": [
+       "Menu Giorno › Secondi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-76",
+   "source": "revisione 11 (1): la proposta sotto una domanda resta visibile nella risposta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "i primi del menu cena sono carbonara e amatriciana, poi il completo del menu giorno a 14",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "a 14 €\\?",
+       "Non li ho ancora scritti|Attenzione"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-77",
+   "source": "revisione 11 (2): un pezzo che risponde di fatto alla domanda ereditata la chiude",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "togli la tagliata rucola e grana, poi togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Tagliata rucola e grana"
+       ],
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "notReply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-78",
+   "source": "revisione 11 (2): «svuota i contorni del menu cena e togli la bruschetta» chiude «Giorno o Cena?» ereditata",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota i contorni del menu cena e togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "keep": [
+       "Menu Giorno › Contorni"
+      ],
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "notReply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-79",
+   "source": "revisione 12 B1: «annulla» in fondo al messaggio non nasconde la domanda viva",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena\nannulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)svuotare",
+       "in un messaggio a parte"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la tagliata, annulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "menuPresent": [
+     "Menu Cena"
+    ],
+    "keep": [
+     "Menu Cena › Primi"
+    ]
+   }
+  },
+  {
+   "id": "V3R-80",
+   "source": "revisione 12 B2: «troppe cose» / piano poco chiaro / conflitto ripetono la proposta o la domanda aperta sotto",
+   "start": "victoria",
+   "script": {
+    "fai questo e quello": [
+     {
+      "kind": "other",
+      "text": "fai questo e quello",
+      "confidence": 0.3
+     },
+     {
+      "kind": "other",
+      "text": "fai questo e quello",
+      "confidence": 0.3
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena e inserisci penne al ragù",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Tolgo"
+      ]
+     }
+    },
+    {
+     "m": "togli la caprese, togli la bruschetta, togli la tagliata rucola e grana, togli il merluzzo in umido, togli il nodino alla griglia, togli la margherita, togli la marinara",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due messaggi",
+       "Attenzione|Non li ho ancora|Penne al ragù"
+      ],
+      "notReply": [
+       "Scrivimi per esempio",
+       "\\*Non ho capito\\*"
+      ]
+     }
+    },
+    {
+     "m": "fai questo e quello",
+     "expect": {
+      "same": true,
+      "reply": [
+       "non ho capito",
+       "Attenzione|Non li ho ancora|Penne al ragù"
+      ],
+      "notReply": [
+       "Scrivimi per esempio",
+       "\\*Non ho capito\\*"
+      ]
+     }
+    },
+    {
+     "m": "la caprese a 9, poi il nodino alla griglia è finito e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due cose diverse",
+       "Attenzione|Non li ho ancora|Penne al ragù"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne al ragù"
+       ]
+      }
+     }
+    }
+   ],
+   "note": "06/11: con il layout v231 (titoli in grassetto) la proposta ripetuta sotto una risposta fissa non deve portarsi dietro «*Non ho capito* / Scrivimi per esempio» del v2."
+  },
+  {
+   "id": "V3R-81",
+   "source": "revisione 12 B2: domanda «a 14 €?» nascosta da un piano poco chiaro: viene ripetuta",
+   "start": "victoria",
+   "script": {
+    "fai questo e quello": [
+     {
+      "kind": "other",
+      "text": "fai questo e quello",
+      "confidence": 0.3
+     },
+     {
+      "kind": "other",
+      "text": "fai questo e quello",
+      "confidence": 0.3
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "fai questo e quello",
+     "expect": {
+      "same": true,
+      "reply": [
+       "a 14 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 12 € a \\*14 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-82",
+   "source": "revisione 12 (1): «no» al piano non perde la proposta sotto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menu cena e inserisci penne al ragù",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la caprese e togli la bruschetta",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "Attenzione|Non li ho ancora|Penne al ragù"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Penne al ragù"
+       ]
+      },
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese",
+        "Bruschetta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-83",
+   "source": "revisione 13 B1: «annulla» col piano aperto ripete la proposta/domanda sotto; il «sì»/cifra dopo risponde a cosa si vede",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "i primi del menu cena sono carbonara e amatriciana",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la caprese e togli la bruschetta",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "lascio stare",
+       "Attenzione|Non li ho ancora|Carbonara"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Carbonara",
+        "Amatriciana"
+       ]
+      }
+     }
+    },
+    {
+     "m": "nei dolci metti il tiramisù",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la caprese e togli la bruschetta",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*"
+      ]
+     }
+    },
+    {
+     "m": "8",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Dolci › Tiramisù": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-84",
+   "source": "revisione 13 B2: «Intendi *X*?» non ripetibile dalle risposte fisse → decade come nel v2 (il «sì» dopo non cancella)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la caprse",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Intendi \\*Caprese\\*"
+      ]
+     }
+    },
+    {
+     "m": "la caprese a 9 e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "due cose diverse"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Alla carta › Antipasti di terra": [
+      "Caprese"
+     ]
+    }
+   }
+  },
+  {
+   "id": "V3R-85",
+   "source": "revisione 13 (b, v2 identico): «elimina il menu cena, poi la bruschetta a 4» non perde il prezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena, poi la bruschetta a 4",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Antipasti di terra › Bruschetta": 4
+      },
+      "menuPresent": [
+       "Menu Cena"
+      ],
+      "reply": [
+       "(?i)svuotare"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-86",
+   "source": "revisione 13/14: la domanda nata nello stesso messaggio torna senza «Riprendo» (quello vale per le domande riprese da un turno prima)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i secondi e togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ],
+      "notReply": [
+       "Riprendo"
+      ]
+     }
+    },
+    {
+     "m": "mandami il menu cena e togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "reply": [
+       "Riprendo: Svuoto \\*Secondi\\*",
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-87",
+   "source": "revisione 14 B1: una domanda in coda che rigiocata diventa una conferma non si perde",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo del menu giorno a 14 e il solo primo a 10",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Menu Giorno\\* a 14"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 12 € a \\*14 €\\*",
+       "Solo primo\\* del \\*Menu Giorno\\* a 10"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "da 9 € a \\*10 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-88",
+   "source": "revisione 14 (1): «la X a N» dopo un elenco vale solo per un piatto esistente con lo stesso nome",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti tiramisù a 5 e il fritto misto a 15",
+     "expect": {
+      "prices": {
+       "Alla carta › Secondi di pesce › Fritto misto con verdure": 18
+      }
+     }
+    }
+   ],
+   "note": "Il prezzo di un piatto solo simile non cambia; la lettura intera (v2) aggiunge i piatti nuovi nei Dolci o chiede."
+  },
+  {
+   "id": "V3R-89",
+   "source": "revisione 14 (7): a «svuotare o eliminare?» un passo non breve del modello non decide",
+   "start": "victoria",
+   "script": {
+    "aspetta prima togli il merluzzo in umido poi vediamo": [
+     {
+      "kind": "number",
+      "n": 1
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "elimina il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "aspetta prima togli il merluzzo in umido poi vediamo",
+     "expect": {
+      "same": true,
+      "keep": [
+       "Menu Giorno › Secondi"
+      ],
+      "menuPresent": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-90",
+   "source": "revisione 15 B1: PDF + dolci nuovi con prezzi: il PDF non sparisce (decide Haiku); a voce niente scritture senza piano",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu cena, nei dolci metti tiramisù a 5 e il fritto misto a 15",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "non c'è il sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "nei dolci metti tiramisù a 5 e il fritto misto a 15",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-91",
+   "source": "revisione 15 B2: «la carbonara a 11. elimina il menu cena»: la carbonara non sparisce in silenzio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la carbonara a 11. elimina il menu cena",
+     "expect": {
+      "same": true,
+      "menuPresent": [
+       "Menu Cena"
+      ],
+      "notReply": [
+       "^(?:Vuoi \\*svuotare)"
+      ]
+     }
+    }
+   ],
+   "note": "Le regole non chiudono (carbonara assente): decide Haiku (lettore finto → «Non ho capito»); il v2 chiedeva svuota/elimina perdendo la carbonara."
+  },
+  {
+   "id": "V3R-92",
+   "source": "revisione 15 B3: «cena» / «il menu cena» a «svuotare o eliminare?» non svuota",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)svuota"
+      ]
+     }
+    },
+    {
+     "m": "il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-93",
+   "source": "revisione 15 B3: «svuota quelli della cena» a «Giorno o Cena?» svuota solo il sottomenu chiesto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
+      ]
+     }
+    },
+    {
+     "m": "svuota quelli della cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Secondi",
+       "Menu Giorno › Contorni"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-94",
+   "source": "revisione 15 (non bloccante): niente doppioni in coda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "togli la caprese, togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ],
+      "notReply": [
+       "1 di 2"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ],
+      "notReply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-95",
+   "source": "revisione 16 B1: due piatti nuovi senza prezzo + un altro comando: nessun piatto perso",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti tiramisù e panna cotta, poi mandami il menu alla carta",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": true,
+      "reply": [
+       "A che prezzo metto \\*Tiramisù\\*|A che prezzo metto \\*Panna cotta\\*"
+      ]
+     }
+    },
+    {
+     "m": "6",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "5",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Alla carta › Dolci": [
+        "Dolce della casa",
+        "Tartufo bianco",
+        "Tartufo al cioccolato",
+        "Torroncino",
+        "Meringa",
+        "Meringa con cioccolata calda",
+        "Sorbetto al limone/frutta",
+        "Sorbetto alla vodka",
+        "Torta della Nonna",
+        "Tiramisù",
+        "Panna cotta"
+       ]
+      },
+      "notReply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "7",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-96",
+   "source": "revisione 16 B2: un comando chiaro letto dal modello sotto «svuota o elimina?» si fa, e la domanda torna",
+   "start": "victoria",
+   "script": {
+    "basta caprese da oggi in poi per piacere": [
+     {
+      "kind": "remove",
+      "menu": null,
+      "names": [
+       "caprese"
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "basta caprese da oggi in poi per piacere",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Caprese",
+       "in sospeso"
+      ],
+      "menuPresent": [
+       "Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)svuotare"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "menuPresent": [
+     "Menu Cena"
+    ]
+   }
+  },
+  {
+   "id": "V3R-97",
+   "source": "revisione 16 B3: una proposta nata nel messaggio e sostituita subito non sparisce",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "i primi del menu giorno sono patate al forno e spigola",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "piatto solo|Non li ho ancora scritti"
+      ]
+     }
+    },
+    {
+     "m": "metti carbonara e i primi sono orata e panna cotta",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Primi": [
+        "Orata",
+        "Panna cotta"
+       ]
+      },
+      "reply": [
+       "(?i)carbonara"
+      ]
+     }
+    }
+   ],
+   "note": "La carbonara deve comparire nella risposta (scritta, proposta o «non ho fatto»), mai sparire."
+  },
+  {
+   "id": "V3R-98",
+   "source": "revisione 16 (3): il modello fallisce → lettura intera delle regole, non «Prego!»",
+   "start": "victoria",
+   "script": {
+    "ok perfetto, nei dolci del menu giorno inserisci orata, fritto misto": [
+     {
+      "kind": "other",
+      "text": "ok perfetto, nei dolci del menu giorno inserisci orata, fritto misto",
+      "confidence": 0
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "ok perfetto, nei dolci del menu giorno inserisci orata, fritto misto",
+     "expect": {
+      "notReply": [
+       "Prego!"
+      ],
+      "reply": [
+       "(?i)orata|non c’è il sottomenu|Non trovo|In quale"
+      ]
+     }
+    }
+   ],
+   "note": "Il piano a fiducia 0 = modello fallito: si ripiega sulla lettura intera delle regole (Menu Giorno non ha Dolci: il v2 lo dice)."
+  },
+  {
+   "id": "V3R-99",
+   "source": "revisione 17 B1: due piatti nuovi + togli: nessun doppione dalla coda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti tiramisù e panna cotta, poi togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "5",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "6",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Alla carta › Dolci": [
+        "Dolce della casa",
+        "Tartufo bianco",
+        "Tartufo al cioccolato",
+        "Torroncino",
+        "Meringa",
+        "Meringa con cioccolata calda",
+        "Sorbetto al limone/frutta",
+        "Sorbetto alla vodka",
+        "Torta della Nonna",
+        "Tiramisù",
+        "Panna cotta"
+       ]
+      },
+      "notReply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "7",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-100",
+   "source": "revisione 18 B1: dopo «elimina» (Menu eliminato) i pezzi dopo si rimandano: niente errore, niente scritture su un Menu sparito",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "elimina il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina, poi togli il merluzzo in umido",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Menu Giorno"
+      ],
+      "reply": [
+       "riscrivimelo da solo"
+      ]
+     }
+    },
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina, poi il completo del menu cena a 20",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Menu Cena"
+      ],
+      "notReply": [
+       "a 20 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-101",
+   "source": "revisione 18 B2: un elenco ripreso dalla coda non perde i piatti che esistono in un altro Menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei contorni metti patate al forno, carbonara, poi togli la tagliata",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*",
+       "1 di 2"
+      ]
+     }
+    },
+    {
+     "m": "giorno",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Giorno › Contorni": [
+        "Patate al forno",
+        "Carbonara"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Eliminat|Tolt"
+      ]
+     }
+    }
+   ],
+   "note": "Ordine del messaggio: prima «quale Menu?» per i contorni, poi «quale tagliata?»; «Patate al forno» esiste nella Cena ma va scritta nel Giorno."
+  },
+  {
+   "id": "V3R-102",
+   "source": "revisione 19 B1: una domanda in coda su un Menu poi eliminato cade (niente scrittura su un altro Menu)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, il completo del menu cena a 20",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ]
+     }
+    },
+    {
+     "m": "elimina il menu cena",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Menu Cena"
+      ],
+      "notReply": [
+       "Menu Cena\\* a 20 €\\?"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "notReply": [
+       "Menu Giorno\\*: da 12 € a \\*20 €\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-103",
+   "source": "revisione 19 B1: domanda sul prezzo in coda su un Menu poi eliminato: nessun loop",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la tagliata, nei dolci metti tiramisù e panna cotta",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina il menu alla carta",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "elimina",
+     "expect": {
+      "noModel": true,
+      "menuAbsent": [
+       "Alla carta"
+      ],
+      "notReply": [
+       "A che prezzo"
+      ]
+     }
+    },
+    {
+     "m": "5",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "notReply": [
+       "A che prezzo"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

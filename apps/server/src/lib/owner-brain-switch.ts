@@ -5,7 +5,8 @@
 import {sql} from 'drizzle-orm'
 type Exec={execute(q:ReturnType<typeof sql>):Promise<any>}
 /** 30/10/2026: `'v2'` = motore nuovo (`bot-v2/`), solo per locale (`settings.botEngine='v2'`), mai come default da env. */
-export type BotEngine='haiku'|'groq'|'v2'
+/** 02/11/2026: `'v3'` = v2 + più richieste in un messaggio (`bot-v3/`), per locale, mai da env. */
+export type BotEngine='haiku'|'groq'|'v2'|'v3'
 const ENGINES:readonly BotEngine[]=['haiku','groq']
 const isEngine=(v:unknown):v is BotEngine=>typeof v==='string'&&(ENGINES as readonly string[]).includes(v)
 
@@ -20,7 +21,7 @@ export const botBrainEnabled=(settings:unknown,env:Record<string,string|undefine
  return String(env.TAKO_BOT_ENGINE_DEFAULT??'').trim().toLowerCase()==='haiku'&&botEngineOf(settings,env)==='haiku'}
 export function botEngineOf(settings:unknown,env:Record<string,string|undefined>=process.env):BotEngine{
  const own=settings&&typeof settings==='object'?(settings as any).botEngine:undefined
- if(isEngine(own)||own==='v2')return own
+ if(isEngine(own)||own==='v2'||own==='v3')return own
  const def=String(env.TAKO_BOT_ENGINE_DEFAULT??'').trim().toLowerCase()
  return isEngine(def)?def:'haiku'
 }

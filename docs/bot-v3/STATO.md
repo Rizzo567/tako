@@ -1,0 +1,122 @@
+# Bot v3 — stato (aggiornato 03/11/2026 20:10, fine sessione — v3 ACCESO sul locale di prova per il numero di Manuel)
+
+## Handoff (fine sessione 03/11 sera)
+- **Online**: v225 (20:00, verify-post matches:true; v224 alle 19:53). v3 dentro, acceso SOLO su «Tako · Verifica web» (`botEngine='v3'`); 76 locali + Victoria
+  sul v2. Numero di Manuel (…0927) collegato al locale di prova, tolto da Victoria (ritorno: `owner-phone-move.mjs back-to-victoria +39…`).
+- **Prove**: 840 verdi (`npx vitest run tests/bot-v3/`): corpus v2 675/675 attraverso il v3, 117 casi misti (`V3R-1…103`), 40 proprietà, 6 segmentatore.
+  19 revisioni indipendenti, 85 difetti corretti (8 identici al v2). Ventesima lanciata alle 20:00: esito NON letto in questa sessione → o rilanciarne una o
+  considerarla persa. Suite completa: nessun rosso nuovo (confronto nome per nome, 271 rossi di base).
+- **Scelte di Manuel (03/11 sera)**: Luisa/Victoria RESTANO sul v2 (scrive una richiesta per messaggio: il v3 non le serve ancora); Manuel prova il v3 sul
+  suo numero con la lista di test (A regole, B domande in coda, C vocali/piano, D sicurezza, E frasi libere col modello vero: i punti E sono gli unici
+  non provati col modello vero, manca la chiave Anthropic in locale).
+- **Piano concordato («okk»)**: (1) prove manuali di Manuel; (2) stop alle revisioni automatiche (rendimenti decrescenti: l'uso vero col modello trova
+  il resto); (3) tra 3–4 giorni, se pulito, Victoria al v3 di mattina + rilettura serale delle chat di Luisa per una settimana; (4) portare nel v2
+  (v226) tre difetti del v2 emersi dai giri: «svuotare o eliminare?» chiusa da qualsiasi frase con «elimin/svuot» (`bot-v2/engine.ts` ~688),
+  «mandami il menu cena» presa come scelta «svuota» (`bot-v2/reader.ts` ~176), proposta che sparisce dietro un comando; (5) committare il ramo
+  `codex/manuel-bot-v3` (worktree non committato; v2 non toccato; modifiche fuori da bot-v3: `owner-brain-switch.ts`, tre righe in `twilio-menu.ts`).
+- **Strumenti** in `~/.config/tako-webapp/bot-rl-20261029/`: `release-backend-v224/225.mjs`, `verify-post-v224/225.mjs`, `qa-engine-v3.mjs on|off|status`,
+  `owner-phone-move.mjs status|to-qa|back-to-victoria +39…`, `all-engine-v2.mjs` (tutti su v2, 02/11). Candidato = online + delta del bundle
+  (fusione a tre vie normalizzata; base per il prossimo: sorgente v225 sha `27bf9d8b…`, build v3 corrispondente salvata nello scratch di sessione: va
+  RICOSTRUITA da zero la prossima volta: `scripts/serverless/build-operational-candidate.mjs`, normalizzare i percorsi temporanei, `git merge-file`
+  online/base/v3, `verify-candidate-lazy-boot.mjs`).
+- Banchi: `tests/bot-v3/explore.test.ts` (`BOT_V3_EXPLORE=1`), `haiku-live.test.ts` (`BOT_V3_HAIKU_LIVE=1 ANTHROPIC_API_KEY=…`), `stats.test.ts` (`BOT_V3_STATS=1`).
+
+
+## 03/11 19:53 — rilascio v224 e accensione sul locale di prova
+- Manuel («sta runnando da 8h, ci siamo o no»): dopo 18 giri di revisione (84 difetti corretti, gli ultimi giri senza errori né scritture non viste,
+  solo casi via via più rari) si procede. **v224 online** (`release-backend-v224.mjs --apply`, sha `4dfcc9ac…`, verify-post matches:true):
+  codice v3 dentro, spento per tutti. **Locale «Tako · Verifica web» su `botEngine='v3'`** (`qa-engine-v3.mjs on`). **Numero di Manuel spostato da
+  Victoria Bar al locale di prova** via API dashboard (`owner-phone-move.mjs to-qa`; ritorno: `back-to-victoria`). Victoria resta con 3 numeri sul v2.
+- Ritorno completo in tre comandi: `owner-phone-move.mjs back-to-victoria +39…`, `qa-engine-v3.mjs off`, rollback edge col `pre-release-*` del rilascio.
+- Diciannovesima revisione ancora in corso al momento dell'accensione: ciò che trova va in un v225.
+
+
+## 02/11 — avvio, prima implementazione, due revisioni, banco esplorativo
+- Decisione Manuel: tutti i locali sul v2 (77/77 dalle 13:32, `all-engine-v2.mjs`); v3 = v2 + più richieste in un messaggio (`SPEC.md`). Manuel (sera):
+  «procedi ma non rilasciare ancora, devi testare molto prima e con un senso, senza riempire il modello di regole». Nessun rilascio, nessun locale su v3.
+- Worktree `Tako-bot-v3`, ramo `codex/manuel-bot-v3` da `codex/manuel-bot-luisa-1028`. Nessun commit ancora (Manuel decide quando).
+- Codice in `apps/server/src/bot-v3/` (il v2 non è toccato): `segment.ts`, `engine.ts` (riscritto dopo le revisioni), `haiku.ts`, `replies.ts`, `route.ts`,
+  `harness.ts`, `types.ts`. Fuori: `lib/owner-brain-switch.ts` (`'v3'`), tre righe in `routes/twilio-menu.ts` (due agganci + `voice:true`).
+- Revisioni indipendenti del 02/11 sera (due agenti, contesto fresco): 17 difetti → tutti corretti, ciascuno con un caso `V3R-*` in `corpus/multi.json`.
+  I più gravi: turno in errore con piatto creato e toccato nello stesso messaggio; «ok/va bene, …» che confermava una proposta aperta; «pasta e fagioli è
+  finita» tagliata male che segnava finito il piatto sbagliato; `maxItems` non ammesso dall'API; `recent` duplicato; domande in coda senza scadenza.
+- Banco esplorativo (`tests/bot-v3/explore.test.ts`, `BOT_V3_EXPLORE=1`): 4 difetti miei trovati e corretti (pezzo «senza effetto» che vinceva sull'intero,
+  cortesia del v2 che rispondeva «Prego» a un comando, composizione fuori ordine, «e nel menu cena togli…» non tagliato).
+- Terza revisione (motore riscritto): 14 difetti → tutti corretti (`V3R-17…31`). I più gravi: la lettura «forte» dell'intero («elimina il menu giorno
+  e mandami il menu cena») eliminava il Menu sbagliato; due elenchi su due Menu finivano in uno; conflitti con le eliminazioni ignorati; domande sul
+  prezzo perse dietro un'altra domanda; piano che buttava la domanda sul prezzo aperta. La coda ora memorizza la richiesta e la rigioca (testo fresco).
+- Quarta revisione (codice finale): 8 difetti → tutti corretti (`V3R-32…39`). Quasi tutti nati dal «rigioco» delle domande in coda (scriveva, raddoppiava,
+  cambiava Menu): ora una domanda che torna non scrive mai; «annulla» non riattiva la coda; l'intero vince solo se copre i nomi dei pezzi.
+- Quinta revisione (giudizio di rilasciabilità): 9 difetti → tutti corretti (`V3R-40…48`). Sei erano scritture non viste intorno al piano da confermare
+  («no, …» non chiudeva il piano; «sì ma…» eseguiva tutto; «sì» letto da Haiku confermava la proposta sotto; piano scaduto che faceva riemergere una proposta).
+  Giudizio del revisore PRIMA delle correzioni: non rilasciabile sul QA; correzioni piccole e locali, poi regressione mirata.
+- Sesta revisione: 6 bloccanti + 1 (`V3R-49…56`), tutti intorno al piano aperto che «sopravviveva» ai messaggi. Cambio di principio: il piano è una
+  domanda sì/no, qualunque altro messaggio lo lascia cadere (SPEC §6c). Settima revisione in corso col criterio di uscita.
+- Settima revisione: 3 bloccanti (`V3R-57…59`): un «sì ma…» letto [yes] dal modello applicato alla proposta sotto il piano; «annulla tutto»/«torna
+  indietro» col piano aperto; «no» al piano che perdeva la domanda sul prezzo sotto. Corretti. Ottava revisione in corso col criterio di uscita.
+- Ottava revisione: 3 bloccanti (`V3R-60…64`): una domanda nata da un pezzo del messaggio chiusa dal pezzo dopo (difetto anche del v2: «elimina il menu
+  cena e mandami il menu cena» svuotava la Cena); un numero col piano aperto che rispondeva alla domanda sul prezzo sotto; una domanda tornata dalla coda
+  con opzioni vecchie. Corrette: dentro lo stesso messaggio un pezzo non risponde mai a una domanda nata prima; «Qui mi serve solo sì o no»; una domanda
+  che non vale più cade dicendolo. Nona revisione in corso.
+- Nona revisione: 2 bloccanti (`V3R-65…69`): la regola dell'ottava si applicava anche alla domanda ereditata dal turno prima (che il titolare ha visto);
+  «svuotare o eliminare?» + frase libera («non eliminarlo») decideva per il titolare (difetto del v2, in produzione: nel v3 si richiede la risposta).
+  Decima revisione in corso.
+- Decima revisione: 1 bloccante del v3 + 2 del v2 (`V3R-70…73`): con «svuotare o eliminare?»/«Giorno o Cena?» aperte, «mandami il menu cena (e togli
+  la caprese)» veniva letto dal lettore v2 come scelta e svuotava il Menu (nel v2 in produzione lo stesso, a un messaggio); una frase libera letta
+  «other» dal modello chiudeva «quale Menu?». Corretti lato v3 (pezzi con un verbo e 3+ parole = comandi, mai risposte; frase libera → si richiede).
+  Undicesima revisione in corso.
+- Undicesima revisione: 1 bloccante identico al v2 (`V3R-74…78`): uno «svuota» letto sull'intero vinceva quando un pezzo prima non aveva effetto («togli la
+  lasagna, svuota il menu cena e mandami il menu cena» svuotava e perdeva PDF e lasagna). Ora i pezzi dopo uno stop si leggono a secco e contano; a
+  voce l'intero passa dal piano; la proposta sotto una domanda resta visibile; un pezzo che risponde di fatto alla domanda ereditata la chiude.
+  Dodicesima revisione in corso.
+- Dodicesima revisione: 2 bloccanti propri del v3 (`V3R-79…82`): una nota «annulla» in coda al messaggio nascondeva la domanda viva; le risposte fisse
+  («troppe cose», piano poco chiaro, conflitto) lasciavano proposta/domanda vive ma invisibili. Ora le note stanno fuori dalla composizione e ogni
+  risposta fissa ripete ciò che resta aperto sotto (`repeatOpen`). Tredicesima revisione in corso.
+- Tredicesima revisione: 2 bloccanti propri del v3 (`V3R-83…86`): risposte fisse senza snapshot non ripetevano ciò che restava sotto; «Intendi *X*?»
+  non ripetibile restava aperta. Ora `fixed()` ripete sempre ciò che è aperto o lo fa decadere come nel v2; la domanda ripresa dalla coda dice per cosa;
+  «la X a N» apre un pezzo. Quattordicesima revisione in corso.
+- Quattordicesima revisione: nessuna scrittura non vista, zero turni in errore; 1 bloccante (b) (`V3R-87…89`): una domanda in coda rigiocata che
+  diventava una conferma veniva buttata con un messaggio falso. Ora il rigioco accetta qualunque domanda, e se la richiesta cade la risposta la nomina;
+  «Riprendo:» solo per le domande riprese da un turno prima, rigiocate senza il contesto di adesso. Quindicesima revisione in corso.
+- Quindicesima revisione: zero turni in errore, zero scritture non viste; 3 bloccanti tutti identici al v2 in produzione (`V3R-90…94`): «la X a N»
+  dopo un elenco che faceva sparire il PDF; «elimina/svuota» intero che inghiottiva un pezzo-richiesta non letto; «cena» a «svuotare o eliminare?»
+  che svuotava. Corretti lato v3. Il criterio di uscita, da questo giro: i difetti IDENTICI al v2 in produzione si segnalano ma non bloccano
+  (il v3 non deve essere peggio del v2). Sedicesima revisione in corso.
+- Sedicesima revisione: zero scritture non viste, zero errori; 3 perdite silenziose proprie del v3 (`V3R-95…98`): catena di domande sul prezzo
+  («metti tiramisù e panna cotta, poi…» perdeva il tiramisù), comando del modello buttato sotto «svuota o elimina?», proposta nata nel messaggio e
+  scritta sopra. Corrette (coda anche per prezzo/sottomenu e proposte; comando eseguito sotto la domanda; ripiego sulle regole se il modello fallisce).
+  Diciassettesima revisione in corso.
+- Diciassettesima revisione: 1 bloccante proprio del v3 (`V3R-95/99`): un elenco in coda rigiocato dopo la catena v2 dei prezzi creava un doppione.
+  Corretto (la catena v2 non va in coda se il suo elenco c'è già; un elenco rigiocato salta i piatti già in carta). Diciottesima revisione in corso.
+- Diciottesima revisione: 2 bloccanti propri del v3 (`V3R-100…101`): un Menu eliminato dentro un messaggio con altri pezzi (errore 500 o prezzo sul
+  Menu sbagliato: ora la piega si ferma e lo dice); un elenco ripreso dalla coda che perdeva i piatti omonimi di un altro Menu (ora salta solo quelli
+  dello stesso sottomenu o creati nel turno). Diciannovesima revisione in corso.
+- Prove: corpus v2 675/675 attraverso il v3; `multi.json` 115/115; proprietà 40/40; segmentatore 6/6; `tsc` pulito; suite completa senza rossi nuovi.
+- **Rilascio preparato, non eseguito** (Manuel 03/11: «abilitami solo a me il v3 nel mio numero e collegamelo a un menu di prova togliendolo da Victoria»):
+  candidato v224 = sorgente online v223 + delta del v3 (fusione a tre vie normalizzata, 1 conflitto risolto con la riga online, identificatori verificati,
+  avvio locale Deno PASS); `release-backend-v224.mjs --apply`, `verify-post-v224.mjs`, `qa-engine-v3.mjs on|off|status` (solo QA), `owner-phone-move.mjs
+  to-qa|back-to-victoria +39…` (via API dashboard, con guardie). Si esegue solo dopo un giro di revisione pulito e con il numero confermato da Manuel.
+- Confronto v2 ↔ v3 sugli stessi casi (`stats.test.ts`): il v3 fa 675/675 sul corpus v2 come il v2, 62/62 sui casi misti dove il v2 fa 10/62, 40/40 sulle
+  coppie «A e B» = «A» poi «B» dove il v2 fa 0/40; stesse chiamate al modello sul corpus v2 (106 contro 105), meno sui casi misti (12 contro 29, perché i
+  pezzi li leggono le regole); tempo per messaggio uguale sul corpus v2 (4,6 contro 4,9 ms in locale), più alto sui misti (30 contro 20 ms: più passi).
+- Principio tenuto: niente regole in più al modello. Il prompt del piano ha 7 righe sue; tutto il resto è lettura deterministica con una sola rete di
+  sicurezza (pezzo senza effetto o non leggibile → intero solo se copre la frase, altrimenti Haiku).
+
+## Prossimi passi (in ordine)
+1. Diciannovesima revisione (i giri trovano 17 → 14 → 8 → 9 → 7 → 3 → 3 → 2 → 3 → 1 → 2 → 2 → 1 → 3 → 3 → 1 → 2 difetti): il locale di prova si accende solo con un giro senza scritture non viste, richieste perse o turni in errore.
+   Difetti del v2 emersi dai giri (da correggere nel v2 a parte, oggi in produzione): «svuotare o eliminare?» chiusa da qualunque testo con «elimin»/«svuot» (`bot-v2/engine.ts` ~688); «mandami il menu cena» con «svuotare o eliminare?» aperta letto come scelta «svuota» (`bot-v2/reader.ts` ~176: la clausola «mandami/pdf…» vale anche con `ask_menu`); una scheda `other` che nomina un Menu presa come risposta a «quale Menu?» (`chosenMenu`, ~606).
+2. **Banco col modello vero** sul lettore a piano: serve `ANTHROPIC_API_KEY` in locale (oggi assente) oppure il rilascio sul QA. Da misurare: come Haiku
+   separa le richieste (mai un passo per piatto, elenchi interi), latenza con lo schema `{steps}`, casi `other`.
+3. Frasi miste vere dalle chat (`tw-read.mjs`): oggi i titolari scrivono quasi sempre una richiesta per messaggio; aggiungere a `multi.json` quelle vere appena compaiono.
+4. Accensione: QA (`settings.botEngine='v3'`) → un locale pilota scelto da Manuel. Ritorno: chiave a `'v2'`.
+
+## Da decidere con Manuel
+- §7: Menu diversi nello stesso messaggio (oggi ammessi), «annulla» dopo un piano (oggi disfa tutto il piano), tetto 6 passi.
+- `asRules` al «sì» del piano toglie `guessed` agli elenchi letti da Haiku: si scrive senza una seconda conferma perché i nomi sono già nel piano numerato.
+
+## Limiti noti
+- Un passo che crea un piatto e un passo dopo che lo tocca: il piano si ferma lì e lo dice (il v2 non ha ancora l'id).
+- Con una proposta sotto, l'ordine «prima domanda prima» non vale: resta viva l'ultima (porta la proposta ripetuta), le altre aspettano.
+- La domanda ereditata dal turno prima torna in coda solo se la cronologia ha l'ultima risposta del bot (il suo testo viene da lì).
+- La «e» nuda non taglia davanti a «è finito/sono finite» («togli X e Y è finito» va a Haiku).
+- Con un piano di Haiku aperto, un altro piano di Haiku lo sostituisce.

@@ -1,0 +1,35 @@
+{
+ "victoria-plus": {
+  "base": "victoria",
+  "add": [
+   {
+    "menu": "Alla carta",
+    "section": "Primi piatti",
+    "items": [
+     [
+      "Pasta e fagioli",
+      9
+     ],
+     [
+      "Gnocchi burro e salvia",
+      9
+     ]
+    ]
+   },
+   {
+    "menu": "Alla carta",
+    "section": "Antipasti di terra",
+    "items": [
+     [
+      "Mandorle tostate",
+      4
+     ],
+     [
+      "Pane e salame",
+      6
+     ]
+    ]
+   }
+  ]
+ }
+}

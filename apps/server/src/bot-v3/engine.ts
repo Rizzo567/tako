@@ -1,0 +1,325 @@
+/** Bot titolare v3 — motore a piega (SPEC v3 §1.12–1.20). Puro: nessun I/O. `step()` è quello del v2 e NON cambia: qui si decide solo
+ * come leggere il messaggio (pezzi del segmentatore → regole, oppure intero → regole, oppure Haiku a piano) e si eseguono i passi in
+ * sequenza nello stesso turno, con lo snapshot aggiornato in memoria fra un passo e l'altro. Un passo solo = risultato di `step()` identico al v2.
+ * Tre revisioni indipendenti del 02/11 integrate (31 difetti): vedi docs/bot-v3/SPEC.md §6c e STATO.md. */
+import {step,afterItems,resolveMenu} from '../bot-v2/engine.js'
+import {readRules,shortAnswer} from '../bot-v2/reader.js'
+import {plain,type MenuAction} from '../lib/twilio-menu-ai.js'
+import {sameName} from '../lib/owner-brain-svuota.js'
+import type {SplitRule} from '../lib/dish-split.js'
+import * as R from '../bot-v2/replies.js'
+import * as R3 from './replies.js'
+import {segment,startsRequest} from './segment.js'
+import {MAX_STEPS,type AskPlan,type Intent,type Pending,type PlanResult,type Snapshot,type State,type State3,type StepResult} from './types.js'
+
+const IDLE:State={kind:'idle'}
+/** schede che RISPONDONO a una domanda (non la fanno decadere) */
+const ANSWERS=new Set(['yes','no','number','all','join','split','as_written','correction'])
+const parkedMode=(st:State)=>{try{return st.kind==='ask_menu'||st.kind==='ask_dish'?JSON.parse(st.text)?.mode:undefined}catch{return undefined}}
+/** risposte che il lettore v2 produce come comandi: il PDF a «Quale menu ti mando?», svuota/elimina a «svuotare o eliminare?» (solo in quella modalità) */
+const consumed=(st:State,it:Intent)=>ANSWERS.has(it.kind)||(st.kind==='ask_pdf'&&it.kind==='pdf')
+/** la domanda è stata CHIUSA dal passo? o perché la scheda è una risposta, o perché il v2 ha usato il passo per chiuderla (es. il Menu nominato in
+ * «svuota i contorni del menu cena» risponde a «Giorno o Cena?» e fa anche lo svuota in sospeso): si vede confrontando con lo stesso passo da stato vuoto */
+const closedBy=(st:State,it:Intent,r:StepResult,sn:Snapshot)=>{if(consumed(st,it))return true;const d=step(IDLE,it,sn);return JSON.stringify(r.actions)!==JSON.stringify(d.actions)||JSON.stringify(r.pdf??null)!==JSON.stringify(d.pdf??null)}
+/** la proposta / il sottomenu appena svuotato che una domanda tiene sotto (campo `prev` o parcheggiato nel testo) */
+const under=(s:State3):State=>{if(s.kind==='ask_menu'||s.kind==='ask_dish'){try{const o=JSON.parse(s.text);if(o?.prev&&(o.prev.kind==='propose'||o.prev.kind==='names_ctx'))return o.prev}catch{}return IDLE}
+ const p=(s as any).prev as State|undefined;return p&&(p.kind==='propose'||p.kind==='names_ctx')?p:s.kind==='names_ctx'||s.kind==='propose'?s as State:IDLE}
+/** domande che il v2 lascia decadere davanti a un comando nuovo */
+const DECAY=new Set(['ask_menu','ask_dish','ask_pdf','ask_confirm'])
+/** domande che il v2 fa sopravvivere a un comando (si ripetono in coda) ma perde se il comando apre un'ALTRA domanda */
+const SURVIVE=new Set(['ask_section','ask_price','ask_formula_price'])
+const isAsk=(s:State3)=>s.kind.startsWith('ask_')
+/** stessa domanda (prezzo/sottomenu) a parte ciò che tiene sotto? */
+const sameAsk=(a:State3,b:State3)=>{const strip=(x:any)=>{const {prev:_p,...r}=x;return JSON.stringify(r)};return strip(a)===strip(b)}
+/** stati «liberi»: una domanda in coda può tornare subito */
+const FREE=(s:State3)=>s.kind==='idle'||s.kind==='names_ctx'
+/** pezzi di sola cortesia («Ciao, togli…», «ok, mandami…», «grazie»): si saltano SEMPRE, anche se il v2 li leggerebbe come «sì» (ok/va bene) */
+const CHIT=/^(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|grazie|ok|okay|perfetto|va bene|bene|senti|scusa|scusami|allora|ecco|dai|per favore|grazie mille)(?:\s+(?:mille|tante|ancora|ciao|grazie|a te|allora|dai|bene|tutto|perfetto|ok))*[!.]*$/
+/** schede che devono produrre un effetto (azione, PDF o domanda nuova): se dalle regole non producono niente, il pezzo era tagliato male */
+const EFFECTFUL=new Set(['clear','list','swap','remove','restore','delete_menu','pdf','price','availability','formula_price','correction','move_recent'])
+const noEffect=(it:Intent,st:State,r:StepResult)=>EFFECTFUL.has(it.kind)&&!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))
+/** azioni su un piatto creato in questo stesso turno: il suo id non esiste ancora (il v2 non può applicarle) */
+const touchesNew=(r:StepResult)=>r.actions.some(a=>typeof (a as any).id==='string'&&String((a as any).id).startsWith('new-'))
+const asRules=(i:Intent):Intent=>({...i,source:'rules',confidence:1,...('guessed' in i?{guessed:false}:{})} as Intent)
+/** Ciò che resta aperto sotto (proposta o domanda) ridetto con le parole del v2: una risposta fissa non deve mai nasconderlo, altrimenti il «sì»/«1»
+ * successivo scrive qualcosa che il titolare non ha più davanti. */
+export function repeatOpen(st:State3,snap:Snapshot):string|null{
+ if(st.kind==='ask_plan')return st.question
+ if(st.kind==='ask_confirm')return st.question
+ if(st.kind==='propose'){const r=step(st,{kind:'other',text:'',confidence:1,source:'rules'},snap)
+ // i paragrafi di cortesia/«non ho capito» del v2 (dal v231 col titolo in grassetto e gli esempi in un paragrafo a parte) si tolgono per identità
+  const noise=new Set([R.notUnderstood(),R.greeting(),...snap.menus.flatMap(m=>[R.notUnderstood(m.name),R.greeting(m.name)]),R.THANKS,R.NO_IDLE,R.NO_CHANGE].flatMap(t=>t.split(/\n{2,}/).map(p=>p.trim())))
+  return r.reply.split(/\n{2,}/).filter(p=>!noise.has(p.trim())&&!/^\*?(?:Non ho capito|Ciao!|Prego!|Ok,)/.test(p.trim())).join('\n\n')||null}
+ if(isAsk(st)){const r=step(st as State,{kind:'yes',confidence:1,source:'rules'},snap);return r.actions.length||r.pdf?null:r.reply}
+ return null}
+/** Risposta fissa: ripete SEMPRE ciò che resta aperto sotto; se non si può ripetere (es. «Intendi *X*?» che un «sì» eseguirebbe), la domanda
+ * decade come nel v2 (lo stato torna a ciò che c'era sotto): mai uno stato aperto invisibile. */
+function fixed(reply:string,state:State3,snap:Snapshot):PlanResult{
+ const rep=repeatOpen(state,snap),open=state.kind==='propose'||isAsk(state)
+ return{actions:[],reply:R.join([reply,rep]),state:open&&rep===null?under(state):state,learn:[],pending:[],steps:0}}
+/** uno stato rimesso in gioco più tardi non porta con sé la proposta/sottomenu di allora (§1.16: quel contesto è superato) */
+export function freshen(s:State3):State3{
+ if(s.kind==='ask_menu'||s.kind==='ask_dish'){try{const o=JSON.parse(s.text);if(o&&o.prev){o.prev=null;return{...s,text:JSON.stringify(o)}}}catch{};return s}
+ if('prev' in s&&s.prev!==undefined){const {prev:_p,...rest}=s as any;return rest as State3}
+ return s}
+const lastBotText=(snap:Snapshot)=>[...snap.history].filter(h=>h.role==='bot').sort((a,b)=>b.at-a.at)[0]?.text??''
+/** la domanda aperta PRIMA del messaggio (ereditata dal turno scorso), da rimettere in coda se un pezzo la fa decadere: la scheda parcheggiata
+ * (ask_menu/ask_dish) o il PDF (ask_pdf) la rigenerano; per ask_confirm c'è `question`; altrimenti i paragrafi-domanda dell'ultima risposta del bot */
+function inherited(st:State,snap:Snapshot):Pending|null{
+ // niente Menu di contesto: la domanda esiste proprio perché il contesto NON la risolveva; col contesto di adesso il rigioco cambierebbe senso
+ const base={state:st,at:snap.now}
+ if(st.kind==='ask_confirm')return{...base,question:st.question}
+ if(st.kind==='ask_pdf')return{...base,intent:{kind:'pdf',menu:null,confidence:1,source:'rules'},question:R3.stripToQuestions(lastBotText(snap))}
+ if(st.kind==='ask_menu'||st.kind==='ask_dish'){let it:Intent|undefined;try{it=JSON.parse(st.text)?.intent}catch{};return{...base,...(it?{intent:it}:{}),question:R3.stripToQuestions(lastBotText(snap))}}
+ const q=R3.stripToQuestions(lastBotText(snap));return q?{...base,question:q}:null}
+
+/** Snapshot DOPO un passo: piatti aggiornati in memoria, Menu di contesto, piatti recenti (già cumulati da `step`), finestra «annulla». */
+export function advance(sn:Snapshot,r:StepResult):Snapshot{
+ const {expiredProposal:_e,...rest}=sn
+ // un Menu eliminato sparisce anche dallo stato in memoria (menus, sottomenu, piatti): niente domande o scritture su un Menu che non c'è più
+ const gone=new Set(r.actions.filter(a=>a.kind==='delete_menu').map(a=>(a as any).menuId as string))
+ if(gone.size){const names=new Set(sn.menus.filter(m=>gone.has(m.id)).map(m=>m.name));const sn2:Snapshot={...rest,menus:sn.menus.filter(m=>!gone.has(m.id)),sections:sn.sections.filter(x=>!names.has(x.menu)),items:sn.items.filter(i=>!names.has(i.menu))};return{...sn2,items:r.actions.length?afterItems(sn2,r.actions.filter(a=>a.kind!=='delete_menu')):sn2.items,...(r.ctxMenuId&&!gone.has(r.ctxMenuId)?{ctxMenuId:r.ctxMenuId}:{}),...(r.actions.length?{lastWriteAt:sn.now}:{})}}
+ return{...rest,items:r.actions.length?afterItems(sn,r.actions):sn.items,...(r.ctxMenuId?{ctxMenuId:r.ctxMenuId}:{}),
+  ...(r.recent?{recent:{...r.recent,at:sn.now}}:{}),...(r.actions.length?{lastWriteAt:sn.now}:{})}}
+type Deleted={id:string,name:string}
+/** §1.18: due passi dello stesso messaggio dicono cose diverse sullo stesso piatto (prezzo, disponibilità, nascosto, nome), oppure un passo
+ * tocca o ricrea un piatto che un passo prima ha eliminato. Ritorna i nomi in conflitto. */
+function conflicts(prev:MenuAction[],deleted:Deleted[],it:Intent,r:StepResult,snap:Snapshot):string[]{
+ const out:string[]=[],add=(n?:string)=>{if(n&&!out.includes(n))out.push(n)}
+ const said=[(it as any).name,...((it as any).names??[]),...((it as any).out??[]),...((it as any).in??[]),...(((it as any).lists??[]) as any[]).flatMap(l=>l.names??[])].filter((x):x is string=>typeof x==='string')
+ for(const s of said)for(const d of deleted)if(sameName(d.name,s))add(d.name)
+ const key=(a:any)=>a.id&&['price','available','hidden','rename'].includes(a.kind)?a.kind+'|'+a.id:null,val=(a:any)=>JSON.stringify(a.price??a.value??a.name)
+ const seen=new Map(prev.map(a=>[key(a),val(a)] as const).filter(([k])=>k))
+ for(const a of r.actions){const x=a as any,k=key(a)
+  if(x.id&&deleted.some(d=>d.id===x.id))add(deleted.find(d=>d.id===x.id)!.name)
+  if(a.kind==='delete'&&prev.some(p=>(p as any).id===x.id))add(snap.items.find(i=>i.id===x.id)?.name) // «la caprese a 12, togli la caprese»
+  if(k&&seen.has(k)&&seen.get(k)!==val(a))add(snap.items.find(i=>i.id===x.id)?.name)}
+ return out}
+
+type Next=(i:number,st:State,sn:Snapshot)=>Intent|'skip'|null
+type FoldOpts={/** pezzi del segmentatore: un passo senza effetto fa decadere il piano (il taglio era sbagliato) */strict?:boolean,onNoEffect?:(i:number)=>void,/** raccoglie le schede eseguite (per il piano da confermare dei vocali) */intents?:Intent[],/** testo del pezzo i (per sapere se comincia una richiesta) */pieceText?:(i:number)=>string|undefined}
+/** Una domanda in coda torna in gioco: dalla scheda che l'aveva prodotta (rigiocata sullo snapshot di ADESSO: testo fresco, e se nel frattempo
+ * l'ambiguità è sparita si fa direttamente), oppure dallo stato salvato (piano aperto, domanda ereditata) senza il contesto di allora. */
+export function activate(q:Pending,sn:Snapshot,base:State=IDLE,resumed=false):{reply:string,state:State3}{
+ // la domanda riguarda un Menu che non esiste più: cade, dicendolo
+ {const ids=new Set(sn.menus.map(m=>m.id)),menuRefs=[(q.intent as any)?.menu?.id,(q.state as any)?.menuId,...((q.state?.kind==='ask_menu'?(q.state as any).options:[]) as string[])].filter((x):x is string=>typeof x==='string')
+  if(menuRefs.some(id=>!ids.has(id)))return{reply:q.intent?R3.questionGone(R3.describeIntent(q.intent,sn)):R3.QUESTION_GONE,state:base}}
+ // rigioco A SECCO col contesto di allora: serve solo a rifare la domanda con le opzioni di adesso (può anche diventare un'altra domanda, es. «quale
+ // Menu?» → conferma, se il contesto lo risolve). Se darebbe azioni, PDF o annulla (l'ambiguità è sparita), la domanda NON vale più: cade, dicendo
+ // QUALE richiesta (mai lo stato vecchio con opzioni che non esistono più, mai una scrittura non vista)
+ // il rigioco parte da stato vuoto (o dalla proposta sotto): un sottomenu appena svuotato da un passo DOPO non deve cambiare il senso della domanda
+ if(q.intent){const {ctxMenuId:_c,...sn0}=sn,snQ:Snapshot={...sn0,...(q.ctxMenuId?{ctxMenuId:q.ctxMenuId}:{})}
+  // un elenco rigiocato salta i piatti già in carta nel frattempo (scritti dalla catena v2): mai un doppione; se non resta niente, la domanda è esaurita
+  let it=q.intent;if(it.kind==='list'){const menuId=it.menu&&typeof it.menu==='object'&&'id' in it.menu?it.menu.id:undefined,menuName=menuId?sn.menus.find(m=>m.id===menuId)?.name:undefined
+   const already=(l:{section:string},n:string)=>{const name=n.replace(/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i,'');return sn.items.some(i=>sameName(i.name,name)&&(String(i.id).startsWith('new-')||(!!menuName&&i.menu===menuName&&!!l.section&&plain(i.section??'')===plain(l.section))))}
+   const lists=it.lists.map(l=>({...l,names:l.names.filter(n=>!already(l,n))})).filter(l=>l.names.length||l.doubts?.length);if(!lists.length)return{reply:'',state:base};it={...it,lists}}
+  const r=step(base.kind==='propose'?base:IDLE,it,snQ) // il Menu di contesto di ALLORA
+  if(!r.actions.length&&!r.pdf&&!r.undo&&(isAsk(r.state)||r.state.kind==='propose'))return{reply:R.join([resumed?R3.resumed(R3.describeIntent(it,snQ)):null,r.reply]),state:r.state};return{reply:R3.questionGone(R3.describeIntent(it,snQ)),state:base}}
+ const st=freshen(q.state);if(st.kind==='ask_dish'&&!st.options.every(id=>sn.items.some(i=>i.id===id)))return{reply:R3.QUESTION_GONE,state:base}
+ return{reply:q.question,state:st}}
+/** Esegue `n` passi in sequenza. `next` dà la scheda del passo i con lo stato e lo snapshot di QUEL momento; null = non so leggere → il piano
+ * decade (ritorna null, deciderà chi chiama). Un passo solo = `step()` del v2 tal quale. */
+function fold(state:State,snap:Snapshot,n:number,next:Next,o:FoldOpts={}):PlanResult|null{
+ if(n===1){const it=next(0,state,snap);if(!it||it==='skip')return null;o.intents?.push(it);return{...step(state,it,snap),pending:[],steps:1}}
+ let st=state,sn=snap,ran=0,ctx:string|undefined,recent:StepResult['recent'],learnOrigin:StepResult['learnOrigin'],stopped:string|null=null
+ // la domanda aperta PRIMA del messaggio (ereditata dal turno scorso) non va persa se un pezzo la fa decadere: il testo è l'ultima risposta del bot
+ let lastQ:Pending|null=DECAY.has(state.kind)?inherited(state,snap):null
+ const inh0=lastQ // la domanda ereditata il titolare l'ha VISTA: il primo pezzo può risponderle (solo le domande nate in questo messaggio sono «fresh»)
+ let lastProp:Pending|null=null
+ const acts:MenuAction[]=[],texts:R3.Part[]=[],learn:SplitRule[]=[],pdf:string[]=[],pending:Pending[]=[],deleted:Deleted[]=[],notes:string[]=[]
+ for(let i=0;i<n;i++){
+  // una domanda nata da un pezzo PRECEDENTE di questo messaggio non è stata vista dal titolare: il pezzo dopo non può rispondere (il lettore v2
+  // leggerebbe «mandami il menu cena» come la scelta di «svuotare o eliminare?»): si legge e gira SOTTO la domanda, e la domanda va in coda
+  // la domanda ereditata («quale Menu?», «quale piatto?») riceve risposte brevi («cena», «1»): un pezzo che comincia una RICHIESTA («mandami il menu
+  // cena», «svuota i contorni del menu cena») non è una risposta, anche se nomina il Menu (il lettore v2 lo prenderebbe per la scelta): gira sotto
+  const inheritedCmd=!!lastQ&&lastQ===inh0&&lastQ.state===st&&(st.kind==='ask_menu'||st.kind==='ask_dish'||st.kind==='ask_pdf')&&o.pieceText?.(i)!==undefined&&startsRequest(o.pieceText(i)!)&&plain(o.pieceText(i)!).split(' ').length>2 // «elimina», «svuota», «la cena» (≤2 parole) sono risposte
+  const fresh=(!!lastQ&&lastQ!==inh0&&lastQ.state===st&&DECAY.has(st.kind))||inheritedCmd,base=fresh?under(st):st
+  const it=next(i,base,sn);if(it===null)return null;if(it==='skip')continue
+  if(it.kind==='undo'){notes.push(R3.UNDO_IN_PLAN);continue} // §1.19: «annulla» solo da solo (nota a parte: non è un passo, non deve nascondere la domanda viva)
+  const r=step(base,it,sn)
+  if(o.strict&&noEffect(it,base,r)){o.onNoEffect?.(i);return null} // «torta di ricotta e mandorle a 6»: «mandorle» non è un piatto → non era un pezzo
+  if(r.undo){if(o.strict)return null;notes.push(R3.UNDO_IN_PLAN);continue} // «rimetti X» appena tolto = annulla (v2): mai muto, mai dentro un piano
+  if(touchesNew(r)){if(o.strict)return null;stopped=R3.PART_SEPARATE;break} // piatto creato e toccato nello stesso messaggio: il v2 non ha ancora l'id
+  const deletesMenu=r.actions.some(a=>a.kind==='delete_menu')&&i<n-1
+  if(deletesMenu){ran++;acts.push(...r.actions);texts.push({text:r.reply});if(r.ctxMenuId)ctx=r.ctxMenuId;st=r.state;stopped=R3.AFTER_DELETE_MENU;pending.length=0;break} // un Menu eliminato: i pezzi dopo si rimandano (mai agire su un Menu che non c'è più)
+  const bad=conflicts(acts,deleted,it,r,sn);if(bad.length)return fixed(R3.conflict(bad),state,snap) // §1.18: anche dai pezzi (il segno è chiaro)
+  ran++;o.intents?.push(it)
+  // §1.16: la domanda in gioco prima di questo passo, scavalcata da un comando (o persa dietro un'altra domanda) → in coda, non persa
+  if(fresh){ // «mandami il menu, mandami quello di cena»: il secondo PDF chiude il primo; «togli la tagliata rucola e grana» chiude «quale tagliata?»
+   // (la chiusura «di fatto» vale solo per la domanda EREDITATA, che il titolare ha visto; una domanda nata in questo messaggio torna comunque)
+   const opts=(st as any).options as string[]|undefined
+   const closedNow=(st.kind==='ask_pdf'&&it.kind==='pdf')||(inheritedCmd&&st.kind==='ask_dish'&&r.actions.some(a=>opts?.includes(String((a as any).id))))||(inheritedCmd&&st.kind==='ask_menu'&&(()=>{try{const pk=JSON.parse((st as any).text);const m=(it as any).menu;return pk?.intent?.kind===it.kind&&m&&typeof m==='object'&&'id' in m&&!!opts?.includes(m.id)}catch{return false}})())
+   if(!closedNow)pending.push(lastQ!)}
+  else if(lastQ&&lastQ.state===st&&(DECAY.has(st.kind)?r.state!==st:(r.state.kind!==st.kind||sameAsk(r.state,st)===false))&&!closedBy(st,it,r,sn))pending.push(lastQ) // «metti tiramisù e panna cotta, poi…»: la domanda sul tiramisù non si perde dietro quella sulla panna cotta
+  for(const a of r.actions)if(a.kind==='delete'){const d=sn.items.find(x=>x.id===(a as any).id);if(d)deleted.push({id:d.id,name:d.name})}
+  acts.push(...r.actions);texts.push({text:r.reply,question:!r.actions.length&&!r.pdf&&(r.state.kind==='propose'||isAsk(r.state)),proposal:r.state.kind==='propose'&&!r.actions.length});learn.push(...r.learn);if(r.learnOrigin)learnOrigin=r.learnOrigin
+  if(r.pdf)pdf.push(...r.pdf.menuIds);if(r.ctxMenuId)ctx=r.ctxMenuId;if(r.recent)recent=r.recent
+  // una proposta nata da un pezzo di questo messaggio e sostituita da un pezzo dopo (senza «sì») torna in coda: il titolare non l'ha vista
+  {const secs=(p:State3)=>p.kind==='propose'?JSON.stringify(p.lists.map(l=>l.secId).sort()):'';if(lastProp&&lastProp.state===st&&!consumed(st,it)&&(r.state.kind!=='propose'||secs(r.state)!==secs(st)))pending.push(lastProp)} // scritta sopra o spostata altrove: la proposta torna in coda (una modifica dentro la stessa proposta, §7.14, no)
+  lastProp=r.state.kind==='propose'&&!r.actions.length?{intent:it,state:r.state,question:R3.stripToQuestions(r.reply),...(sn.ctxMenuId?{ctxMenuId:sn.ctxMenuId}:{}),at:snap.now}:(r.state===st?lastProp:null)
+  lastQ=(DECAY.has(r.state.kind)||SURVIVE.has(r.state.kind))&&r.state!==st?{...(r.actions.length||r.pdf?{}:{intent:it}),state:r.state,question:R3.stripToQuestions(r.reply),...(sn.ctxMenuId?{ctxMenuId:sn.ctxMenuId}:{}),at:snap.now}:(r.state===st?lastQ:null)
+  sn=advance(sn,r);st=r.state}
+ if(!ran&&!stopped){if(notes.length)return fixed(notes.join('\n\n'),state,snap);return null}
+ // §1.16: una domanda alla volta, nell'ORDINE del messaggio: se l'ultimo passo ha lasciato una domanda «che decade» e prima ce n'erano altre,
+ // vale la prima; l'ultima va in coda e il suo testo esce dalla risposta (si rifarà a suo tempo, rigenerata)
+ let fin:State3=st,tail:string|undefined
+ // (con una proposta sotto, invece, resta viva l'ultima domanda: il suo testo porta già la proposta ripetuta dal v2; le altre aspettano)
+ if(pending.length&&(DECAY.has(fin.kind)||SURVIVE.has(fin.kind))&&lastQ&&lastQ.state===fin&&FREE(under(fin))){
+  // una domanda su prezzo/sottomenu senza scheda propria (è la catena v2 di un elenco già in coda) non si aggiunge: il rigioco dell'elenco la rifà
+  if(!(lastQ.intent===undefined&&SURVIVE.has(fin.kind)&&pending.some(q=>q.intent?.kind==='list')))pending.push(lastQ)
+  const last=texts[texts.length-1]!;texts[texts.length-1]={text:R3.stripQuestions(last.text)};fin=under(fin)}
+  // niente doppioni in coda (stessa richiesta chiesta due volte nello stesso messaggio)
+ {const key=(q:Pending)=>{const i=q.intent as any;return i?JSON.stringify([i.kind,i.menu??null,i.names??i.out??i.name??i.sections??(i.lists??[]).map((l:any)=>[l.section,l.names])]):JSON.stringify(q.state)}
+  const seen=new Set<string>();for(let i=pending.length-1;i>=0;i--){const k=key(pending[i]!);if(seen.has(k))pending.splice(i,1);else seen.add(k)}}
+ if(pending.length&&FREE(fin)){const total=pending.length,q=pending.shift()!,a=activate(q,sn,fin as State,q===inh0) // «Riprendo:» solo per la domanda ereditata dal turno prima
+  fin=a.state;tail=R.join([total>1?R3.pendingIntro(1,total):null,a.reply])}
+ // il PDF parte adesso: se nello stesso Menu resta una domanda aperta (sottomenu/prezzo di un piatto nuovo), il PDF non lo contiene ancora: si dice
+ const missing=(fin.kind==='ask_section'||fin.kind==='ask_price')&&pdf.includes(fin.menuId)?(fin.kind==='ask_section'?fin.names:[fin.name]):[]
+ // la proposta rimasta sotto una domanda (§1.16) non deve sparire dalla risposta: se nessun passo dopo la ripete, resta il suo testo
+ const underProp=under(fin).kind==='propose';for(const t of texts)if(t.proposal&&underProp)t.keep=true
+ const reply=R.join([R3.compose(texts,acts.length>0,tail),...notes,stopped,missing.length?R3.pdfWithout(missing):null]) // le domande rimaste in coda le annuncia `resumePending` (route)
+ return{actions:acts,reply,state:fin,learn,...(learnOrigin?{learnOrigin}:{}),...(pdf.length?{pdf:{menuIds:[...new Set(pdf)]}}:{}),...(ctx?{ctxMenuId:ctx}:{}),...(recent?{recent}:{}),pending,steps:n}}
+
+/** La lettura intera vince sui pezzi solo quando una scheda sola copre DAVVERO tutta la frase (§1.13, §6c): mai se un pezzo è una richiesta di
+ * lettura (PDF, domanda); sostituzione ⇐ pezzi togli/metti; «elimina il menu» ⇐ pezzi elimina/svuota; elenchi/svuota ⇐ pezzi elenchi/svuota dello
+ * STESSO Menu; e in ogni caso solo se l'intero fa qualcosa (altrimenti ha letto male). */
+function wholeWins(whole:Intent,pieces:Intent[],st:State,snap:Snapshot,complete=true):boolean{
+ const ks=pieces.map(p=>p.kind);if(ks.some(k=>k==='pdf'||k==='ask_info'))return false
+ if(!complete&&(whole.kind==='delete_menu'||whole.kind==='clear'))return false // «la carbonara a 11. elimina il menu cena»: con un pezzo non letto o senza effetto, «elimina/svuota» non inghiotte il resto
+ const menuOf=(i:Intent)=>JSON.stringify((i as any).menu??null),sameMenu=pieces.every(p=>menuOf(p)==='null'||menuOf(p)===menuOf(whole))
+ const namesOf=(i:Intent)=>{const x=i as any;return [...(x.names??[]),...(x.out??[]),...(x.in??[]),...(((x.lists??[]) as any[]).flatMap(l=>[...(l.names??[]),...(l.section?[l.section]:[])])),...(Array.isArray(x.sections)?x.sections:[])].filter((n:unknown):n is string=>typeof n==='string')}
+ const covers=(w:string[],p:string[])=>p.every(n=>w.some(m=>sameName(m,n)||plain(m).includes(plain(n))))
+ let ok=false
+ if(whole.kind==='swap'){const outs=pieces.flatMap(p=>p.kind==='remove'?p.names:p.kind==='swap'?p.out:[]),ins=pieces.flatMap(p=>p.kind==='list'?p.lists.flatMap(l=>l.names):p.kind==='swap'?p.in:[])
+  ok=ks.every(k=>k==='remove'||k==='list'||k==='swap')&&covers(whole.out,outs)&&covers(outs,whole.out)&&covers(whole.in,ins)&&covers(ins,whole.in)} // «nei dolci» non è un piatto da togliere
+ else if(whole.kind==='delete_menu')ok=ks.every(k=>k==='delete_menu'||k==='clear')&&sameMenu
+ else if(whole.kind==='list'||whole.kind==='clear')ok=ks.every(k=>k==='list'||k==='clear')&&sameMenu&&covers(namesOf(whole),pieces.flatMap(namesOf))
+ else if(whole.kind==='correction'||whole.kind==='move_recent')ok=true
+ if(!ok)return false // l'intero deve coprire ogni nome letto dai pezzi: «torta di mele a 5 e metti la panna cotta a 4» non può perdere la torta
+ return !noEffect(whole,st,step(st,whole,snap))}
+
+/** Il piano da confermare è una domanda sì/no (§1.17, sesta revisione): qualunque altro messaggio lo lascia cadere — il bot lo dice — e viene
+ * trattato come messaggio nuovo sullo stato di prima. Mai «il piano resta aperto» dietro altri comandi: ogni variante («sì ma…», «non…», «annulla»,
+ * un comando sui piatti del piano) finiva per scrivere qualcosa di non confermato. */
+function withPlanOpen(state:State3,_now:number,run:(st:State)=>PlanResult|null):PlanResult|null{
+ if(state.kind!=='ask_plan')return run(state)
+ const r=run(state.prev??IDLE);if(!r)return null
+ return{...r,reply:R.join([R3.PLAN_LEFT,r.reply])}}
+
+/** stati che un piano da confermare tiene sotto e restituisce dopo (proposta, sottomenu appena svuotato, domande sopravvissute) */
+const keepUnder=(st:State)=>st.kind==='propose'||st.kind==='names_ctx'||SURVIVE.has(st.kind)?st:undefined
+const plan=(state:State,steps:Intent[],snap:Snapshot):PlanResult=>{
+ let ctxMenu:any;const lines=steps.map(s=>{const d=R3.describeIntent(s,snap,ctxMenu);const m=(s as any).menu;if(m&&typeof m==='object'&&'id' in m)ctxMenu=m;return d})
+ const q=R3.planQuestion(lines),prev=keepUnder(state),inh=DECAY.has(state.kind)?inherited(state,snap):null // la domanda aperta che il piano scavalca torna dopo
+ return{actions:[],reply:q,state:{kind:'ask_plan',steps,question:q,...(prev?{prev}:{})},learn:[],pending:inh?[inh]:[],steps:steps.length}}
+
+/** «sì» / «no» al piano aperto (§1.17), anche seguiti da altro («sì, e mandami il menu» = piano poi il resto; «no, mandami il menu» = piano
+ * scartato poi il resto). «sì ma…», «sì non…», «sì solo…» NON sono un sì: il piano cade e il resto è un messaggio nuovo (withPlanOpen).
+ * Da un VOCALE il resto non si esegue: diventa un piano nuovo da confermare (vecchi passi + nuovi), mai scritture dirette (§1.17).
+ * «annulla» col piano aperto = lascia perdere il piano (per l'ultima modifica si riscrive «annulla» dopo). null = non è una risposta al piano. */
+const YES_BUT=/^(?:s[iì]|ok|okay|va bene|certo|esatto)(?=[\s,.!])[\s,.!]*(?:ma|pero|però|invece|anzi|solo|soltanto|tranne|non)(?=\s)\s*/i
+/** un «sì» con un «ma/però/tranne/non/solo/lascia…» da qualche parte non è un sì pulito (vale per il «sì» letto dal modello) */
+const YES_HEDGED=/\b(?:ma|pero|però|tranne|non|solo|soltanto|lascia\w*|invece|anzi|eccetto)\b/
+/** «annulla», «no annulla tutto», «torna indietro», «torna come prima», «ripristina», «lascia perdere, annulla» (forma piana) */
+const UNDO_ANY=/(?:^|\s)(?:no\s+)?(?:annull\w*(?:\s+\w+){0,3}|torna(?:re)?\s+indietro|torna\s+come\s+prima|rimetti\s+(?:tutto\s+)?come\s+(?:prima|era)|ripristina(?:\s+tutto)?|disfa\w*)$/
+function answerPlan(state:AskPlan,text:string,snap:Snapshot,o:{forced?:'yes'|'no',voice?:boolean}={}):PlanResult|null{
+ const t=text.trim(),prev=state.prev??IDLE
+ if(!o.forced&&UNDO_ANY.test(plain(t)))return fixed(R.join([R3.PLAN_DROPPED,R3.UNDO_AFTER_PLAN]),prev,snap) // «annulla», «annulla tutto», «torna indietro»…
+ const yb=YES_BUT.exec(t);if(yb){const after=t.slice(yb[0].length);if(shortAnswer(plain(after))?.kind==='no'&&!o.forced)return fixed(R3.PLAN_DROPPED,prev,snap);return null} // «sì anzi no» = no; «sì ma…» = non un sì
+ const pieces=segment(t).filter(p=>!CHIT.test(plain(p))),a=o.forced?{kind:o.forced}:shortAnswer(plain(pieces[0]??t))
+ if(a&&a.kind!=='yes'&&a.kind!=='no')return fixed(R3.PLAN_YES_OR_NO,state,snap) // «1», «2», «insieme»: non è una risposta al piano (e sotto non c'è niente da numerare)
+ if(!a)return null
+ const rest=pieces.slice(1);let unread:string|null=null,undoSkipped=false
+ const readRest=(i:number,s:State,sn:Snapshot)=>{const p=rest[i]!;if(UNDO_ANY.test(plain(p))){undoSkipped=true;return 'skip' as const}const r=readRules(p,sn,s);if(!r||r.kind==='other'){unread=p;return 'skip' as const}return r}
+ const tailNotes=()=>[unread?R3.restUnread(unread):null,undoSkipped?R3.UNDO_AFTER_PLAN:null]
+ if(a.kind==='no'){const base=SURVIVE.has(prev.kind)||prev.kind==='propose'?prev:IDLE // la domanda su prezzo/sottomenu e la proposta sotto il piano restano (il v2 le ripete in coda)
+  // senza resto: se sotto c'è una domanda su prezzo/sottomenu, il v2 la ripete davanti a un «sì» che non le risponde (§7.22): così torna col testo giusto
+  const done=rest.length?fold(base,snap,rest.length,readRest)??fixed('',base,snap):base.kind===IDLE.kind?fixed('',base,snap):fixed('',base,snap)
+  if(o.voice&&rest.length&&done.actions.length)return plan(base,restIntents(rest,snap),snap) // dal vocale: il resto è un piano nuovo
+  return{...done,reply:R.join([R3.PLAN_DROPPED,done.reply,...tailNotes()])}}
+ const steps=state.steps.map(asRules)
+ if(o.voice&&rest.length)return plan(prev,[...state.steps,...restIntents(rest,snap)],snap) // «sì e togli anche X» a voce: piano esteso, da confermare
+ const f=fold(prev,snap,steps.length+rest.length,(i,s,sn)=>i<steps.length?steps[i]!:readRest(i-steps.length,s,sn))
+ const done=f??fold(prev,snap,steps.length,i=>steps[i]!)??fixed(R3.PLAN_DROPPED,IDLE,snap)
+ return{...done,reply:R.join([done.reply,...tailNotes()])}}
+/** schede dei pezzi restanti lette dalle regole da stato vuoto (per un piano nuovo); ciò che non si legge diventa `other` e il piano lo dirà */
+const restIntents=(rest:string[],snap:Snapshot):Intent[]=>rest.map(p=>readRules(p,snap,IDLE)??{kind:'other',text:p,confidence:0,source:'rules'} as Intent)
+
+/** Turno dalle sole regole: risposta al piano aperto, pezzi del segmentatore, oppure il messaggio intero. null = serve Haiku.
+ * `voice`: trascrizione di un vocale → con più pezzi si mostra il piano e si aspetta il «sì» (§1.17), mai scritture dirette. */
+export function rulesTurn(state:State3,text:string,snap:Snapshot,o:{voice?:boolean}={}):PlanResult|null{
+ if(state.kind==='ask_plan'){const r=answerPlan(state,text,snap,{voice:o.voice});if(r)return r}
+ return withPlanOpen(state,snap.now,st=>{
+  const pieces=segment(text)
+  if(pieces.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
+  const whole=readRules(text,snap,st)
+  if(pieces.length>1){const read:Intent[]=[],intents:Intent[]=[]
+   const unread:string[]=[],noEff=new Set<number>()
+   const f=fold(st,snap,pieces.length,(i,s,sn)=>{const p=pieces[i]!;if(CHIT.test(plain(p)))return 'skip'
+    const r=readRules(p,sn,s);if(!r||r.kind==='other'){unread.push(p);return null}
+    read[i]=r;return r},{strict:true,onNoEffect:i=>{delete read[i];noEff.add(i)},intents,pieceText:i=>pieces[i]})
+   // i pezzi dopo uno stop della piega (pezzo senza effetto, «annulla») si leggono a secco: l'intero non può «vincere» su ciò che non ha visto
+   pieces.forEach((p,i)=>{if(read[i]===undefined&&!noEff.has(i)&&!CHIT.test(plain(p))){const r=readRules(p,snap,IDLE);if(r&&r.kind!=='other')read[i]=r;else unread.push(p)}})
+   const ps=read.filter(Boolean)
+   // «nei dolci metti tiramisù a 5 e il fritto misto a 15»: un pezzo-prezzo dopo un elenco vale solo se il nome è ESATTAMENTE un piatto in carta
+   // (altrimenti è un piatto nuovo col prezzo, da leggere per intero: mai cambiare il prezzo di un piatto solo simile)
+   const badPrice=read.some((r,i)=>r?.kind==='price'&&read.slice(0,i).some(x=>x?.kind==='list')&&!snap.items.some(it=>sameName(it.name,(r as any).name)))
+   // «incompleto» = un pezzo non letto o senza effetto che era una RICHIESTA (verbo) o nomina un piatto: solo quelli contano contro «elimina/svuota» intero
+   const incompletePieces=[...unread,...[...noEff].map(i=>pieces[i]!)]
+   const complete=!incompletePieces.some(p=>startsRequest(p)||snap.items.some(it=>plain(p).includes(plain(it.name))))
+   if(f&&!badPrice&&!(whole&&wholeWins(whole,ps,st,snap,complete)))return o.voice&&f.steps>1&&intents.length>1?plan(st,intents,snap):f
+   if(badPrice)return whole&&whole.kind==='list'&&ps.every(p=>p.kind==='list'||p.kind==='price')?(o.voice?plan(st,[whole],snap):fold(st,snap,1,()=>whole)):null // «tiramisù a 5 e il fritto misto a 15»: piatti nuovi (lettura intera), mai senza piano a voce, mai «elimina» che inghiotte
+   // un pezzo che non si legge ma nomina un piatto in carta («niente più caprese, …»): l'intero non può perderlo → decide Haiku
+   if(whole&&unread.length){const named=snap.items.filter(it=>unread.some(p=>plain(p).includes(plain(it.name)))).map(it=>it.name)
+    const wn=[...((whole as any).names??[]),...((whole as any).out??[]),...((whole as any).in??[]),...(((whole as any).lists??[]) as any[]).flatMap(l=>l.names??[]),(whole as any).name].filter((x:unknown):x is string=>typeof x==='string')
+    if(named.some(n=>!wn.some(w=>sameName(w,n)||plain(w).includes(plain(n)))))return null}
+   // pezzi non tutti leggibili (o uno senza effetto): l'intero vale solo se copre davvero tutta la frase; altrimenti decide Haiku,
+   // mai la lettura greedy del v2 che perderebbe una richiesta («togli la lasagna e mandami il menu» → solo PDF) né la cortesia («ok perfetto, adesso togli…»)
+   if(!(whole&&wholeWins(whole,ps,st,snap,complete)))return null
+   return o.voice?plan(st,[whole],snap):fold(st,snap,1,()=>whole)} // a voce, con più pezzi, anche l'intero passa dal piano (§1.17)
+  // «svuotare o eliminare?»: solo «svuota», «elimina», «no», «1»/«2» rispondono; «cena», «il menu cena», un Menu nominato non scelgono «svuota» (il lettore v2 lo farebbe)
+  if(whole&&st.kind==='ask_menu'&&parkedMode(st)==='delete_menu'&&(whole.kind==='number'||whole.kind==='all')&&!startsRequest(text)&&!/^(?:1|2|uno|due|la prima|la seconda|il primo|il secondo)$/.test(plain(text)))return fixed('',st,snap)
+  // «quale Menu?» (svuota un sottomenu) + «svuota quelli della cena» / «quelli del giorno»: è la scelta del Menu, non «svuota tutta la Cena»
+  if(whole&&st.kind==='ask_menu'&&parkedMode(st)!=='delete_menu'&&whole.kind==='clear'&&whole.sections==='all'&&whole.menu&&'id' in whole.menu&&st.options.includes(whole.menu.id)&&/\b(?:quell[io]|quest[io])\b/.test(plain(text))){const n=st.options.indexOf(whole.menu.id)+1;return fold(st,snap,1,()=>({kind:'number',n,confidence:1,source:'rules'}))}
+  // un messaggio solo che comincia una richiesta mentre è aperta «quale Menu?»/«quale piatto?»: comando, non risposta («mandami il menu cena» non sceglie «svuota»)
+  if(whole&&(st.kind==='ask_menu'||st.kind==='ask_dish')&&startsRequest(text)&&(whole.kind==='number'||whole.kind==='all')){const w2=readRules(text,snap,under(st));if(w2&&w2.kind!=='other'){const r=fold(under(st),snap,1,()=>w2)!;const inh=inherited(st,snap);return inh?{...r,pending:[...r.pending,inh]}:r}}
+  return whole?fold(st,snap,1,()=>whole):null})}
+
+/** Turno col piano letto da Haiku: un passo → `step()` del v2 (con le sue conferme §7.25); più passi → domanda numerata, si fa tutto al «sì» (§1.17). */
+export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot):PlanResult{
+ let steps=steps0
+ if(state.kind==='ask_plan'){const first=steps[0]!,prev=state.prev??IDLE,p=plain(text),sure=first.confidence>=0.8&&!YES_BUT.test(text.trim())&&!(first.kind==='yes'&&YES_HEDGED.test(p))
+  // «sì» / «sì, e …» letti dal modello: il piano si conferma (da solo) o si estende (da confermare, i passi nuovi vengono dal modello); «no» / «no, …»: si scarta
+  if(steps.some(x=>x.kind==='undo'))return fixed(R.join([R3.PLAN_DROPPED,R3.UNDO_AFTER_PLAN]),prev,snap)
+  if(steps.length===1&&['number','all','join','split','as_written'].includes(first.kind))return fixed(R3.PLAN_YES_OR_NO,state,snap)
+  const rest=steps.filter(x=>x.kind!=='yes'&&x.kind!=='no') // un sì/no del modello non si applica MAI alla proposta sotto il piano
+  if(sure&&first.kind==='yes')return rest.length?plan(prev,[...state.steps,...rest],snap):answerPlan(state,text,snap,{forced:'yes'})!
+  if(sure&&first.kind==='no'){const base=SURVIVE.has(prev.kind)||prev.kind==='propose'?prev:IDLE;if(!rest.length)return answerPlan(state,text,snap,{forced:'no'})!;const r=rest.length>1?plan(base,rest,snap):fold(base,snap,1,()=>rest[0]!)!;return{...r,reply:R.join([R3.PLAN_DROPPED,r.reply])}}
+  if(!rest.length)return fixed(R3.PLAN_LEFT,prev,snap) // «sì ma lascia la caprese» letto come [yes]: niente da fare, il piano cade
+  steps=rest}
+ return withPlanOpen(state,snap.now,st=>{
+  // «Vuoi svuotare o eliminare?» + frase libera che il modello non legge («non eliminarlo», «aspetta, prima elimina il merluzzo…»): il v2 deciderebbe
+  // dalla sola presenza di «svuot»/«elimin» nel testo. Qui si richiede la risposta, mai una scelta per il titolare
+  // il modello non ha letto (errore, timeout, risposta vuota: fiducia 0): meglio la lettura intera delle regole che «Prego!»/«Ciao!» su un comando
+  if(steps.length===1&&steps[0]!.kind==='other'&&!(steps[0]!.confidence>0)){const w=readRules(text,snap,st);if(w&&w.kind!=='other')return fold(st,snap,1,()=>w)!}
+  if(steps.length<=1&&st.kind==='ask_menu'){const k=steps[0]?.kind??'other',p=plain(text),long=segment(text).length>1||/\bnon\b/.test(p)||p.split(' ').length>4||startsRequest(text)
+   // passi che SEMBRANO una risposta alla domanda ma non lo sono (frase lunga, un «non», una richiesta): si richiede
+   if(long&&['other','number','all','yes','clear','delete_menu'].includes(k)){
+    if(parkedMode(st)==='delete_menu')return fixed('',st,snap) // repeatOpen ripete la domanda svuota/elimina per intero
+    const names=st.options.map(id=>snap.menus.find(m=>m.id===id)?.name).filter((n):n is string=>!!n);return fixed(R.notUnderstood(names[0]),st,snap)}
+   // un comando chiaro letto dal modello («basta caprese da oggi»): si fa sotto la domanda, che torna dopo (mai buttato, mai una scelta per il titolare)
+   if(long&&steps.length===1&&!ANSWERS.has(k)&&k!=='clear'&&k!=='delete_menu'){const r=fold(under(st),snap,1,()=>steps[0]!)!,inh=inherited(st,snap);return inh?{...r,pending:[...r.pending,inh]}:r}}
+  if(steps.length<=1)return fold(st,snap,1,()=>steps[0]??{kind:'other',text,confidence:0,source:'haiku'})
+  if(steps.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
+  if(steps.some(s=>s.kind==='other'||!(s.confidence>=0.8)))return fixed(R3.PLAN_UNCLEAR,st,snap)
+  return plan(st,steps,snap)})!}
+
+/** Il bot è libero e ci sono domande in coda dai turni prima (le più vecchie prima): la prima torna subito, rigenerata sullo snapshot di adesso (§1.16);
+ * se il bot non è libero, lo dice. `snap` = snapshot PRIMA del turno (le azioni di `r` vengono applicate qui). */
+export function resumePending(r:PlanResult,older:Pending[],snap:Snapshot):PlanResult{
+ const all=[...older,...r.pending];if(!all.length)return r
+ if(r.undo)return{...r,pending:[]} // «annulla» = lascia perdere: anche le domande in coda
+ if(!FREE(r.state))return{...r,pending:all,reply:R.join([r.reply,R3.queued(all.length)])}
+ const q=all.shift()!,a=activate(q,advance(snap,{...r,state:IDLE}),r.state as State,true)
+ const q2=r.actions.length?a.reply.replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'').trim():a.reply
+ return{...r,state:a.state,reply:R.join([r.reply,all.length?R3.pendingIntro(1,all.length+1):null,q2]),pending:all}}

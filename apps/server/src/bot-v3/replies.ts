@@ -1,0 +1,109 @@
+/** Bot titolare v3 — testi fissi aggiunti al v2 (le risposte dei singoli passi restano quelle di `../bot-v2/replies.ts`). Modulo puro. */
+import {menuLabel,andList,join,UNDO_TAIL,cap,PENDING_HEAD} from '../bot-v2/replies.js'
+import type {Intent,Snapshot} from '../bot-v2/types.js'
+import type {MenuPick} from '../bot-v2/types.js'
+import {resolveMenu} from '../bot-v2/engine.js'
+
+export const TOO_MANY='*Troppe cose in un messaggio*\n\nNon ho cambiato nulla.\n\nMandamele in due messaggi, così non perdo niente.'
+export const UNDO_IN_PLAN='Tornare indietro lo faccio solo da solo: scrivimi *annulla* in un messaggio a parte. Questa parte non l’ho fatta.'
+export const AFTER_DELETE_MENU='Dopo aver eliminato un Menu mi fermo: il resto del messaggio riscrivimelo da solo.'
+export const PART_SEPARATE='Un piatto che metti e poi tocchi nello stesso messaggio lo cambio solo al messaggio dopo: da qui in avanti non ho fatto niente, riscrivimi quella parte da sola.'
+export const conflict=(names:string[])=>'*Non ho cambiato nulla*\n\nNello stesso messaggio mi dici due cose diverse su '+andList(names.map(n=>'*'+n+'*'))+'.\n\nScrivimi solo quella giusta.'
+/** tiene SOLO i paragrafi-domanda di una risposta (per la coda: mai ripetere una scrittura come se fosse nuova) */
+export const stripToQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. /m.test(p)).join('\n\n')
+/** toglie dal testo di un passo le domande (quando la domanda viva è un’altra, §1.16) */
+export const stripQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>!/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. /m.test(p)).join('\n\n')
+export const PLAN_HEAD='*Ho capito così, in ordine*'
+export const PLAN_TAIL='*Non ho ancora fatto niente*: rispondi *sì* e faccio tutto, oppure *no* e rimandami tutto corretto.'
+export const planQuestion=(lines:string[])=>join([PLAN_HEAD,lines.map((l,i)=>(i+1)+'. '+l).join('\n'),PLAN_TAIL])
+export const PLAN_UNCLEAR='*Non ho capito una parte*\n\nNel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.\n\nMandami le richieste una per messaggio, per esempio «togli la lasagna» e poi «mandami il menu».'
+export const PLAN_DROPPED='*Lascio stare*\n\nOk, lascio stare: non ho fatto niente.'
+export const PLAN_YES_OR_NO='Qui mi serve solo *sì* o *no*:'
+export const QUESTION_GONE='La domanda di prima non vale più (il menu è cambiato nel frattempo): se serve, riscrivimi la richiesta.'
+export const questionGone=(what:string)=>'Non ho fatto: «'+what+'» (nel frattempo il menu è cambiato): se serve, riscrivimela.'
+export const resumed=(what:string)=>'Riprendo: '+what+'.'
+export const PLAN_LEFT='Lascio stare quello che ti avevo elencato (non l’ho fatto).'
+export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica scrivi di nuovo *annulla*.'
+export const pendingIntro=(i:number,n:number)=>'Una domanda'+(n>1?' ('+i+' di '+n+')':'')+':'
+export const queued=(n:number)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso: te '+(n===1?'la':'le')+' faccio dopo.)'
+export const pdfWithout=(names:string[])=>'Il PDF di adesso non contiene ancora '+andList(names.map(n=>'*'+n+'*'))+': te lo rimando quando mi rispondi.'
+export const restUnread=(part:string)=>'Il resto del messaggio («'+part.slice(0,80)+'») non l’ho capito: riscrivimelo da solo.'
+
+const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
+const star=(x:string)=>'*'+x+'*'
+function menuOf(pick:MenuPick|'all'|{ids:string[]}|undefined,snap:Snapshot):string{
+ if(!pick){const r=resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId});return r.kind==='one'?menuLabel(r.menu.name)+' (non l’hai detto: è quello di cui parliamo)':r.kind==='ask'?'Menu da dirmi (ti chiedo quale)':''}
+ if(pick==='all')return 'tutti i Menu'
+ if('ids' in pick)return andList(pick.ids.map(id=>menuLabel(snap.menus.find(m=>m.id===id)?.name??'Menu')))
+ if('id' in pick){const m=snap.menus.find(x=>x.id===pick.id);return m?menuLabel(m.name):''}
+ const a=pick.alias;return a==='pranzo'?'Menu di pranzo':a==='giorno'?'Menu del giorno':a==='cena'?'Menu di cena':a==='sera'?'Menu di stasera':'Menu «'+a+'»'}
+/** «del Menu X» solo dove il Menu conta (svuota, elenchi, PDF, elimina): togli/prezzo/finito cercano il piatto per nome in tutta la carta */
+const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!need)return '';const m=menuOf(pick,snap);return m?' del '+m:''}
+/** Un passo del piano letto dal modello, detto in una riga (§1.17): il titolare deve vedere ESATTAMENTE cosa farò. `ctxMenu` = il Menu
+ * nominato da un passo precedente dello stesso piano: un elenco senza Menu dopo «svuota il menu cena» va lì. */
+export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
+ const i=i0,snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
+ switch(i.kind){
+  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(star))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
+  case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
+  case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
+  case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
+  case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)
+  case 'delete_menu':return 'Elimino il '+(menuOf(i.menu,snap)||'Menu')+' intero (ti chiederò conferma)'
+  case 'pdf':return 'Ti mando il PDF'+(i.menu?' del '+menuOf(i.menu,snap):' del menu (ti chiedo quale)')
+  case 'price':return star(i.name)+' a '+eur(i.price)+inMenu(i.menu,snap)
+  case 'availability':return star(i.name)+(i.available?' di nuovo disponibile':' finito')+inMenu(i.menu,snap)
+  case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')
+  case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
+  case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price):' (ti chiedo il prezzo)')
+  case 'correction':return star(i.phrase)+(i.how==='join'?' è un piatto solo':' sono piatti separati')
+  case 'yes':return 'Confermo quello che avevo proposto'
+  case 'no':return 'Lascio stare quello che avevo proposto'
+  case 'number':return 'Rispondo «'+(i as any).n+'» alla domanda di prima'
+  case 'all':return 'Rispondo «tutti» alla domanda di prima'
+  case 'undo':return 'Annullo l’ultima modifica (si fa da solo: questa parte la salto)'
+  case 'other':return 'Questa parte non l’ho capita: «'+String((i as any).text??'').slice(0,80)+'»'
+  default:return cap(i.kind)}}
+
+/** Risposta unica di un turno con più passi (§1.15), SOLO con i paragrafi scritti dal v2, nell'ordine dei passi:
+ * - la coda «annulla» una volta sola: dopo l'ultima scrittura, prima delle domande;
+ * - un titolo «*Menu X aggiornato*» una volta (la prima); un blocco «*Sottomenu*\n• …» solo nella sua ultima versione;
+ * - l'ULTIMO passo porta la domanda viva (il v2 ripete in coda proposta/domanda sopravvissute): le domande dei passi prima sono superate
+ *   (o sono già nella coda `pending`) e i paragrafi che l'ultimo passo ripete compaiono solo lì; `tail` = domanda rimessa dalla coda (§1.16). */
+/** Un passo della risposta: `question` = il passo ha SOLO chiesto (stato finale proposta/domanda, nessuna scrittura): tutto il suo testo è
+ * domanda e, se non è l'ultimo passo, è superato (la domanda viva la porta l'ultimo passo o la coda). */
+export type Part={text:string,question?:boolean,/** il passo ha lasciato una proposta */proposal?:boolean,/** la proposta è ancora sotto alla fine: il testo resta anche se è «solo domanda» (a meno che l'ultimo passo la ripeta) */keep?:boolean}
+export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):string{
+ const parts:Part[]=parts0.map(p=>typeof p==='string'?{text:p}:p),texts=parts.map(p=>p.text)
+ const UNDO=/\n?\s*Per tornare come prima scrivi \*annulla\* entro 10 minuti\.\s*$/
+ const paras=(t:string|undefined)=>(t??'').split(/\n{2,}/).map(p=>p.replace(UNDO,'').trim()).filter(Boolean)
+ const isTitle=(p:string)=>/^(?:\*[^*\n]+ (?:aggiornato|svuotato|eliminato)\*|Menu \*[^*\n]+\* (?:aggiornato|svuotato|eliminato))$/.test(p)
+ const blockHead=(p:string)=>{const m=p.match(/^(\*[^*\n]+\*(?: del [^\n]+)?)\n• /);return m?m[1]:null}
+ const isQuestion=(p:string)=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|Non ho ancora (?:fatto|cambiato|scritto)|^\d+\. /m.test(p)
+ const all=texts.map(paras),last=all[all.length-1]??[],tailP=paras(tail)
+ const lastSet=new Set([...last,...tailP])
+ const seen=new Set<string>(),out:string[]=[]
+ const push=(p:string)=>{if(seen.has(p))return;seen.add(p);out.push(p)}
+ // chiave di un blocco = titolo del Menu che lo precede nello stesso passo + sottomenu (Contorni del Giorno ≠ Contorni della Cena)
+ const keys=(xs:string[])=>{let t='';return xs.map(p=>{if(isTitle(p))t=p;const h=blockHead(p);return h?t+'|'+h:null})}
+ const laterKeys=all.map(keys)
+ const lastRepeats=[...last,...tailP].some(p=>/^\*Attenzione\*|Non li ho ancora/.test(p))
+ all.slice(0,-1).forEach((xs,k)=>{
+  if(parts[k]!.keep&&!lastRepeats){push(PENDING_HEAD);for(const p of xs)if(!isQuestion(p)&&!isTitle(p))push(p);return} // la proposta ancora sotto: i suoi piatti con l'avviso «NON li ho ancora scritti»
+  if(parts[k]!.question)return // passo di sola domanda: superato
+  const ks=laterKeys[k]!
+  xs.forEach((p,j)=>{
+  if(isTitle(p)){push(p);return}
+  if(lastSet.has(p))return
+  if(isQuestion(p))return // le domande dei passi prima sono superate: o le ha consumate un passo dopo, o sono in coda (tail/pending)
+  const h=ks[j];if(h&&laterKeys.slice(k+1).some(ys=>ys.includes(h)))return
+  push(p)})})
+ let undone=!wrote
+ for(const p of last){if(!undone&&isQuestion(p)){out.push(UNDO_TAIL);undone=true}
+  if(isTitle(p)){push(p);continue}
+  if(blockHead(p)){out.push(p);seen.add(p);continue}
+  push(p)}
+ if(!undone)out.push(UNDO_TAIL)
+ for(const p of tailP)push(p)
+ // accanto a una scrittura «non ho cambiato niente» sarebbe falso: vale per QUELLA parte
+ return (wrote?out.map(p=>p.replace(/[:,]\s*non ho cambiato (?:niente|nulla)\.?/g,': questa parte non l’ho fatta.').replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'Questa parte non l’ho fatta.').replace(/\bnon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'questa parte non l’ho fatta.')):out).join('\n\n')}
