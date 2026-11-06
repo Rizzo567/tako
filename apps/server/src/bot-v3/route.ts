@@ -113,6 +113,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   let r=rulesTurn(state,t,snap,{voice:deps.voice})
   if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap,{voice:deps.voice})}
   res=resumePending(r,older,snap)
+  if(deps.voice&&/^\*Non ho capito(?: una parte)?\*|^\*Non trovo il piatto\*/.test(res.reply))res={...res,reply:R.join([R3.heard(raw),res.reply])} // P4: un vocale non capito mostra la trascrizione
   {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
    for(const q of expiredQ){const what=q.intent?R3.subjectOf(q.intent,snap):(q.question?.split('\n')[0]??'');if(what)notes.push(R3.expiredQuestion(what))}
    if(notes.length)res={...res,reply:R.join(planExpired&&notes[0]===R3.PLAN_EXPIRED?[notes[0],res.reply,...notes.slice(1)]:[res.reply,...notes])}}
@@ -155,7 +156,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
     else{const head=/PDF/.test(reply)?reply.trim():[fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')}),reply.trim()].filter(Boolean).join('\n\n')
      reply=head+nextMessage+withMedia('',url)}}}}
  const ctxNew=res.ctxMenuId?{ctxMenuId:res.ctxMenuId,ctxAt:now}:saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}
- const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
+ const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined // P3: dopo un prezzo/finito/togli un «sì» non riparla di un elenco vecchio
  await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(res.pending.length?{pending:res.pending}:{})})
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{}}
  await flushLog(tx,log)

@@ -38,7 +38,7 @@ export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica sc
 /** 06/11 giro 2: una domanda che segue altre azioni (o torna dalla coda) dice DI COSA parla: «Per «svuotare i *Primi*»: nel Menu Giorno o nel Menu Cena?» */
 export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
  switch(i.kind){
-  case 'clear':return i.sections==='all'?'svuotare tutto il '+(menuOf(i.menu,snap)||'Menu'):'svuotare '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))
+  case 'clear':return i.sections==='all'?'svuotare tutto il '+(menuOf(i.menu,snap)||'Menu'):'svuotare '+andList(i.sections.map(sec=>artOf(sec)+' '+star(secName(sec,snap))))
   case 'list':return 'mettere '+andList(i.lists.flatMap(l=>l.names).slice(0,4).map(star))+(i.lists[0]?.section?' nei '+star(i.lists[0].section):'')
   case 'remove':return 'togliere '+andList(i.names.map(n=>star(inCarta(n,snap))))
   case 'swap':return 'togliere '+andList(i.out.map(star))+' e mettere '+andList(i.in.map(star))
@@ -52,8 +52,12 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
 /** lo svuota di un sottomenu con piatti passa dalla conferma del v2: nel piano si dice (R2-M5) */
 const clearHasItems=(i:Extract<Intent,{kind:'clear'}>,snap:Snapshot)=>{if(i.sections==='all')return snap.items.length>0;const secs=i.sections.map(plain);return snap.items.some(it=>secs.includes(plain(it.section??'')))}
 export const artOf=(n:string)=>{const f=plain(n),w=f.split(' ')[0]??'';const vow=/^[aeiou]/.test(w),sImp=/^(?:s[^aeiou]|z|gn|ps|x|y)/.test(w);if(f.endsWith('i'))return (vow||sImp)?'gli':'i';if(f.endsWith('e'))return 'le';if(f.endsWith('a'))return vow?'l’':'la';return (vow||sImp)?'lo':'il'}
+export const notInCarta=(names:string[])=>andList(names.map(n=>'«'+n+'»'))+(names.length>1?' non ci sono':' non c’è')+' in carta: questa parte non la faccio, controlla il nome e riscrivimela.'
+export const heard=(t:string)=>'Ho sentito: «'+t.slice(0,160)+'»'
 export const createdTouched=(names:string[])=>andList(names.map(n=>'*'+n+'*'))+(names.length>1?' sono piatti nuovi':' è un piatto nuovo')+': prezzo, «finito» o «togli» li cambio dal messaggio dopo, riscrivimi quella parte da sola.'
 export const PENDING_HEAD_CLEAR='*Attenzione: non li ho ancora eliminati*\nSono i piatti da togliere della proposta di prima.'
+/** nome del sottomenu come in carta («primi» → «Primi») */
+export const secName=(sec:string,snap:Snapshot)=>snap.sections.find(x=>plain(x.name)===plain(sec))?.name??sec
 export const about=(subject:string)=>'Per «'+subject+'»:'
 /** mette «Per «…»:» davanti al primo paragrafo-domanda di una risposta (se non c'è già) */
 export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply
@@ -74,6 +78,11 @@ export function infoNote(v2reply:string,subject:string):string{
  const name=q.match(/\*([^*]+)\*/)?.[1],intro=name?'ci sono più *'+name+'* in carta':q.replace(/\?$/,'')
  const tail=ps.slice(1).join(' ').replace(/^Non ho cambiato niente:\s*/i,'').replace(/^riscrivimi/,'Riscrivimi').trim()
  return about(subject)+' '+intro+':\n'+opts.join('\n')+(tail?'\n'+tail:'')}
+/** inserisce un paragrafo informativo PRIMA della domanda viva (l'ultimo gruppo di paragrafi-domanda, compreso «Per «…»:» e la riga di azione) e dopo i blocchi scritti */
+export function insertInfo(reply:string,info:string):string{const ps=reply.split(/\n{2,}/).filter(p=>p.trim());const isQ=(p:string)=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. |^Per «[^\n]*»:$|^\*Non ho ancora fatto niente\*/m.test(p)
+ let k=ps.findIndex(p=>/\?/.test(p)&&!/^\*[^*\n]+\*$/.test(p));if(k<0)return [...ps,info].join('\n\n')
+ while(k>0&&/^Per «[^\n]*»:$|^Per tornare come prima/.test(ps[k-1]!))k--
+ return [...ps.slice(0,k),info,...ps.slice(k)].join('\n\n')}
 export const afterDeleteMenu=(rest:string)=>'Ho eliminato il Menu e mi sono fermato lì: «'+rest.slice(0,80)+'» non l’ho fatto, riscrivimelo da solo.'
 export const restUnread=(part:string)=>'Il resto del messaggio («'+part.slice(0,80)+'») non l’ho capito: riscrivimelo da solo.'
 
@@ -94,6 +103,24 @@ const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!nee
 const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);const exact=snap.items.find(it=>plain(it.name)===p);if(exact)return exact.name;const part=snap.items.filter(it=>plain(it.name).includes(p)||p.includes(plain(it.name)));const names=[...new Set(part.map(it=>it.name))];if(names.length===1)return names[0]!;const near=nearest(p,snap);return near??n.charAt(0).toUpperCase()+n.slice(1)}
 /** distanza di modifica (refusi di tastiera o di trascrizione: «capresi», «brusketta») */
 const lev=(a:string,b:string)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]!+1,cur[j-1]!+1,prev[j-1]!+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]!}
+/** Risoluzione di un nome detto dal titolare sulla carta (06/11, test di Manuel): esatto → unico contenuto (con 2+ parole) → vicino (refuso/trascrizione:
+ * distanza ≤2 sull'intero, oppure parole che combaciano) → ambiguo (più candidati: si chiederà) → assente. Il piano promette solo ciò che farà. */
+export type DishResolution={kind:'exact'|'unique'|'near'|'ambiguous'|'none',name?:string,candidates?:string[]}
+const STOP=new Set(['la','il','lo','le','i','gli','l','un','una','di','del','della','dei','degli','delle','con','e','ed','al','alla','ai','agli','alle','in','su','per','da','o','senza'])
+const tokens=(t:string)=>plain(t).split(' ').filter(w=>w&&!STOP.has(w))
+export function resolveDish(n:string,snap:Snapshot):DishResolution{
+ const p=plain(n);if(!p)return{kind:'none'}
+ const names=[...new Set(snap.items.map(it=>it.name))],byPlain=(x:string)=>names.filter(nm=>plain(nm)===x)
+ if(byPlain(p).length)return{kind:'exact',name:byPlain(p)[0]!}
+ const tk=tokens(p),contained=[...new Set(names.filter(nm=>plain(nm).includes(p)))]
+ if(contained.length===1)return tk.length>=2?{kind:'unique',name:contained[0]!}:{kind:'near',name:contained[0]!}
+ if(contained.length>1)return{kind:'ambiguous',candidates:contained}
+ const near=nearest(p,snap);if(near)return{kind:'near',name:near}
+ // parole che combaciano (lev ≤1 o prefisso ≥4 lettere): «tagliata ru con le grane» → tagliata ✓ grane≈grana ✓
+ if(tk.length){const score=(nm:string)=>{const dt=tokens(nm);let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=4&&(d.startsWith(w)||w.startsWith(d)))||(w.length>=4&&lev(d,w)<=1)))hit++;return hit/tk.length}
+  const scored=names.map(nm=>[nm,score(nm)] as const).filter(([,sc])=>sc>=0.6).sort((a,b)=>b[1]-a[1])
+  if(scored.length){const best=scored[0]![1],top=scored.filter(([,sc])=>sc===best).map(([nm])=>nm);return top.length===1?{kind:'near',name:top[0]!}:{kind:'ambiguous',candidates:top}}}
+ return{kind:'none'}}
 /** l'UNICO piatto in carta a distanza ≤2 (nomi di almeno 5 lettere), altrimenti null */
 export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return null;const hits=[...new Set(snap.items.filter(it=>Math.abs(plain(it.name).length-p.length)<=2&&lev(plain(it.name),p)<=2).map(it=>it.name))];return hits.length===1?hits[0]!:null}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
@@ -103,8 +130,8 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
  // elenco senza Menu: se il sottomenu nominato esiste in UN solo Menu, è quello (06/11: «Nei *Dolci* del Menu da dirmi» diventava «Alla carta» dopo il «sì»)
  if(i.kind==='list'&&!i.menu&&!snap.ctxMenuId){const secs=i.lists.map(l=>l.section).filter((x):x is string=>!!x);if(secs.length){const menus=new Set(snap.sections.filter(x=>secs.some(sc=>plain(x.name)===plain(sc))).map(x=>x.menu));if(menus.size===1){const m=snap.menus.find(x=>x.name===[...menus][0]);if(m)i={...i,menu:{id:m.id}} as Intent}}}
  switch(i.kind){
-  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))+inMenu(i.menu,snap,true))+(clearHasItems(i,snap)?' (al sì ti chiedo conferma)':'')+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
-  case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
+  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(secName(sec,snap))))+inMenu(i.menu,snap,true))+(clearHasItems(i,snap)?' (al sì ti chiedo conferma)':'')+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
+  case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
   case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)

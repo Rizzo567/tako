@@ -874,7 +874,8 @@
      "expect": {
       "same": true,
       "reply": [
-       "Ho capito così, in ordine"
+       "Ho capito così, in ordine",
+       "«pizza hawaiana» non c’è in carta"
       ]
      }
     },
@@ -886,15 +887,14 @@
         "Caprese"
        ]
       },
-      "reply": [
-       "questa parte non l’ho fatta"
-      ],
+      "reply": [],
       "notReply": [
        "non ho cambiato niente"
       ]
      }
     }
-   ]
+   ],
+   "note": "06/11: il piatto assente esce dal piano con nota PRIMA del sì (test di Manuel, P1)."
   },
   {
    "id": "V3R-11",
@@ -5530,6 +5530,153 @@
       ],
       "notReply": [
        "ti chiedo quale"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-127",
+   "source": "06/11 test di Manuel (vocale): nomi storpiati dalla trascrizione risolti PRIMA del piano: «bruschetta vittoria» → Bruschetta Victoria; «tagliata ru con le grane» → ambiguo fra le Tagliate → al sì si chiede quale",
+   "start": "victoria",
+   "script": {
+    "togli la bruschetta vittoria e la tagliata ru con le grane è finita": [
+     {
+      "kind": "remove",
+      "names": [
+       "bruschetta vittoria"
+      ],
+      "confidence": 0.9
+     },
+     {
+      "kind": "availability",
+      "name": "tagliata ru con le grane",
+      "available": false,
+      "confidence": 0.85
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "togli la bruschetta vittoria e la tagliata ru con le grane è finita",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "1\\. Tolgo \\*Bruschetta Victoria\\* \\(hai detto «bruschetta vittoria»\\)",
+       "2\\. Segno finito: \\*Tagliata\\* \\(hai detto «tagliata ru con le grane»: ti chiedo quale al sì\\)"
+      ],
+      "notReply": [
+       "Non trovo"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di mare": [
+        "Bruschetta Victoria"
+       ]
+      },
+      "reply": [
+       "Quale \\*Tagliata\\*"
+      ],
+      "notReply": [
+       "Non trovo il piatto"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-128",
+   "source": "06/11 test di Manuel: conflitto su «bruschetta» (già tolta) non va attribuito a Bruschetta Victoria",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      }
+     }
+    },
+    {
+     "m": "togli la caprese e togli la caprese, poi la bruschetta a 7 e togli la bruschetta",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "1\\. Tolgo \\*Caprese\\*",
+       "Su \\*bruschetta\\* mi dici due cose diverse"
+      ],
+      "notReply": [
+       "Bruschetta Victoria",
+       "2\\. "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-129",
+   "source": "06/11 test di Manuel: un «sì» a vuoto dopo un prezzo non riparla dell'elenco di prima («È già scritto… Patate lesse»)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei contorni del menu cena metti patate lesse",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Patate lesse"
+       ]
+      }
+     }
+    },
+    {
+     "m": "la marinara a 6",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Pizze e calzoni › Marinara": 6
+      }
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Non c’è niente da confermare"
+      ],
+      "notReply": [
+       "È già scritto",
+       "Patate lesse"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-130",
+   "source": "06/11 test di Manuel: un vocale non capito mostra cosa ha sentito",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "blabla fruscio della macchina",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "^Ho sentito: «blabla fruscio della macchina»"
       ]
      }
     }

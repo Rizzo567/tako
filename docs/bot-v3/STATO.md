@@ -1,4 +1,19 @@
-# Bot v3 — stato (aggiornato 06/11/2026 13:35 — v241 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 14:20 — v242 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 14:15 — v242 online (edge v240, sha `c13a09ea…`): dai test dal vivo di Manuel (10 vocali, locale di prova)
+- Problemi trovati da Manuel (chat 13:42–13:51): nome storpiato dal vocale accettato nel piano e scoperto solo al «sì» («tagliata ru con le grane»); conflitto attribuito a
+  Bruschetta Victoria per «bruschetta» (già tolta); «sì» a vuoto → «È già scritto… Patate lesse» di 4 minuti prima; vocale non capito senza dire cosa ha sentito;
+  «nascondimi» letto «finito» dal modello (v2: togli) — scelta ancora aperta; «Svuoto i *primi*» minuscolo e doppie parentesi; nota informativa prima del titolo.
+- Fatto: **risoluzione dei nomi sulla carta prima del piano** (`resolveDish`: esatto → unico (2+ parole) → vicino per distanza ≤2 o parole che combaciano →
+  ambiguo → assente; nel piano «hai detto «…»», «ti chiedo quale al sì», oppure fuori dal piano con «non c'è in carta»); conflitto col nome esatto o la parola del
+  titolare; «sì» a vuoto dopo una risposta senza domande né elenco appena scritto → «Non c'è niente da confermare» (dall'ultima risposta del bot, senza toccare
+  il contesto «recenti» che serve a «rimettilo» e «quali piatti ho messo oggi?»); vocale non capito → «Ho sentito: «…»»; sottomenu come in carta, parentesi unica;
+  `insertInfo` (nota dopo i blocchi, prima della prima domanda). Casi `V3R-127…130`, V3R-1/10 aggiornati.
+- Prove: 893/893, fuzz 0/600, 0/250, vocali 0/300, revisore 1 33/33, tsc, lazy-boot. Delta 127 righe solo v3. Ritorno `release-v241/`.
+- Il numero di Manuel (…0927) è sul locale di prova (`owner-phone-move-any.mjs move <San Galdino> <QA>`; era su San Galdino); locale di prova su v3 (`qa-engine-v3-solo.mjs on|off`).
+  Il bot conserva solo le ultime trascrizioni (`tako_owner_brain_turns`): per rileggere i vocali vecchi servono gli audio Twilio.
+- Da decidere: «nascondi» = togliere (v2) o segnare finito; «abbassa tutte le pinse di un euro».
+
 
 ## 06/11 13:20 — v241 online (edge v239, sha `594e5ed1…`): lotto 3, chiusi tutti i 67 difetti della batteria
 - Gli 8 medi di sola forma (vedi report). Prove: 889/889, fuzz 0/600, 0/250, vocali 0/300, tsc, lazy-boot; casi del revisore 1: 33/33. Delta 76 righe solo v3. Ritorno `release-v240/`.
@@ -92,7 +107,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v241 (edge v239, sha `594e5ed1…`; prima v240 13:00, v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v242 (edge v240, sha `c13a09ea…`; prima v241 13:20, v240 13:00, v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.
