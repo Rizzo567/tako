@@ -1,5 +1,16 @@
 # Bot v3 — stato (aggiornato 06/11/2026 18:40 — v249 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
 
+## PROSSIMA SESSIONE — da fare (chiusura 06/11 sera, v249 online)
+1. Leggere le chat con il bot di Ale (PortoFranco, …7856) e di Manuel (locale di prova, …0927): hanno in mano i 20 test + i 4 di v249. Vocali: trascriverli con
+   `scratchpad/tw-transcribe.mjs "<whatsapp:+39…>" <data>` (Whisper via Groq, chiave in `~/.config/tako-webapp/groq-key-test.txt`, mai stamparla). Correggere ciò che esce.
+2. Giro con Haiku vero sul corpus del revisore 7 (`REV7_LIVE=1`, 155 messaggi): misurare dopo v246–v249 (prima: 81 ok / 17 sbagliati / 3 persi).
+3. Gradini v3: se le chat sono pulite, Victoria su v3 (`qa`-script analogo a `pf-engine-v3.mjs` per Victoria, ritorno `off`), poi tutti dopo 3–4 giorni.
+4. Messaggio per Luisa (crea menu + foto): testo pronto nella sessione del 06/11 (chat), Manuel decide quando mandarlo. Da aggiornare: ora la foto chiede UNA conferma sola.
+5. Medi residui dei revisori: rev8 M11 (piano sopra la coda sposta la domanda viva in fondo), rev8 M8/M9 (testi del «Riprendo», «1 di N» col bot non libero),
+   rev7 M1 (omonimo esatto fra Menu diversi), M8 (doppia conferma piano+proposta), M12 (togliere 11 piatti), M13 (sottomenu svuotato pubblicato vuoto).
+6. Scelte aperte per Manuel: «abbassa tutte le pinse di un euro» (prezzi relativi su un sottomenu); quando passare Victoria e tutti al v3.
+7. Repo: commit locali non pushati (ramo `codex/manuel-bot-v3-1106`, ultimo 4f50da67); Brain: modifiche non committate (decisioni/log/wiki del 06/11).
+
 ## 06/11 18:35 — v249 online (edge v247, sha `69b1070f…`): dai test di Manuel dal telefono (17:30)
 - Decisione Manuel ([[decisioni/2026-11-06-takomenu-foto-conferma-unica-posizione-menu-non-ho-capito]]): (1) foto col titolo di un Menu che non esiste → UNA conferma sola:
   con la foto arriva il riepilogo (struttura dal foglio; senza prezzi = come il Menu fisso del locale, «1»/«3» per cambiarla), «sì» crea coi piatti, «giorno»/«cena» scrive il
