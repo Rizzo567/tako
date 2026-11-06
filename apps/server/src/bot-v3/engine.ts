@@ -40,7 +40,9 @@ const COURTESY=(()=>{const rx={test:(f:string)=>{const ws=f.split(' ').filter(Bo
 const CHIT=/^(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|grazie|ok|okay|perfetto|va bene|bene|senti|scusa|scusami|allora|ecco|dai|per favore|grazie mille)(?:\s+(?:mille|tante|ancora|ciao|grazie|a te|allora|dai|bene|tutto|perfetto|ok))*[!.]*$/
 /** schede che devono produrre un effetto (azione, PDF o domanda nuova): se dalle regole non producono niente, il pezzo era tagliato male */
 const EFFECTFUL=new Set(['clear','list','swap','remove','restore','delete_menu','pdf','price','availability','formula_price','correction','move_recent'])
-const noEffect=(it:Intent,st:State,r:StepResult)=>EFFECTFUL.has(it.kind)&&!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))
+const noEffect=(it:Intent,st:State,r:StepResult)=>EFFECTFUL.has(it.kind)&&!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))&&!infoQuestion(r,st)
+/** risposta-domanda senza stato («Quale *Tagliata*? 1… Non ho cambiato niente: riscrivimi il nome intero»): il titolare deve vederla (06/11) */
+const infoQuestion=(r:StepResult,st:State)=>!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))&&/\?/.test(r.reply)&&/^Quale \*|^\*?Quale /m.test(r.reply)
 /** azioni su un piatto creato in questo stesso turno: il suo id non esiste ancora (il v2 non può applicarle) */
 const touchesNew=(r:StepResult)=>r.actions.some(a=>typeof (a as any).id==='string'&&String((a as any).id).startsWith('new-'))
 const asRules=(i:Intent):Intent=>({...i,source:'rules',confidence:1,...('guessed' in i?{guessed:false}:{})} as Intent)
@@ -117,7 +119,7 @@ export function activate(q:Pending,sn:Snapshot,base:State=IDLE,resumed=false):{r
    const already=(l:{section:string},n:string)=>{const name=n.replace(/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i,'');return sn.items.some(i=>sameName(i.name,name)&&(String(i.id).startsWith('new-')||(!!menuName&&i.menu===menuName&&!!l.section&&plain(i.section??'')===plain(l.section))))}
    const lists=it.lists.map(l=>({...l,names:l.names.filter(n=>!already(l,n))})).filter(l=>l.names.length||l.doubts?.length);if(!lists.length)return{reply:'',state:base};it={...it,lists}}
   const r=step(base.kind==='propose'?base:IDLE,it,snQ) // il Menu di contesto di ALLORA
-  if(!r.actions.length&&!r.pdf&&!r.undo&&(isAsk(r.state)||r.state.kind==='propose'))return{reply:R.join([resumed?R3.resumed(R3.describeIntent(it,snQ)):null,r.reply]),state:r.state};return{reply:R3.questionGone(R3.describeIntent(it,snQ)),state:base}}
+  if(!r.actions.length&&!r.pdf&&!r.undo&&(isAsk(r.state)||r.state.kind==='propose'))return{reply:R.join([resumed?R3.resumed(R3.describeIntent(it,snQ)):null,isAsk(r.state)&&!resumed?R3.withSubject(r.reply,R3.subjectOf(it,snQ)):r.reply]),state:r.state};return{reply:R3.questionGone(R3.describeIntent(it,snQ)),state:base}}
  const st=freshen(q.state);if(st.kind==='ask_dish'&&!st.options.every(id=>sn.items.some(i=>i.id===id)))return{reply:R3.QUESTION_GONE,state:base}
  return{reply:q.question,state:st}}
 /** Esegue `n` passi in sequenza. `next` dà la scheda del passo i con lo stato e lo snapshot di QUEL momento; null = non so leggere → il piano
@@ -145,6 +147,7 @@ function fold(state:State,snap:Snapshot,n:number,next:Next,o:FoldOpts={}):PlanRe
   if(touchesNew(r)){if(o.strict)return null;stopped=R3.PART_SEPARATE;break} // piatto creato e toccato nello stesso messaggio: il v2 non ha ancora l'id
   const deletesMenu=r.actions.some(a=>a.kind==='delete_menu')&&i<n-1
   if(deletesMenu){ran++;acts.push(...r.actions);texts.push({text:r.reply});if(r.ctxMenuId)ctx=r.ctxMenuId;st=r.state;stopped=R3.AFTER_DELETE_MENU;pending.length=0;break} // un Menu eliminato: i pezzi dopo si rimandano (mai agire su un Menu che non c'è più)
+  if(infoQuestion(r,base)){ran++;notes.push(R3.withSubject(r.reply,R3.subjectOf(it,sn)).replace(/\n?\s*Non ho cambiato niente[^\n]*$/,'').trim());continue} // la domanda informativa resta in coda alla risposta, col soggetto
   const bad=conflicts(acts,deleted,it,r,sn);if(bad.length)return fixed(R3.conflict(bad),state,snap) // §1.18: anche dai pezzi (il segno è chiaro)
   ran++;o.intents?.push(it)
   // §1.16: la domanda in gioco prima di questo passo, scavalcata da un comando (o persa dietro un'altra domanda) → in coda, non persa
@@ -155,7 +158,8 @@ function fold(state:State,snap:Snapshot,n:number,next:Next,o:FoldOpts={}):PlanRe
    if(!closedNow)pending.push(lastQ!)}
   else if(lastQ&&lastQ.state===st&&(DECAY.has(st.kind)?r.state!==st:(r.state.kind!==st.kind||sameAsk(r.state,st)===false))&&!closedBy(st,it,r,sn))pending.push(lastQ) // «metti tiramisù e panna cotta, poi…»: la domanda sul tiramisù non si perde dietro quella sulla panna cotta
   for(const a of r.actions)if(a.kind==='delete'){const d=sn.items.find(x=>x.id===(a as any).id);if(d)deleted.push({id:d.id,name:d.name})}
-  acts.push(...r.actions);texts.push({text:r.reply,question:!r.actions.length&&!r.pdf&&(r.state.kind==='propose'||isAsk(r.state)),proposal:r.state.kind==='propose'&&!r.actions.length});learn.push(...r.learn);if(r.learnOrigin)learnOrigin=r.learnOrigin
+  const askedHere=isAsk(r.state)&&r.state!==base&&!r.actions.length&&!r.pdf,subj=askedHere&&(i>0||acts.length||pdf.length)?R3.subjectOf(it,sn):null // 06/11: la domanda dopo altre azioni dice di cosa parla
+  acts.push(...r.actions);texts.push({text:subj?R3.withSubject(r.reply,subj):r.reply,question:!r.actions.length&&!r.pdf&&(r.state.kind==='propose'||isAsk(r.state)),proposal:r.state.kind==='propose'&&!r.actions.length});learn.push(...r.learn);if(r.learnOrigin)learnOrigin=r.learnOrigin
   if(r.pdf)pdf.push(...r.pdf.menuIds);if(r.ctxMenuId)ctx=r.ctxMenuId;if(r.recent)recent=r.recent
   // una proposta nata da un pezzo di questo messaggio e sostituita da un pezzo dopo (senza «sì») torna in coda: il titolare non l'ha vista
   {const secs=(p:State3)=>p.kind==='propose'?JSON.stringify(p.lists.map(l=>l.secId).sort()):'';if(lastProp&&lastProp.state===st&&!consumed(st,it)&&(r.state.kind!=='propose'||secs(r.state)!==secs(st)))pending.push(lastProp)} // scritta sopra o spostata altrove: la proposta torna in coda (una modifica dentro la stessa proposta, §7.14, no)
@@ -296,7 +300,10 @@ export function rulesTurn(state:State3,text:string,snap:Snapshot,o:{voice?:boole
    const ps=read.filter(Boolean)
    // «nei dolci metti tiramisù a 5 e il fritto misto a 15»: un pezzo-prezzo dopo un elenco vale solo se il nome è ESATTAMENTE un piatto in carta
    // (altrimenti è un piatto nuovo col prezzo, da leggere per intero: mai cambiare il prezzo di un piatto solo simile)
-   const badPrice=read.some((r,i)=>r?.kind==='price'&&read.slice(0,i).some(x=>x?.kind==='list')&&!snap.items.some(it=>sameName(it.name,(r as any).name)))
+   // «nei dolci metti tiramisù a 5 e il fritto misto a 15»: dopo un elenco, un prezzo con nome non esatto = piatto nuovo col prezzo (lettura intera);
+   // ma con un separatore forte (a capo, «;», punto, «poi») e un nome che è parte di un piatto in carta («…patate lesse⏎la tagliata a 22») è una richiesta a sé (06/11)
+   const strongSep=(i:number)=>{const before=text.slice(0,text.indexOf(pieces[i]!,i?text.indexOf(pieces[i-1]!)+pieces[i-1]!.length:0));return /[\n;.]\s*$|\bpoi\s*$|\binoltre\s*$/.test(before.slice(-12))}
+   const badPrice=read.some((r,i)=>r?.kind==='price'&&read.slice(0,i).some(x=>x?.kind==='list')&&!snap.items.some(it=>sameName(it.name,(r as any).name))&&!(strongSep(i)&&snap.items.some(it=>plain(it.name).includes(plain((r as any).name)))))
    // «incompleto» = un pezzo non letto o senza effetto che era una RICHIESTA (verbo) o nomina un piatto: solo quelli contano contro «elimina/svuota» intero
    const incompletePieces=[...unread,...[...noEff].map(i=>pieces[i]!)]
    const complete=!incompletePieces.some(p=>startsRequest(p)||snap.items.some(it=>plain(p).includes(plain(it.name))))
@@ -332,6 +339,7 @@ const KIND_OF:[RegExp,string[]][]=[
  [/\b(?:aument\w*|alz\w*|abbass\w*|diminu\w*)|\ba\s+\d/,['price','formula_price','list']],
  [/\b(?:dimmi|dicci|quanto|quali|cosa\s+c|c\s?[eé]\b|ci\s+sono)/,['ask_info']],
  [/\bannull\w*/,['undo']],
+ [/^(?:niente|basta|via|stop|non\s+(?:c\s?[eé]|abbiamo|ho|facciamo))\b/,['remove','availability','clear']],
  [/\bspost\w*/,['move_recent','correction']]]
 const stepNames=(s:Intent):string[]=>{const x=s as any;return [x.name,...(x.names??[]),...(x.out??[]),...(x.in??[]),...(x.keep??[]),...(Array.isArray(x.sections)?x.sections:[]),...(((x.lists??[]) as any[]).flatMap(l=>[...(l.names??[]),l.section]))].filter((n:unknown):n is string=>typeof n==='string'&&!!n)}
 const sigWords=(t:string)=>new Set(plain(t).split(' ').filter(w=>w.length>=4))

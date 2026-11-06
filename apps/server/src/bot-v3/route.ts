@@ -103,7 +103,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
   // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
-  const t=tidy(text)||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
+  const t=tidy(text,{voice:deps.voice})||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
   let r=rulesTurn(state,t,snap,{voice:deps.voice})
   if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap)}

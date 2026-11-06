@@ -46,5 +46,5 @@ describe('v3 — fuzz generativo: A e B (e C) == A, B, C',()=>{
    // (dal 06/11 la parte in conflitto si chiede e il resto si fa: il menu finale differisce dalla sequenza SOLO per quel piatto)
    if(/due cose diverse/.test(r1)&&atoms.some((x,i)=>atoms.some((y,j)=>i<j&&[...sigWordsOf(x)].some(w=>sigWordsOf(y).has(w))))){conflict++;continue}
    fails.push(`#${n} [${mn}] «${text.replace(/\n/g,'⏎')}»\n   atteso ${seq.replies.some(hasPdf)?'PDF ':''}${want===base?'(menu invariato)':''}\n   risposta: ${r1.replace(/\n/g,' ⏎ ').slice(0,260)}\n   menu ${got===want?'uguale':'DIVERSO'}`)}
-  console.log(`fuzz v3: ${ok} ok, ${model} al modello, ${conflict} domande di conflitto (§1.18), ${fails.length} difetti su ${N} (atomi puliti ${clean.length}/${ATOMS.length})`)
+  const summary=`fuzz v3: ${ok} ok, ${model} al modello, ${conflict} domande di conflitto (§1.18), ${fails.length} difetti su ${N} (atomi puliti ${clean.length}/${ATOMS.length})`;console.log(summary);if(process.env.BOT_V3_FUZZ_OUT)(await import('node:fs')).appendFileSync(process.env.BOT_V3_FUZZ_OUT,summary+'\n')
   expect(fails,fails.join('\n')).toEqual([])},600000)})

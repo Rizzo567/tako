@@ -1,4 +1,20 @@
-# Bot v3 — stato (aggiornato 06/11/2026 11:15 — v233 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 11:35 — v234 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 11:33 — v234 online (edge v232, sha `11c62de5…`): giro 2 «mai regredire»
+- Regola di Manuel (06/11): migliorare sempre, mai regredire; dove non può capire, domande sempre chiare per il ristoratore.
+- **Domande col soggetto**: una domanda che segue altre azioni nello stesso messaggio, o che torna dalla coda, dice di cosa parla («Per «svuotare *Primi*»:
+  nel *Menu Giorno* o nel *Menu Cena*?») — prima «Nel Menu Giorno o nel Menu Cena?» arrivava dopo «Segnato finito Merluzzo» senza contesto (`subjectOf`, `withSubject`).
+- **Richieste senza verbo** aprono un pezzo e contano nella copertura: «niente più X», «via la X», «basta X», «stop X», «non c'è più X».
+- **Vocali**: «a nulla» = annulla, «8 e 50» = 8,50, «annullare» (solo trascrizioni, `tidy(text,{voice})`).
+- **Prezzo ambiguo dopo un elenco**: «…patate lesse⏎la tagliata a 22» (tre Tagliate) con separatore forte = «Quale Tagliata?» col soggetto, non «Tagliata (nuovo)»;
+  con « e »/«,» resta la regola v2 (piatto nuovo col prezzo, V3R-88). La risposta-domanda senza stato del v2 («Quale X? … riscrivimi il nome intero») resta
+  in coda alla risposta (`infoQuestion`) invece di far decadere il piano e perdere la richiesta.
+- Nomi come in carta nel piano solo se univoci (`inCarta`); testi fissi più piani (UNDO_IN_PLAN, AFTER_DELETE_MENU, PART_SEPARATE).
+- **Fuzz 2** (`tests/bot-v3/fuzz-domande.test.ts`): atomi che fanno domande × atomi puliti, 250 combinazioni, oracolo «mai regredire» = v2 sullo stesso
+  messaggio unico (stesso menu e stessa domanda = lettura intera legittima): 242 ok, 4 al modello, 4 come il v2, 0 difetti. Fuzz 1: 600 → 0 difetti.
+- Prove: 864/864 (V3R-117…122, V3R-46 aggiornato), tsc, lazy-boot, delta 92 righe solo v3. Ritorno: `release-v233/`.
+- Riepiloghi dei fuzz su file con `BOT_V3_FUZZ_OUT=<file>` (vitest nasconde il console.log quando passano).
+
 
 ## 06/11 11:12 — v233 online (edge v231, sha `12094c82…`): dal primo vocale vero di Ale
 - Ale (PortoFranco, 10:35, vocale): «Puoi cambiare il prezzo degli arrosticini a 7 euro, nascondermi guacamole nachos e cambiare il prezzo degli arrosticini a
@@ -14,7 +30,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v233 (edge v231, sha `12094c82…`; prima v232 edge v230 alle 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v234 (edge v232, sha `11c62de5…`; prima v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

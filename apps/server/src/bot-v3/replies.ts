@@ -6,9 +6,9 @@ import type {MenuPick} from '../bot-v2/types.js'
 import {resolveMenu} from '../bot-v2/engine.js'
 
 export const TOO_MANY='*Troppe cose in un messaggio*\n\nNon ho cambiato nulla.\n\nMandamele in due messaggi, così non perdo niente.'
-export const UNDO_IN_PLAN='Tornare indietro lo faccio solo da solo: scrivimi *annulla* in un messaggio a parte. Questa parte non l’ho fatta.'
-export const AFTER_DELETE_MENU='Dopo aver eliminato un Menu mi fermo: il resto del messaggio riscrivimelo da solo.'
-export const PART_SEPARATE='Un piatto che metti e poi tocchi nello stesso messaggio lo cambio solo al messaggio dopo: da qui in avanti non ho fatto niente, riscrivimi quella parte da sola.'
+export const UNDO_IN_PLAN='«Annulla» lo faccio solo da solo: questa parte non l’ho fatta. Scrivimi *annulla* in un messaggio a parte.'
+export const AFTER_DELETE_MENU='Ho eliminato il Menu e mi sono fermato lì: il resto del messaggio riscrivimelo da solo.'
+export const PART_SEPARATE='Un piatto appena messo lo cambio solo dal messaggio dopo: da qui in avanti non ho fatto niente. Riscrivimi quella parte da sola.'
 export const conflict=(names:string[])=>'*Non ho cambiato nulla*\n\nNello stesso messaggio mi dici due cose diverse su '+andList(names.map(n=>'*'+n+'*'))+'.\n\nScrivimi solo quella giusta.'
 /** tiene SOLO i paragrafi-domanda di una risposta (per la coda: mai ripetere una scrittura come se fosse nuova) */
 export const stripToQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. /m.test(p)).join('\n\n')
@@ -29,6 +29,22 @@ export const questionGone=(what:string)=>'Non ho fatto: «'+what+'» (nel fratte
 export const resumed=(what:string)=>'Riprendo: '+what+'.'
 export const PLAN_LEFT='Lascio stare quello che ti avevo elencato (non l’ho fatto).'
 export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica scrivi di nuovo *annulla*.'
+/** 06/11 giro 2: una domanda che segue altre azioni (o torna dalla coda) dice DI COSA parla: «Per «svuotare i *Primi*»: nel Menu Giorno o nel Menu Cena?» */
+export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
+ switch(i.kind){
+  case 'clear':return i.sections==='all'?'svuotare tutto il '+(menuOf(i.menu,snap)||'Menu'):'svuotare '+andList(i.sections.map(star))
+  case 'list':return 'mettere '+andList(i.lists.flatMap(l=>l.names).slice(0,4).map(star))+(i.lists[0]?.section?' nei '+star(i.lists[0].section):'')
+  case 'remove':return 'togliere '+andList(i.names.map(n=>star(inCarta(n,snap))))
+  case 'swap':return 'togliere '+andList(i.out.map(star))+' e mettere '+andList(i.in.map(star))
+  case 'price':return star(inCarta(x.name,snap))+' a '+eur(x.price)
+  case 'availability':return star(inCarta(x.name,snap))+(x.available===false?' finito':' di nuovo disponibile')
+  case 'delete_menu':return 'eliminare il '+(menuOf(i.menu,snap)||'Menu')
+  case 'pdf':return 'il PDF del menu'
+  case 'formula_price':return 'il prezzo delle opzioni'
+  default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
+export const about=(subject:string)=>'Per «'+subject+'»:'
+/** mette «Per «…»:» davanti al primo paragrafo-domanda di una risposta (se non c'è già) */
+export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply;ps.splice(k,0,about(subject));return ps.join('\n\n')}
 export const pendingIntro=(i:number,n:number)=>'Una domanda'+(n>1?' ('+i+' di '+n+')':'')+':'
 export const queued=(n:number)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso: te '+(n===1?'la':'le')+' faccio dopo.)'
 export const pdfWithout=(names:string[])=>'Il PDF di adesso non contiene ancora '+andList(names.map(n=>'*'+n+'*'))+': te lo rimando quando mi rispondi.'
@@ -50,7 +66,8 @@ function menuOf(pick:MenuPick|'all'|{ids:string[]}|undefined,snap:Snapshot):stri
 const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!need)return '';const m=menuOf(pick,snap);return m?' del '+m:''}
 /** Un passo del piano letto dal modello, detto in una riga (§1.17): il titolare deve vedere ESATTAMENTE cosa farò. `ctxMenu` = il Menu
  * nominato da un passo precedente dello stesso piano: un elenco senza Menu dopo «svuota il menu cena» va lì. */
-const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);return snap.items.find(it=>plain(it.name)===p)?.name??snap.items.find(it=>plain(it.name).includes(p)||p.includes(plain(it.name)))?.name??n}
+/** nome come in carta: esatto, oppure l'UNICO piatto che lo contiene; con più omonimi («tagliata» × 3) resta il nome del titolare, con l'iniziale maiuscola */
+const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);const exact=snap.items.find(it=>plain(it.name)===p);if(exact)return exact.name;const part=snap.items.filter(it=>plain(it.name).includes(p)||p.includes(plain(it.name)));const names=[...new Set(part.map(it=>it.name))];return names.length===1?names[0]!:n.charAt(0).toUpperCase()+n.slice(1)}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
  const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
  // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)

@@ -2136,7 +2136,7 @@
   },
   {
    "id": "V3R-46",
-   "source": "revisione 5 #7: «Non ho cambiato nulla» mai accanto a una scrittura (piano di Haiku)",
+   "source": "revisione 5 #7 (aggiornato 06/11): «Non ho cambiato nulla» mai accanto a una scrittura; «via caprese e bruschetta» lo leggono le regole, «la tagliata a 22» (tre Tagliate) resta come domanda col soggetto",
    "start": "victoria",
    "script": {
     "via caprese e bruschetta, la tagliata a 22": [
@@ -2160,21 +2160,17 @@
     {
      "m": "via caprese e bruschetta, la tagliata a 22",
      "expect": {
-      "same": true,
-      "reply": [
-       "Ho capito così"
-      ]
-     }
-    },
-    {
-     "m": "sì",
-     "expect": {
+      "noModel": true,
       "hasNot": {
        "Alla carta › Antipasti di terra": [
         "Bruschetta",
         "Caprese"
        ]
       },
+      "reply": [
+       "Per «\\*Tagliata\\* a 22 €»:",
+       "Quale \\*Tagliata\\*"
+      ],
       "notReply": [
        "(?i)non ho cambiato"
       ]
@@ -5165,6 +5161,170 @@
      "*"
     ]
    }
+  },
+  {
+   "id": "V3R-117",
+   "source": "06/11 giro 2: richieste senza verbo aprono un pezzo («niente più X», «via la X», «basta X») e contano nella copertura",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta, via la caprese e mandami il menu cena",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta",
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-118",
+   "source": "06/11 giro 2: copertura con «niente più X» perso dal modello → si nomina",
+   "start": "victoria",
+   "script": {
+    "mandami il menu cena e niente più caprese da stasera": [
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "cena"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "mandami il menu cena e niente più caprese da stasera",
+     "expect": {
+      "pdf": true,
+      "same": true,
+      "reply": [
+       "«niente più caprese da stasera» non l’ho capita"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-119",
+   "source": "06/11 giro 2: vocali — «A nulla» = annulla, «16 e 90» = 16,90 (03/11 dal vivo)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la bruschetta",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      }
+     }
+    },
+    {
+     "m": "A nulla",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      }
+     }
+    },
+    {
+     "m": "la margherita a 8 e 50",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "8,50|8\\.50"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-120",
+   "source": "06/11 giro 2 (fuzz domande): la domanda che segue un'altra azione dice di cosa parla",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi; il merluzzo in umido è finito",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Menu Giorno › Secondi › Merluzzo in umido": false
+      },
+      "reply": [
+       "Per «svuotare \\*Primi\\*»:",
+       "Menu Giorno\\* o nel \\*Menu Cena"
+      ]
+     }
+    },
+    {
+     "m": "cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-121",
+   "source": "06/11 giro 2 (fuzz domande): «la tagliata a 22» dopo un elenco con le Tagliate in carta = quale Tagliata?, non un piatto nuovo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei contorni del menu cena metti patate lesse\nla tagliata a 22",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Patate lesse"
+       ]
+      },
+      "reply": [
+       "Per «\\*Tagliata\\* a 22 €»:",
+       "Quale \\*Tagliata\\*"
+      ],
+      "notReply": [
+       "Tagliata \\(nuovo\\)"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-122",
+   "source": "06/11 giro 2: prezzo ambiguo («la tagliata a 22», tre Tagliate) PRIMA di un elenco: la risposta «Quale Tagliata?» resta, col soggetto, e l'elenco si scrive",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la tagliata a 22 poi nei contorni del menu cena metti patate lesse",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Patate lesse"
+       ]
+      },
+      "reply": [
+       "Per «\\*Tagliata\\* a 22 €»:",
+       "Quale \\*Tagliata\\*",
+       "Patate lesse"
+      ]
+     }
+    }
+   ]
   }
  ]
 }
