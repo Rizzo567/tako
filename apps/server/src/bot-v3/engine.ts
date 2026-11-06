@@ -238,9 +238,16 @@ export function planConflicts(steps:Intent[],snap:Snapshot):{kept:Intent[],notes
   void kinds}
  return{kept:steps.filter((_,n)=>!drop.has(n)),notes,dropped:[...drop].sort((x,y)=>x-y)}}
 const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
+/** il Menu che un passo implica anche senza nominarlo: piatto in carta (prezzo/finito/togli/sostituzione) o sottomenu che esiste in un solo Menu (elenco/svuota) */
+function impliedMenu(s:Intent,snap:Snapshot):{id:string}|undefined{const x=s as any
+ const byName=(n:string)=>{const p=plain(n);const it=snap.items.find(i=>plain(i.name)===p)??snap.items.find(i=>plain(i.name).includes(p)||p.includes(plain(i.name)));const m=it&&snap.menus.find(mm=>mm.name===it.menu);return m?{id:m.id}:undefined}
+ if(s.kind==='price'||s.kind==='availability')return byName(x.name);if(s.kind==='remove')return byName(x.names[0]??'');if(s.kind==='swap')return byName(x.out[0]??'')
+ if(s.kind==='list'||s.kind==='clear'){const secs:string[]=s.kind==='list'?s.lists.map(l=>l.section).filter((v):v is string=>!!v):Array.isArray(s.sections)?s.sections:[];if(!secs.length)return undefined
+  const menus=new Set(snap.sections.filter(sc=>secs.some(n=>plain(sc.name)===plain(n))).map(sc=>sc.menu));if(menus.size!==1)return undefined;const m=snap.menus.find(mm=>mm.name===[...menus][0]);return m?{id:m.id}:undefined}
+ return undefined}
 const plan=(state:State,steps0:Intent[],snap:Snapshot):PlanResult=>{
  const {kept,notes}=planConflicts(steps0,snap);if(!kept.length)return fixed(R.join(notes),state,snap);const steps=kept
- let ctxMenu:any;const lines=steps.map(s=>{const d=R3.describeIntent(s,snap,ctxMenu);const m=(s as any).menu;if(m&&typeof m==='object'&&'id' in m)ctxMenu=m;return d})
+ let ctxMenu:any;const lines=steps.map(s=>{const d=R3.describeIntent(s,snap,ctxMenu);const m=(s as any).menu;if(m&&typeof m==='object'&&'id' in m)ctxMenu=m;else{const im=impliedMenu(s,snap);if(im)ctxMenu=im};return d}) // 06/11: «mandami il pdf» dopo un passo sulla Cena = PDF della Cena, non «ti chiedo quale»
  const q=R3.planQuestion(lines),prev=keepUnder(state),inh=DECAY.has(state.kind)?inherited(state,snap):null // la domanda aperta che il piano scavalca torna dopo
  return{actions:[],reply:notes.length?R3.addNote(q,notes.join('\n\n')):q,state:{kind:'ask_plan',steps,question:q,...(prev?{prev}:{})},learn:[],pending:inh?[inh]:[],steps:steps.length}}
 
@@ -388,7 +395,11 @@ export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot
   if(steps.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
   // un passo poco sicuro che è in conflitto con un altro (stesso piatto, due prezzi): è il conflitto a parlare, non «non ho capito»
   {const {kept,notes}=planConflicts(steps,snap);if(notes.length&&kept.every(x=>x.kind!=='other'&&x.confidence>=0.8))return withLost(plan(st,steps,snap))}
-  if(steps.some(s=>s.kind==='other'||!(s.confidence>=0.8))){const what=steps.filter(s=>s.kind==='other'||!(s.confidence>=0.8)).map(s=>s.kind==='other'?String((s as any).text??'').trim():R3.describeIntent(s,snap)).filter(Boolean);return fixed(R3.planUnclear(what),st,snap)}
+  if(steps.some(s=>s.kind==='other'||!(s.confidence>=0.8))){const unsure=steps.filter(s=>s.kind==='other'||!(s.confidence>=0.8)),sure=steps.filter(s=>!unsure.includes(s))
+   const what=unsure.map(s=>s.kind==='other'?String((s as any).text??'').trim():R3.describeIntent(s,snap)).filter(Boolean)
+   // 06/11 giro 5: se restano passi sicuri, quelli vanno avanti (piano) e la parte incerta si chiede a parte; tutto incerto → niente
+   if(sure.length&&!unsure.some(s=>s.kind==='other'&&!(s.confidence>0))){const r=withLost(plan(st,sure,snap));return{...r,reply:R3.addNote(r.reply,R3.planUnsure(what))}}
+   return fixed(R3.planUnclear(what),st,snap)}
   return withLost(plan(st,steps,snap))})!}
 
 /** Il bot è libero e ci sono domande in coda dai turni prima (le più vecchie prima): la prima torna subito, rigenerata sullo snapshot di adesso (§1.16);

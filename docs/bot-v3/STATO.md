@@ -1,4 +1,14 @@
-# Bot v3 — stato (aggiornato 06/11/2026 12:10 — v236 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 12:30 — v237 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 12:27 — v237 online (edge v235, sha `e6d85fa4…`): giro 5, dal modello vero sul menu di PortoFranco
+- Banco vivo (8 frasi stile Ale sul menu vero di PortoFranco, 7 chiamate Haiku, media 1,6 s): letture buone; due migliorie fatte: (1) un passo incerto del modello
+  non fa più cadere tutto il piano: i passi sicuri vanno nel piano numerato, la parte incerta si chiede a parte («Non sono sicuro di «…»: questa parte non la faccio,
+  riscrivimela da sola»); (2) nel piano il Menu implicato da un passo vale per i passi dopo («mandami il pdf» → «PDF del *Menu Cena*», non «ti chiedo quale»).
+- Visti e NON fatti (da decidere/da fare): «mi togli gli arrosticini e mi metti i nachos cheddar a 9» → il modello legge una sostituzione senza prezzo e il v2 chiede
+  il prezzo del «piatto nuovo» anche se Nachos cheddar è già in carta (meglio: togli + prezzo); «abbassa tutte le pinse di un euro» → non esiste (cambio prezzo
+  relativo su un sottomenu): risposta generica «Non ho capito», da rendere esplicita; «nascondi» = togli (v2) o finito? (scelta di Manuel).
+- Prove: 886/886, fuzz 0/600, 0/250, 0/300, tsc, lazy-boot. Delta 43 righe solo v3. Ritorno `release-v236/`.
+
 
 ## 06/11 12:08 — v236 online (edge v234, sha `2fd53fdd…`): giro 4, banco fuzz dei vocali
 - Nuovo banco `tests/bot-v3/fuzz-vocali.test.ts` (300 trascrizioni senza punteggiatura: atomi uniti da spazio/« e »/« poi », tutto minuscolo; proprietà: piano
@@ -46,7 +56,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v236 (edge v234, sha `2fd53fdd…`; prima v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v237 (edge v235, sha `e6d85fa4…`; prima v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

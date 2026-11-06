@@ -20,6 +20,8 @@ export const planQuestion=(lines:string[])=>join([PLAN_HEAD,lines.map((l,i)=>(i+
 /** 06/11 (vocale di Ale): la parte poco chiara si nomina */
 export const planUnclear=(what0:string[])=>{const what=[...new Set(what0)];return '*Non ho capito una parte*\n\n'+(what.length?'Non sono sicuro di: '+andList(what.map(w=>'«'+w.slice(0,80)+'»'))+'. Non ho fatto niente.':'Nel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.')+'\n\nRiscrivimi quella parte da sola, poi il resto.'}
 /** §1.18 già nel piano (06/11): due prezzi/disponibilità diverse sullo stesso piatto nello stesso messaggio → quella parte non si fa, si dice; il resto va avanti */
+/** 06/11 giro 5: i passi incerti del modello si chiedono a parte, il resto va avanti */
+export const planUnsure=(what:string[])=>'Non sono sicuro di '+andList([...new Set(what)].map(w=>'«'+w.slice(0,80)+'»'))+': questa parte non la faccio, riscrivimela da sola.'
 export const planConflict=(name:string,what:string[])=>'Su *'+name+'* mi dici due cose diverse ('+andList(what)+'): questa parte non la faccio, riscrivimela con quella giusta.'
 export const PLAN_UNCLEAR='*Non ho capito una parte*\n\nNel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.\n\nMandami le richieste una per messaggio, per esempio «togli la lasagna» e poi «mandami il menu».'
 export const PLAN_DROPPED='*Lascio stare*\n\nOk, lascio stare: non ho fatto niente.'
@@ -81,7 +83,8 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'delete_menu':return 'Elimino il '+(menuOf(i.menu,snap)||'Menu')+' intero (ti chiederò conferma)'
-  case 'pdf':return 'Ti mando il PDF'+(i.menu?' del '+menuOf(i.menu,snap):' del menu (ti chiedo quale)')
+  case 'pdf':{const ctx=!i.menu&&snap.ctxMenuId?resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId}):null;const mm=i.menu?menuOf(i.menu,snap):ctx&&ctx.kind==='one'?menuLabel(ctx.menu.name):'' // 06/11: il Menu del passo prima vale anche per il PDF
+   return 'Ti mando il PDF'+(mm?' del '+mm:' del menu (ti chiedo quale)')}
   case 'price':return star(i.name)+' a '+eur(i.price)+inMenu(i.menu,snap)
   case 'availability':return star(i.name)+(i.available?' di nuovo disponibile':' finito')+inMenu(i.menu,snap)
   case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')

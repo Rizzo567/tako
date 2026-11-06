@@ -325,7 +325,7 @@
   },
   {
    "id": "M3-10",
-   "source": "v3 §1.17 piano di Haiku con un passo non capito → niente, si spiega",
+   "source": "v3 §1.17 piano di Haiku con un passo non capito → niente, si spiega (06/11: il passo sicuro va nel piano, la parte non capita si chiede a parte)",
    "start": "victoria",
    "script": {
     "oggi niente merluzzo e poi quella cosa di ieri": [
@@ -350,8 +350,9 @@
      "expect": {
       "same": true,
       "reply": [
-       "Non ho capito una parte",
-       "Riscrivimi quella parte"
+       "Ho capito così, in ordine",
+       "Merluzzo in umido\\* finito",
+       "Non sono sicuro di «quella cosa di ieri»"
       ]
      }
     }
@@ -5150,8 +5151,9 @@
      "expect": {
       "same": true,
       "reply": [
-       "Non ho capito una parte",
-       "«quella cosa che ti dicevo ieri»"
+       "Ho capito così, in ordine",
+       "1\\. \\*Bruschetta\\* a 7 €",
+       "Non sono sicuro di «quella cosa che ti dicevo ieri»"
       ]
      }
     }
@@ -5425,6 +5427,109 @@
       "available": {
        "Alla carta › Pizze e calzoni › Siciliana": false
       }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-125",
+   "source": "06/11 giro 5 (modello vero su PortoFranco): un passo incerto del modello si chiede a parte, i passi sicuri vanno nel piano",
+   "start": "victoria",
+   "script": {
+    "quella roba della bruschetta a 14 togli la caprese e mandami il menu cena": [
+     {
+      "kind": "formula_price",
+      "menu": {
+       "alias": "cena"
+      },
+      "formula": "completo",
+      "price": 14,
+      "confidence": 0.5
+     },
+     {
+      "kind": "remove",
+      "names": [
+       "caprese"
+      ],
+      "confidence": 0.8
+     },
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "cena"
+      },
+      "confidence": 0.9
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "quella roba della bruschetta a 14 togli la caprese e mandami il menu cena",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "1\\. Tolgo \\*Caprese\\*",
+       "2\\. Ti mando il PDF",
+       "Non sono sicuro di «"
+      ],
+      "notReply": [
+       "Non ho capito una parte",
+       "3\\. "
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-126",
+   "source": "06/11 giro 5: nel piano «mandami il pdf» dopo un passo sulla Cena è il PDF della Cena, non «ti chiedo quale»",
+   "start": "victoria",
+   "script": {
+    "nei primi del menu cena togli gnocchi sorrentina e metti rigatoni al ragù poi mandami il pdf": [
+     {
+      "kind": "swap",
+      "menu": null,
+      "out": [
+       "gnocchi sorrentina"
+      ],
+      "in": [
+       "rigatoni al ragù"
+      ],
+      "confidence": 0.85
+     },
+     {
+      "kind": "pdf",
+      "menu": null,
+      "confidence": 0.9
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "nei primi del menu cena togli gnocchi sorrentina e metti rigatoni al ragù poi mandami il pdf",
+     "expect": {
+      "same": true,
+      "reply": [
+       "Ho capito così, in ordine",
+       "2\\. Ti mando il PDF del \\*Menu Cena\\*"
+      ],
+      "notReply": [
+       "ti chiedo quale"
+      ]
      }
     }
    ]
