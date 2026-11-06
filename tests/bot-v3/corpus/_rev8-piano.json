@@ -1,0 +1,960 @@
+[
+{
+"name": "P1 piano vocale 3 passi + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «no»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì ma lascia la caprese»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì ma lascia la caprese"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì però la bruschetta a 8»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì però la bruschetta a 8"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «solo la 2»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"solo la 2"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «la 3 no»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"la 3 no"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «fai solo il primo»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"fai solo il primo"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «togli la tagliata rucola e grana»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"togli la tagliata rucola e grana"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «annulla»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"annulla"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «annulla tutto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"annulla tutto"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «ok»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ok"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «ok grazie»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ok grazie"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «va bene»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"va bene"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «certo»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"certo"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «esatto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"esatto"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «perfetto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"perfetto"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì sì"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «si»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"si"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «Sì!»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"Sì!"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì, e mandami anche il menu giorno»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì, e mandami anche il menu giorno"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «no, mandami il menu giorno»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no, mandami il menu giorno"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «no grazie»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no grazie"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «quanto costa la caprese?»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"quanto costa la caprese?"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «c'è la caprese?»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"c'è la caprese?"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «1»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"1"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «tutti»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"tutti"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «insieme»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"insieme"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «grazie»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"grazie"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «ciao»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ciao"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «👍»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"👍"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+""
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì anzi no»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì anzi no"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «no aspetta»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no aspetta"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «aspetta»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"aspetta"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì fallo»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì fallo"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «vai»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"vai"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «procedi»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"procedi"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «confermo»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"confermo"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì tutto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì tutto"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì a tutto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì a tutto"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì tranne la 3»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì tranne la 3"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «sì ma senza pdf»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì ma senza pdf"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «la caprese a 11»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"la caprese a 11"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «mandami il menu cena»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"mandami il menu cena"
+]
+},
+{
+"name": "P1 piano vocale 3 passi + «rimettila»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"rimettila"
+]
+},
+{
+"name": "P2 piano vocale + vocale «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "sì"
+}
+]
+},
+{
+"name": "P2 piano vocale + vocale «no»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "no"
+}
+]
+},
+{
+"name": "P2 piano vocale + vocale «annulla»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "annulla"
+}
+]
+},
+{
+"name": "P2 piano vocale + vocale «sì e togli la tagliata rucola e grana»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "sì e togli la tagliata rucola e grana"
+}
+]
+},
+{
+"name": "P2 piano vocale + vocale «sì ma la bruschetta a 8»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "sì ma la bruschetta a 8"
+}
+]
+},
+{
+"name": "P3 piano + attesa 11 min + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"sì"
+]
+},
+{
+"name": "P3 piano + attesa 31 min + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 31
+},
+"sì"
+]
+},
+{
+"name": "P3 piano + attesa 9 min + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 9
+},
+"sì"
+]
+},
+{
+"name": "P3 piano + attesa 11 min + «no»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"no"
+]
+},
+{
+"name": "P3 piano + attesa 11 min + «ok»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"ok"
+]
+},
+{
+"name": "P3 piano + attesa 61 min + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 61
+},
+"sì"
+]
+},
+{
+"name": "P3 piano + attesa 11 min + «mandami il menu cena»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"mandami il menu cena"
+]
+},
+{
+"name": "P4 piano + «sì» due volte",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"sì"
+]
+},
+{
+"name": "P4b piano + «sì» + «annulla» (cosa torna indietro di 4 passi)",
+"msgs": [
+{
+"voice": "togli la caprese, la bruschetta a 7, il merluzzo in umido è finito e mandami il menu cena"
+},
+"sì",
+"annulla"
+]
+},
+{
+"name": "P4c piano 4 passi + «sì» + «annulla» + «annulla»",
+"msgs": [
+{
+"voice": "togli la caprese, la bruschetta a 7, il merluzzo in umido è finito e mandami il menu cena"
+},
+"sì",
+"annulla",
+"annulla"
+]
+},
+{
+"name": "P4d piano + «sì» + attesa 11 + «annulla»",
+"msgs": [
+{
+"voice": "togli la caprese, la bruschetta a 7, il merluzzo in umido è finito e mandami il menu cena"
+},
+"sì",
+{
+"wait": 11
+},
+"annulla"
+]
+},
+{
+"name": "P4e scrittura + piano + «sì» + «annulla» + «annulla»",
+"msgs": [
+"la caprese a 12",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"annulla",
+"annulla"
+]
+},
+{
+"name": "P5 piano haiku + «sì»",
+"msgs": [
+"qwerty piano",
+"sì"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+]
+}
+},
+{
+"name": "P5b piano haiku + «sì» letto da haiku come yes con resto",
+"msgs": [
+"qwerty piano",
+"qwerty conferma"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+],
+"qwerty conferma": [
+{
+"kind": "yes"
+},
+{
+"kind": "pdf",
+"menu": {
+"alias": "cena"
+}
+}
+]
+}
+},
+{
+"name": "P5c piano haiku + haiku [undo]",
+"msgs": [
+"qwerty piano",
+"qwerty boh"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+],
+"qwerty boh": [
+{
+"kind": "undo"
+}
+]
+}
+},
+{
+"name": "P5d piano haiku + haiku [no, price]",
+"msgs": [
+"qwerty piano",
+"qwerty no"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+],
+"qwerty no": [
+{
+"kind": "no"
+},
+{
+"kind": "price",
+"name": "caprese",
+"price": 11,
+"menu": null
+}
+]
+}
+},
+{
+"name": "P5e piano haiku + haiku [number 2]",
+"msgs": [
+"qwerty piano",
+"qwerty due"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+],
+"qwerty due": [
+{
+"kind": "number",
+"n": 2
+}
+]
+}
+},
+{
+"name": "P5f piano haiku + haiku [yes] a fiducia 0.5",
+"msgs": [
+"qwerty piano",
+"qwerty forse"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+],
+"qwerty forse": [
+{
+"kind": "yes",
+"confidence": 0.5
+}
+]
+}
+},
+{
+"name": "P5g piano haiku + haiku other (non capito)",
+"msgs": [
+"qwerty piano",
+"qwerty nulla"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+]
+}
+},
+{
+"name": "P6 piano sopra una proposta + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"sì"
+]
+},
+{
+"name": "P6b piano sopra una proposta + «no» + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no",
+"sì"
+]
+},
+{
+"name": "P6c piano sopra ask_price + «sì»",
+"msgs": [
+"nei dolci metti il tiramisù",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"5"
+]
+},
+{
+"name": "P6d piano sopra ask_price + «no» + «5»",
+"msgs": [
+"nei dolci metti il tiramisù",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no",
+"5"
+]
+},
+{
+"name": "P6e piano sopra ask_menu (svuota i primi) + «sì» + «cena»",
+"msgs": [
+"svuota i primi",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"cena"
+]
+},
+{
+"name": "P6f piano sopra ask_dish + «no» + «1»",
+"msgs": [
+"togli la tagliata",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no",
+"1"
+]
+},
+{
+"name": "P6g piano sopra ask_create + «sì» + «2»",
+"msgs": [
+"crea il menu di natale",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"2"
+]
+},
+{
+"name": "P7 piano con «sì» vocale letto da Haiku a una proposta (snap.voice)",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "qwerty vocale"
+}
+],
+"reader": {
+"qwerty vocale": [
+{
+"kind": "yes"
+}
+]
+}
+},
+{
+"name": "P7b proposta + vocale «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "sì"
+}
+]
+},
+{
+"name": "P8 piano + nuovo piano vocale + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "togli il merluzzo in umido e mandami il menu giorno"
+},
+"sì"
+]
+},
+{
+"name": "P8b piano + nuovo piano scritto haiku + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"qwerty piano",
+"sì"
+],
+"reader": {
+"qwerty piano": [
+{
+"kind": "remove",
+"menu": null,
+"names": [
+"caprese"
+]
+},
+{
+"kind": "price",
+"name": "bruschetta",
+"price": 7,
+"menu": null
+}
+]
+}
+},
+{
+"name": "P9 piano + «svuota i primi» (domanda) + «cena»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"svuota i primi",
+"cena"
+]
+}
+]

@@ -1,0 +1,432 @@
+[
+{
+"name": "E1 vocale letto da Haiku come «sì» a una conferma di creazione (snap.voice)",
+"msgs": [
+"crea il menu di natale",
+"2",
+{
+"voice": "qwerty vocale"
+}
+],
+"reader": {
+"qwerty vocale": [
+{
+"kind": "yes"
+}
+]
+}
+},
+{
+"name": "E1b vocale Haiku «sì» a conferma prezzo opzione",
+"msgs": [
+"il completo del menu giorno a 13",
+{
+"voice": "qwerty vocale"
+}
+],
+"reader": {
+"qwerty vocale": [
+{
+"kind": "yes"
+}
+]
+}
+},
+{
+"name": "E1c vocale Haiku «sì» a svuota/elimina",
+"msgs": [
+"elimina il menu cena",
+{
+"voice": "qwerty vocale"
+}
+],
+"reader": {
+"qwerty vocale": [
+{
+"kind": "yes"
+}
+]
+}
+},
+{
+"name": "E2 coda di 3 + risposta (scrive) + «annulla»: la coda?",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+"cena",
+"annulla",
+"1"
+]
+},
+{
+"name": "E2b coda di 3 + «no» + «annulla»",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+"no",
+"annulla"
+]
+},
+{
+"name": "E3 prezzo uguale due volte + «annulla»",
+"msgs": [
+"la caprese a 12",
+"la caprese a 12",
+"annulla"
+]
+},
+{
+"name": "E3b prezzo + stesso prezzo + «annulla» + «annulla»",
+"msgs": [
+"la caprese a 12",
+"la caprese a 12",
+"annulla",
+"annulla"
+]
+},
+{
+"name": "E4 piano con svuota (conferma promessa) + «sì»",
+"msgs": [
+{
+"voice": "svuota i primi del menu cena e mandami il menu cena"
+},
+"sì",
+"sì"
+]
+},
+{
+"name": "E4b piano con svuota + «sì» + «annulla»",
+"msgs": [
+{
+"voice": "svuota i primi del menu cena e togli la caprese"
+},
+"sì",
+"annulla"
+]
+},
+{
+"name": "E5 piano con omonimo «insalata mista» + «sì» + «1»",
+"msgs": [
+{
+"voice": "togli l'insalata mista e la bruschetta a 7"
+},
+"sì",
+"1"
+]
+},
+{
+"name": "E5b piano con omonimo + «sì» + «annulla»",
+"msgs": [
+{
+"voice": "togli l'insalata mista e la bruschetta a 7"
+},
+"sì",
+"annulla",
+"1"
+]
+},
+{
+"name": "E6 svuota (names_ctx) + piano + «sì» + elenco",
+"msgs": [
+"svuota i primi del menu cena",
+{
+"voice": "togli la caprese e mandami il menu giorno"
+},
+"sì",
+"carbonara, amatriciana"
+]
+},
+{
+"name": "E7 piano + coda + attesa 11 + «sì»",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+{
+"voice": "togli la caprese e mandami il menu giorno"
+},
+{
+"wait": 11
+},
+"sì"
+]
+},
+{
+"name": "E7b coda + piano + «annulla»",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+{
+"voice": "togli la caprese e mandami il menu giorno"
+},
+"annulla",
+"cena"
+]
+},
+{
+"name": "E8 piano sopra proposta + «annulla»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"annulla",
+"sì"
+]
+},
+{
+"name": "E8b piano sopra proposta + attesa 11 + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"sì"
+]
+},
+{
+"name": "E9 piano con elenco + «sì» + «sì»",
+"msgs": [
+{
+"voice": "nei dolci metti tiramisù a 5 e togli la caprese"
+},
+"sì",
+"sì"
+]
+},
+{
+"name": "E10 rimettila dopo piano di 2 togli",
+"msgs": [
+{
+"voice": "togli la caprese e togli la bruschetta"
+},
+"sì",
+"rimettila"
+]
+},
+{
+"name": "E10b rimetti la caprese dopo piano togli+prezzo",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"rimetti la caprese"
+]
+},
+{
+"name": "E10c rimettila dopo proposta svuota+elenco",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"sì",
+"rimettili"
+]
+},
+{
+"name": "E11 «no erano i primi» dopo elenco nei dolci",
+"msgs": [
+"nei dolci metti tiramisù a 5, panna cotta a 4",
+"no erano i primi"
+]
+},
+{
+"name": "E11b piano con elenco + «no erano i secondi»",
+"msgs": [
+{
+"voice": "nei dolci metti tiramisù a 5 e mandami il menu cena"
+},
+"sì",
+"no erano i secondi di carne"
+]
+},
+{
+"name": "E12 domanda ask_dish + 11 min + comando",
+"msgs": [
+"togli la tagliata",
+{
+"wait": 11
+},
+"togli la caprese"
+]
+},
+{
+"name": "E12b ask_price + 9 min + «sì» + 2 min + «5»",
+"msgs": [
+"nei dolci metti il tiramisù",
+{
+"wait": 9
+},
+"sì",
+{
+"wait": 2
+},
+"5"
+]
+},
+{
+"name": "E13 piano + «sì» dopo che il piatto è stato nascosto da dashboard",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"dash": {
+"dish": "Caprese",
+"field": "hidden",
+"value": true
+}
+},
+"sì"
+]
+},
+{
+"name": "E13b piano + prezzo cambiato da dashboard + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"dash": {
+"dish": "Bruschetta",
+"field": "price",
+"value": 9
+}
+},
+"sì"
+]
+},
+{
+"name": "E14 coda: domanda tagliata + nuova domanda tagliata",
+"msgs": [
+"togli la tagliata, togli le scaloppine",
+"togli la tagliata",
+"1",
+"2"
+]
+},
+{
+"name": "E15 coda: risposta a una domanda in coda (non la viva)",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+"togli la scaloppine al marsala",
+"cena",
+"1"
+]
+},
+{
+"name": "E16 crea menu con piano vocale dentro ask_confirm",
+"msgs": [
+"crea il menu di natale",
+"2",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"sì"
+]
+},
+{
+"name": "E16b ask_confirm prezzo opzione + piano + sì",
+"msgs": [
+"il completo del menu giorno a 13",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì"
+]
+},
+{
+"name": "E17 coda + «sì» vocale",
+"msgs": [
+"svuota i primi, togli la tagliata, togli le scaloppine",
+{
+"voice": "sì"
+}
+]
+},
+{
+"name": "E18 doppio «elimina il menu giorno» con domanda",
+"msgs": [
+"elimina il menu giorno",
+"elimina il menu giorno",
+"annulla"
+]
+},
+{
+"name": "E19 doppio elenco con prezzo nei primi di un fisso",
+"msgs": [
+"nei primi del menu giorno metti lasagne e gricia",
+"nei primi del menu giorno metti lasagne e gricia"
+]
+},
+{
+"name": "E19b doppio elenco in carta",
+"msgs": [
+"nei dolci metti tiramisù a 5, panna cotta a 4",
+"nei dolci metti tiramisù a 5, panna cotta a 4"
+]
+},
+{
+"name": "E20 piano + «grazie» dopo la conferma",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"grazie"
+]
+},
+{
+"name": "E21 piano + «sì» + «no, 8» (correzione prezzo dal piano)",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"no, 8"
+]
+},
+{
+"name": "E22 piano + «ok fallo»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ok fallo"
+]
+},
+{
+"name": "E22b piano + «sì vai»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì vai"
+]
+},
+{
+"name": "E22c piano + «sì grazie»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì grazie"
+]
+},
+{
+"name": "E22d piano + «sì, va bene»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì, va bene"
+]
+},
+{
+"name": "E22e piano + «ok perfetto»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ok perfetto"
+]
+}
+]

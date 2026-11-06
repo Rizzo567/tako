@@ -31,18 +31,22 @@ const SPLIT_VOICE=new RegExp('(?:\\s*[;\\n]+\\s*(?=(?:'+CONN+'\\s+)?'+START+')|\
 const LEAD=new RegExp('^(?:'+CONN+'\\s+)+','i')
 /** Copia del testo con la stessa lunghezza: lettere senza accento e in minuscolo, apostrofi → spazio (così gli indici del taglio valgono sull'originale). */
 /** «è»/«é» restano «é»: la «e» congiunzione non deve mai confondersi con «è» di «è finito» (le altre lettere perdono l'accento). */
-const flat=(t:string)=>decimals(Array.from(t,ch=>{const l=ch.toLowerCase();if(l==='è'||l==='é')return 'é';const p=l.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return /^[a-z0-9]$/.test(p)?p:/\s/.test(ch)?ch:/[,;.\n]/.test(ch)?ch:/[!?…]/.test(ch)?'.':' '}).join(''))
+// 06/11 (rev. 9 B1): un'emoji vale DUE unità UTF-16: la copia piana deve restare lunga quanto l'originale, altrimenti i tagli slittano («a 15» → «a 1»)
+const flat=(t:string)=>decimals(Array.from(t,ch=>{const l=ch.toLowerCase();let r:string;if(l==='è'||l==='é')r='é';else{const p=l.normalize('NFD').replace(/[\u0300-\u036f]/g,'');r=/^[a-z0-9]$/.test(p)?p:/\s/.test(ch)?ch:/[,;.\n]/.test(ch)?ch:/[!?…]/.test(ch)?'.':' '}return ch.length>1?r+' '.repeat(ch.length-1):r}).join(''))
 /** «1,20» non è una virgola che separa richieste: nella copia piana diventa «1.20» (stessa lunghezza; il punto taglia solo se seguito da spazio) */
 const decimals=(f:string)=>f.replace(/(\d),(?=\d)/g,'$1.')
 
 /** Il pezzo comincia una richiesta (verbo di comando, PDF, domanda, disponibilità)? «cena» no, «mandami il menu cena» sì: serve a non prendere un comando
  * per la risposta a «quale Menu?» del turno prima. */
 const STARTS=new RegExp('^(?:'+CONN+'\\s+)?'+START,'iu')
+const BARE_LOC=/^(?:(?:e|ed|poi|allora|invece|inoltre|anche)\s+)?(?:nel|nella|nello|nei|negli|nelle|al|alla|a|del|della|dello|dei|degli|delle|sul|sulla|per\s+il|per\s+la|in)\s+menu\s+(?:del\s+|di\s+|della\s+)?[a-z]+(?:\s+[a-z]+)?$/
+/** un pezzo che è una domanda (rev. 9 M4): il «?» gli appartiene */
+const QSTART=new RegExp('^(?:(?:'+CONN+')\\s+)*(?:c\\s?[eé]|ci\\s+sono|quant[oaie]|qual[ei]|cosa|che\\s+cosa|dimmi|dicci|hai|avete|abbiamo|mi\\s+dici|sai)(?![a-z])','i') // niente \\b dopo «é»
 /** Testo come lo legge il v3 (06/11, fuzz): spazi doppi/tab → uno; «X e finito/esaurito/terminato» senza accento → «è»; cortesia in coda via (se resta qualcosa) */
 /** «puoi cambiare…», «mi potresti mandare…», «riesci a togliere…»: la cortesia di richiesta davanti al verbo si toglie (e con lei il «?» finale) */
 const ASK_COURTESY=/(^|[\s,;.]|\be\s)(?:per\s+favore\s+|per\s+piacere\s+)?(?:mi\s+|ci\s+)?(?:puoi|potresti|potete|potreste|riesci\s+a|riuscite\s+a|riusciresti\s+a|dovresti|dovreste|mi\s+faresti|me\s+lo\s+faresti|potrei\s+chiederti\s+di|ti\s+chiedo\s+di|vorrei\s+che\s+(?:tu\s+)?)(?:\s+anche|\s+pure|\s+gentilmente|\s+per\s+favore|\s+per\s+piacere)?\s+(?=(?:togli|toglier|mett|inser|aggiung|mand|invi|stamp|cambi|nascond|elimin|cancell|svuot|sostitu|lev|rimuov|segn|spost|abbass|alz|aument|diminu|rinomin|rimett|riaggiung|riattiv|fammi|mostr))/gi
 export function tidy(text:string,o:{voice?:boolean}={}):string{let t=String(text??'').replace(/[ \t\u00a0]+/g,' ').replace(/ *\n */g,'\n').trim().replace(/\b[eé] (?=(?:finit|esaurit|terminat|tornat|disponibil)\w*\b)/gi,'è ')
- const asked=ASK_COURTESY.test(t);ASK_COURTESY.lastIndex=0;if(asked){t=t.replace(ASK_COURTESY,'$1').replace(/\s*\?+\s*$/,'').trim()}
+ const asked=ASK_COURTESY.test(t);ASK_COURTESY.lastIndex=0;if(asked){t=t.replace(ASK_COURTESY,'$1');if((t.match(/\?/g)??[]).length<=1)t=t.replace(/\s*\?+\s*$/,'');t=t.trim()} // rev. 9 M4: con più «?» l'ultimo resta alla domanda
  t=t.replace(INFINITIVES,(m)=>IMPERATIVE[m.toLowerCase()]??m)
  t=t.replace(/\bme\s+lo\s+mandi\b/gi,'mandamelo').replace(/\bme\s+la\s+mandi\b/gi,'mandamela').replace(/\b(?:mi|ci)\s+mandi\b/gi,'mandami').replace(/\b(?:mi|ci)\s+(togli|metti|levi|cambi|segni|svuoti|elimini|cancelli|rinomini|sposti|nascondi|inserisci|aggiungi)\b/gi,(_m,v:string)=>({levi:'leva',cambi:'cambia',segni:'segna',svuoti:'svuota',elimini:'elimina',cancelli:'cancella',rinomini:'rinomina',sposti:'sposta'} as Record<string,string>)[v.toLowerCase()]??v) // «e mi mandi il menu», «mi togli la caprese» (R1-A1)
  t=t.replace(/\b(\d{1,3})\s*(?:euro|€)\s+e\s+(\d{2})\b/gi,'$1,$2 euro')
@@ -77,14 +81,19 @@ export function segment(text:string,o:{voice?:boolean}={}):string[]{
  for(const m of f.matchAll(o.voice?SPLIT_VOICE:SPLIT)){const i=m.index!;if(i===0&&m[0].length===0)continue;cuts.push([i,i+m[0].length])}
  cuts.sort((x,y)=>x[0]-y[0])
  const parts:string[]=[];let last=0
- for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a)+(/\?/.test(t.slice(a,b))?'?':''));last=b} // il «?» che fa da separatore resta sulla domanda («c'è la caprese?»: il v2 la legge col punto interrogativo)
+ for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a)+(/\?/.test(t.slice(a,b))&&QSTART.test(f.slice(last,a).replace(/^[\s,;.!?…]+/,''))?'?':''));last=b} // il «?» che fa da separatore resta sulla DOMANDA («c'è la caprese?»), non su un comando (rev. 9 M4)
  if(last<t.length)parts.push(t.slice(last))
  const out0=parts.map(p=>p.replace(LEAD,'').replace(/^[\s,;.!?…]+|[\s,;]+$/g,'').trim()).map(p=>p.replace(TAIL_COURTESY,'')).flatMap(splitAvail).flatMap(p=>o.voice?splitTails(p):[p]).filter(p=>plain(p))
  // «metti la caprese e la bruschetta a 8»: un «metti + nome» senza sottomenu né prezzo seguito da «la Y a N» è un elenco con un prezzo, non due richieste (A2)
- const out:string[]=[];let blockList=false;for(const p of out0){const prev=out[out.length-1]
+ const out:string[]=[];let blockList=false,loc='';for(const p0 of out0){
+  // rev. 6: «nel menu cena» da solo (nessun verbo, nessun prezzo) non è una richiesta (il v2 lo leggerebbe come PDF): è il luogo del pezzo dopo
+  if(BARE_LOC.test(flat(p0))&&!/\sa\s+\d/.test(flat(p0))){loc=loc?loc+' '+p0:p0;continue}
+  const p=loc?loc+' '+p0:p0;loc=''
+  const prev=out[out.length-1]
   if(prev&&/^(?:la|il|lo|le|i|gli|l|un|una)\s+\S+(?:\s+\S+){0,4}?\s+a\s+\d/.test(flat(p))&&(/\b(?:mett\w*|inser\w*|aggiung\w*|sono)\s*:?$/.test(flat(prev))||(blockList&&/\sa\s+\d[\d.,]*\s*(?:euro|eur|€)?$/.test(flat(prev))))&&t.includes(prev+'\n')){out[out.length-1]=prev+'\n'+p;blockList=true;continue}
   blockList=false // elenco un piatto per riga: «metti⏎la carbonara a 10⏎l'amatriciana a 9» resta intero
  if(prev&&/^(?:metti|mettimi|mettici|inserisci|inseriscimi|aggiungi|aggiungimi)\s/.test(flat(prev))&&!/\b(?:nei|negli|nelle|nel|nella|in)\b/.test(flat(prev))&&!/\sa\s+\d/.test(flat(prev))&&/^(?:la|il|lo|le|i|gli|l)\s+\S+(?:\s+\S+){0,4}?\s+a\s+\d/.test(flat(p))){out[out.length-1]=prev+' e '+p;continue}out.push(p)}
+ if(loc)out.push(loc)
  return out.length?out:[t]}
 /** cortesia iniziale (una o più parole) seguita da una richiesta: si taglia anche senza virgola */
 const LEAD_COURTESY=new RegExp('^((?:(?:ciao|salve|buongiorno|buon\\s+giorno|buonasera|buona\\s+sera|buon\\s+pomeriggio|grazie|ok|okay|perfetto|va\\s+bene|bene|senti|scusa|scusami|allora|ecco|dai|per\\s+favore|mille|tante|ancora|tutto\\s+ok|benissimo)[.]*\\s+)+)(?='+START+')','u')

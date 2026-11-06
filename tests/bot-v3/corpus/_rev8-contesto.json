@@ -1,0 +1,197 @@
+[
+{
+"name": "X1 prezzo + «no, 14»",
+"msgs": [
+"la caprese a 12",
+"no, 14"
+]
+},
+{
+"name": "X1b prezzo + «anzi 14»",
+"msgs": [
+"la caprese a 12",
+"anzi 14"
+]
+},
+{
+"name": "X1c prezzo + attesa 11 + «no, 14»",
+"msgs": [
+"la caprese a 12",
+{
+"wait": 11
+},
+"no, 14"
+]
+},
+{
+"name": "X1d prezzo dal piano + «no, 14»",
+"msgs": [
+{
+"voice": "la caprese a 12 e mandami il menu cena"
+},
+"sì",
+"no, 14"
+]
+},
+{
+"name": "X1e prezzo + piano + «no, 14»",
+"msgs": [
+"la caprese a 12",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no, 14"
+]
+},
+{
+"name": "X1f opzione menu fisso + «no, 13»",
+"msgs": [
+"il completo del menu giorno a 13",
+"sì",
+"no, 14"
+]
+},
+{
+"name": "X2 togli + «rimettila»",
+"msgs": [
+"togli la caprese",
+"rimettila"
+]
+},
+{
+"name": "X2b togli + attesa 11 + «rimettila»",
+"msgs": [
+"togli la caprese",
+{
+"wait": 11
+},
+"rimettila"
+]
+},
+{
+"name": "X2c piano togli + sì + «rimettila»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"rimettila"
+]
+},
+{
+"name": "X2d togli + PDF + «rimettila»",
+"msgs": [
+"togli la caprese",
+"mandami il menu cena",
+"rimettila"
+]
+},
+{
+"name": "X2e togli 2 + «rimettili»",
+"msgs": [
+"togli la caprese e la bruschetta",
+"rimettili"
+]
+},
+{
+"name": "X2f togli + piano aperto + «rimettila»",
+"msgs": [
+"togli la caprese",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"rimettila"
+]
+},
+{
+"name": "X3 elenco + «separati»",
+"msgs": [
+"nei primi del menu giorno metti pasta e fagioli",
+"separati"
+]
+},
+{
+"name": "X3b elenco + «insieme»",
+"msgs": [
+"nei primi del menu giorno metti pasta e fagioli",
+"insieme"
+]
+},
+{
+"name": "X3c elenco + attesa 11 + «separati»",
+"msgs": [
+"nei primi del menu giorno metti pasta e fagioli",
+{
+"wait": 11
+},
+"separati"
+]
+},
+{
+"name": "X4 contesto: svuota primi cena + «mandami il menu»",
+"msgs": [
+"svuota i primi del menu cena",
+"sì",
+"mandami il menu"
+]
+},
+{
+"name": "X4b contesto + attesa 11 + «mandami il menu»",
+"msgs": [
+"svuota i primi del menu cena",
+"sì",
+{
+"wait": 11
+},
+"mandami il menu"
+]
+},
+{
+"name": "X4c contesto da piano + «svuota i primi»",
+"msgs": [
+{
+"voice": "togli il merluzzo in umido e mandami il menu giorno"
+},
+"sì",
+"svuota i primi"
+]
+},
+{
+"name": "X4d contesto + piano aperto scaduto + «mandami il menu»",
+"msgs": [
+"svuota i primi del menu cena",
+"sì",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"wait": 11
+},
+"mandami il menu"
+]
+},
+{
+"name": "X5 quali piatti ho messo oggi",
+"msgs": [
+"nei dolci metti tiramisù a 5, panna cotta a 4",
+"quali piatti ho messo oggi?"
+]
+},
+{
+"name": "X5b no erano i primi",
+"msgs": [
+"nei dolci metti tiramisù a 5, panna cotta a 4",
+"no erano i primi piatti"
+]
+},
+{
+"name": "X5c elenco + piano + «no erano i primi piatti»",
+"msgs": [
+"nei dolci metti tiramisù a 5, panna cotta a 4",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"no erano i primi piatti"
+]
+}
+]

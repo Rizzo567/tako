@@ -21,7 +21,7 @@ import {copy,fill} from '../lib/twilio-menu-copy.js'
 import type {GroqOptions} from '../lib/twilio-menu-ai.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {expireState,STATE_TTL_MS,step} from '../bot-v2/engine.js'
-import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,applyPhotoSheet,restoreBeforeSheet,photoFollowUp,photoConfirmNote,photoCarry,photoIntoCreated,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
+import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,applyPhotoSheet,restoreBeforeSheet,photoFollowUp,photoConfirmNote,photoCarry,photoIntoCreated,lastPriceOf,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
 import {wantsRestore} from '../lib/twilio-menu-fullmenu.js'
 import {pendingMode,type PendingPhoto} from '../bot-v2/types.js'
 import type {Intent,Reader,Recent,Saved,Snapshot,State} from '../bot-v2/types.js'
@@ -61,7 +61,7 @@ const undoKey=(phone:string)=>'undo:'+phone
 const UNDO_DEPTH=3,UNDO_MAX_BYTES=1_500_000
 async function readUndo(tx:Tx,phone:string):Promise<UndoRecord|null>{let rows:any[];try{rows=await tx.execute(sql`SELECT response FROM tako_whatsapp_messages WHERE sid=${undoKey(phone)}`) as any[]??[]}catch{return null}try{const v=JSON.parse(String(rows[0]?.response??'null'));return v&&v.kind==='undo'&&Array.isArray(v.items)?v:null}catch{return null}}
 async function writeUndo(tx:Tx,phone:string,value:UndoRecord|null){const text=JSON.stringify(value);await tx.execute(sql`UPDATE tako_whatsapp_messages SET response=${text} WHERE sid=${undoKey(phone)}`);await tx.execute(sql`INSERT INTO tako_whatsapp_messages(sid,response) VALUES(${undoKey(phone)},${text}) ON CONFLICT DO NOTHING`)}
-async function pushUndo(tx:Tx,phone:string,value:UndoRecord|null,prev:UndoRecord|null){if(!value)return writeUndo(tx,phone,null)
+async function pushUndo(tx:Tx,phone:string,value:UndoRecord|null,prev:UndoRecord|null){if(!value)return // 06/11 (rev. 8 A3): una scrittura senza differenze non svuota la pila «annulla»
  let v:UndoRecord=value;if(prev&&Date.now()-Number(prev.at)<=undoWindowMs){const chain:UndoRecord[]=[];let c:UndoRecord|undefined=prev;while(c&&chain.length<UNDO_DEPTH-1){const {prev:_p,...rest}=c as any;chain.push(rest);c=(c as any).prev}
   const nest=(i:number):any=>i<chain.length?{...chain[i],prev:nest(i+1)}:undefined;const withPrev={...value,prev:nest(0)};if(JSON.stringify(withPrev).length<=UNDO_MAX_BYTES)v=withPrev as UndoRecord}
  return writeUndo(tx,phone,v)}
@@ -114,14 +114,16 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   let lexicon:Lexicon|null=null;if(state.kind==='ask_plan'||wantsLexicon(text,state)){try{lexicon=await withTx(tx,d=>loadLexicon(d,ctx.tenant,refs.map(r=>r.name)))}catch{}}
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
+  // 06/11 (rev. 8/9): `voice` (il «sì» a voce letto dal modello non scrive; prezzi in lettere) e `lastPrice» («no, 14» dopo un prezzo) come nel route v2
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
   // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
   const t=tidy(text,{voice:deps.voice})||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
   // 06/11: «nuovo» al foglio col titolo nuovo = intento «crea menu» pronto, un passo del v2 (il piano eventualmente aperto decade)
   let r=forced?{...step(state.kind==='ask_plan'?{kind:'idle'}:state as State,forced,snap),pending:[],steps:1} as PlanResult:rulesTurn(state,t,snap,{voice:deps.voice})
-  if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap,{voice:deps.voice})}
-  res=resumePending(r,older,snap)
+  if(!r||r.toModel){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);const h=haikuTurn(state,t,steps,snap,{voice:deps.voice})
+   r=r?.toModel&&!h.actions.length&&!h.pdf&&!h.undo&&(h.state.kind==='idle'||h.state.kind==='names_ctx')&&/^\*Non ho capito/.test(h.reply)?{...r,toModel:undefined}:h} // rev. 7 A8: «Non trovo il piatto» → modello; se nemmeno lui capisce resta la risposta delle regole
+  res=resumePending(r,older,snap,state)
   if(saved?.photo)res={...res,reply:photoConfirmNote(res.reply,res.state as State,saved.photo,now)}
   if(deps.voice&&/^\*Non ho capito(?: una parte)?\*|^\*Non trovo il piatto\*/.test(res.reply))res={...res,reply:R.join([R3.heard(raw),res.reply])} // P4: un vocale non capito mostra la trascrizione
   {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
@@ -134,9 +136,9 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
 
  // ---- da qui si scrive: identico al v2 ----
  if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true},photoJob.photo.menuPrices??[])
-  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:wrote&&state.kind==='ask_plan'?R3.PLAN_LEFT+'\n\n'+r:r}
  if(restoreJob){let wrote=false;const r=await restoreBeforeSheet(ctx,tx,row,w,()=>{wrote=true})
-  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:wrote&&state.kind==='ask_plan'?R3.PLAN_LEFT+'\n\n'+r:r}
  let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt,photoUsed=false
  if(res.undo){const rec=undoRec
   const tail=(head:string)=>[head,res.reply.trim()].filter(Boolean).join('\n\n')
@@ -160,7 +162,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   // due passi sullo stesso piatto (prezzo, disponibilità…): conta l'ultimo (il motore ha già fermato i valori in conflitto, §1.18)
   const lastOf=new Map<string,typeof res.actions[number]>();for(const a of res.actions){const x=a as any;lastOf.set(x.id&&['price','available','hidden','rename'].includes(a.kind)?a.kind+'|'+x.id:JSON.stringify(a),a)}
   const {failed}=verifyApplied([...lastOf.values()],catalogOf(saved2.data).refs)
-  revision=saved2.publishedRevision;lastWriteAt=now
+  revision=saved2.publishedRevision;if(rec)lastWriteAt=now
   if(failed.length){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v3: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
   const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
@@ -173,9 +175,12 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
     else{const head=/PDF/.test(reply)?reply.trim():[fill(copy.pdfSent,{menu:chosen.map(m=>'*'+safe(m.name)+'*').join(' e ')}),reply.trim()].filter(Boolean).join('\n\n')
      reply=head+nextMessage+withMedia('',url)}}}}
  const ctxNew=res.ctxMenuId?{ctxMenuId:res.ctxMenuId,ctxAt:now}:saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}
- const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined // P3: dopo un prezzo/finito/togli un «sì» non riparla di un elenco vecchio
+ // rev. 8 B1: il «sì» a un piano scrive più cose in una volta: «rimetti X» dopo non può valere «annulla» intero (`mixed`)
+ const mixed=res.actions.some(a=>a.kind!=='delete')
+ const recentNew:Recent|undefined=res.recent?{...res.recent,at:now,...(mixed?{mixed:true as const}:{})}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined // P3: dopo un prezzo/finito/togli un «sì» non riparla di un elenco vecchio
+ const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)
  const photoKeep=photoCarry(saved,res.state as State,now,photoUsed)
- await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(res.pending.length?{pending:res.pending}:{}),...(photoKeep?{photo:photoKeep}:{})})
+ await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{}),...(res.pending.length?{pending:res.pending}:{}),...(photoKeep?{photo:photoKeep}:{})})
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{}}
  await flushLog(tx,log)
  return reply}

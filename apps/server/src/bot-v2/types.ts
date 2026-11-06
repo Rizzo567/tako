@@ -52,7 +52,7 @@ export type State=
  |{kind:'names_ctx',menuId:string,secId:string}
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
 /** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */
-export type Recent={removed:{name:string,secId:string,menuId:string,price:number,at?:number}[],created:{name:string,secId:string,menuId:string,/** istante della scrittura: serve a riconoscere l'ultimo gruppo scritto */at?:number}[],at:number}
+export type Recent={removed:{name:string,secId:string,menuId:string,price:number,at?:number}[],created:{name:string,secId:string,menuId:string,/** istante della scrittura: serve a riconoscere l'ultimo gruppo scritto */at?:number}[],at:number,/** 06/11 (rev. 8 B1): la scrittura ha fatto anche ALTRO oltre a togliere (prezzi, elenchi…, es. il «sì» a un piano): «rimetti X» non può valere «annulla» intero */mixed?:true}
 export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** Menu di cui si sta parlando (ultimo Menu su cui il bot ha agito o chiesto), per i messaggi senza Menu */ctxMenuId?:string,ctxAt?:number,
  /** 04/11: foglio letto da una foto SENZA titolo né Menu in didascalia, in attesa di «giorno»/«cena» (10 minuti). Solo il route lo usa: il motore lo ignora. */
  photo?:PendingPhoto,

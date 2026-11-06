@@ -2169,15 +2169,16 @@
        ]
       },
       "reply": [
-       "Per «\\*Tagliata\\* a 22 €»:",
-       "più \\*Tagliata\\* in carta"
+       "Quale \\*Tagliata\\* metto a 22 €\\?",
+       "rispondi col numero, oppure \\*tutti\\*"
       ],
       "notReply": [
        "(?i)non ho cambiato"
       ]
      }
     }
-   ]
+   ],
+   "note": "06/11 pomeriggio (rev. 6 A2): il prezzo su un omonimo chiede «Quale *Tagliata* metto a 22 €? 1. … tutti» (ask_dish), non più «riscrivimi il nome intero»."
   },
   {
    "id": "V3R-47",
@@ -5295,15 +5296,16 @@
        ]
       },
       "reply": [
-       "Per «\\*Tagliata\\* a 22 €»:",
-       "più \\*Tagliata\\* in carta"
+       "Quale \\*Tagliata\\* metto a 22 €\\?",
+       "rispondi col numero, oppure \\*tutti\\*"
       ],
       "notReply": [
        "Tagliata \\(nuovo\\)"
       ]
      }
     }
-   ]
+   ],
+   "note": "06/11 pomeriggio (rev. 6 A2): il prezzo su un omonimo chiede «Quale *Tagliata* metto a 22 €? 1. … tutti» (ask_dish), non più «riscrivimi il nome intero»."
   },
   {
    "id": "V3R-122",
@@ -5320,13 +5322,14 @@
        ]
       },
       "reply": [
-       "Per «\\*Tagliata\\* a 22 €»:",
-       "più \\*Tagliata\\* in carta",
+       "Quale \\*Tagliata\\* metto a 22 €\\?",
+       "rispondi col numero, oppure \\*tutti\\*",
        "Patate lesse"
       ]
      }
     }
-   ]
+   ],
+   "note": "06/11 pomeriggio (rev. 6 A2): il prezzo su un omonimo chiede «Quale *Tagliata* metto a 22 €? 1. … tutti» (ask_dish), non più «riscrivimi il nome intero»."
   },
   {
    "id": "V3R-123",

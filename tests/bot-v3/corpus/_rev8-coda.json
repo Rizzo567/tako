@@ -1,0 +1,272 @@
+[
+{
+"name": "Q1 tre domande, risposte giuste in ordine",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+"1",
+"giorno"
+]
+},
+{
+"name": "Q1b tre domande, risposte giuste + «sì» finale",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+"sì",
+"1",
+"giorno"
+]
+},
+{
+"name": "Q2 quattro domande in ordine",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu, togli le scaloppine",
+"cena",
+"sì",
+"2",
+"giorno",
+"1"
+]
+},
+{
+"name": "Q3 cinque domande in ordine",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu, togli le scaloppine, svuota i contorni",
+"cena",
+"sì",
+"2",
+"giorno",
+"1",
+"giorno",
+"sì"
+]
+},
+{
+"name": "Q4 tre domande, risposta sbagliata alla prima",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"carbonara",
+"cena",
+"1",
+"giorno"
+]
+},
+{
+"name": "Q4b tre domande, numero fuori scala",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"7",
+"cena"
+]
+},
+{
+"name": "Q5 tre domande, risposta fuori ordine (alla terza)",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"mandami il menu giorno",
+"cena",
+"1"
+]
+},
+{
+"name": "Q5b tre domande, «la 2» (quale tagliata) mentre si chiede quale Menu",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"2",
+"cena"
+]
+},
+{
+"name": "Q6 tre domande + «annulla» alla prima",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"annulla",
+"cena"
+]
+},
+{
+"name": "Q6b tre domande + risposta + «annulla» a metà",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+"sì",
+"annulla",
+"1"
+]
+},
+{
+"name": "Q7 tre domande + attesa 11 + risposta",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+{
+"wait": 11
+},
+"cena"
+]
+},
+{
+"name": "Q7b tre domande + risposta + attesa 9 + risposta + attesa 2 + risposta",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+{
+"wait": 9
+},
+"sì",
+{
+"wait": 2
+},
+"1"
+]
+},
+{
+"name": "Q7c domanda scade mentre si risponde ad altra",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+{
+"wait": 6
+},
+"cena",
+"sì",
+{
+"wait": 5
+},
+"1",
+"giorno"
+]
+},
+{
+"name": "Q8 nuovo piano vocale a metà coda + «sì»",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"1"
+]
+},
+{
+"name": "Q8b nuovo comando scritto a metà coda",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"togli la caprese",
+"cena",
+"1"
+]
+},
+{
+"name": "Q8c nuovo comando con domanda a metà coda",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"togli le scaloppine",
+"cena",
+"1",
+"2"
+]
+},
+{
+"name": "Q9 coda + «no» a ogni domanda",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"no",
+"no",
+"no",
+"no"
+]
+},
+{
+"name": "Q9b coda + «ciao»",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"ciao",
+"cena"
+]
+},
+{
+"name": "Q9c coda + «grazie» + «sì»",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"grazie",
+"sì"
+]
+},
+{
+"name": "Q10 due messaggi con domande di fila",
+"msgs": [
+"svuota i primi, togli la tagliata",
+"togli le scaloppine, mandami il menu",
+"cena",
+"sì",
+"1",
+"2",
+"giorno"
+]
+},
+{
+"name": "Q11 coda vocale",
+"msgs": [
+{
+"voice": "svuota i primi togli la tagliata mandami il menu"
+},
+"sì",
+"cena"
+]
+},
+{
+"name": "Q12 coda + PDF chiede + risponde con piatto",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"cena",
+"sì",
+"togli la tagliata rucola e grana",
+"giorno"
+]
+},
+{
+"name": "Q13 coda + la domanda tagliata chiusa da dashboard",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+{
+"dash": {
+"dish": "Tagliata rucola e grana",
+"field": "price",
+"value": 21
+}
+},
+"cena",
+"sì",
+"1"
+]
+},
+{
+"name": "Q14 elenco senza sottomenu + tagliata + menu",
+"msgs": [
+"metti tortelli al ragù a 12, togli la tagliata, mandami il menu",
+"1",
+"1",
+"giorno"
+]
+},
+{
+"name": "Q15 due prezzi senza piatto preciso",
+"msgs": [
+"la tagliata a 22, le scaloppine a 13, mandami il menu",
+"1",
+"2",
+"cena"
+]
+},
+{
+"name": "Q16 coda di 3 + attesa 31 + «sì»",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+{
+"wait": 31
+},
+"sì"
+]
+}
+]

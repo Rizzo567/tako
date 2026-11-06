@@ -1,0 +1,22 @@
+[
+{"name":"C01 vocale nomi storpiati burger","msgs":[{"voice":"il pizburg è finito"},{"voice":"il vaghiù a 21"},{"voice":"l angus praim è finito"},{"voice":"il baby burgher a 9"}]},
+{"name":"C02 vocale tacos storpiati","msgs":[{"voice":"il pastrami lover è finito"},"tutti",{"voice":"il chili è finito"},"tutti",{"voice":"il cryspy chicken è tornato"}]},
+{"name":"C03 quattro stagioni lettere","msgs":["la quattro stagioni è finita","la 4 stagioni è finita","la quattro stagioni a 10","la 4 stagioni a 10"]},
+{"name":"C04 tremila","msgs":["la tremila a 12","la 3 mila a 12","la 3mila è finita","la tre mila fahrenheit a 12"]},
+{"name":"C05 prezzi parlati","msgs":[{"voice":"la margherita a otto e cinquanta"},{"voice":"la marinara a sette euro"},{"voice":"la napoli nove e mezzo"},{"voice":"la capricciosa a 11 e 50"},{"voice":"la bufala a dieci euro e cinquanta centesimi"}]},
+{"name":"C06 storpiature starters","msgs":["le patate cranci sono finite","le crocchette sono finite","i nuggets a 8","i nachos sono finiti","1","il guacamole a 8"]},
+{"name":"C07 smash","msgs":["lo smashmella è finito","il ptf a 17","il classic smash a 17","lo smash è finito","tutti"]},
+{"name":"C08 dolci storpiati","msgs":["il tiramisu a 6","la cheesecake a 6,5","il brownie è finito","il semifreddo al mango è finito","la sacher a 7,5","i churro sono finiti"]},
+{"name":"C09 drink storpiati","msgs":["l hendrix a 11","il moscow mule a 7","lo spritz hugo a 7","il mojito analcolico è finito","il prosecco a 5,5","la lugana a 6"]},
+{"name":"C10 pizza X","msgs":["la pizza margherita è finita","pizza marinara a 7","la pizza bufala a 10","la pinsa ella è finita","la pinsa mediterranea a 12,5"]},
+{"name":"C11 vocale sezione + nome","msgs":[{"voice":"nelle pinse la strafica è finita"},{"voice":"nelle pizze classiche la più a 12"},{"voice":"nei burger il vegan a 16 e 50"}]},
+{"name":"C12 più","msgs":["la più è finita","la più a 12","la pizza più è tornata"]},
+{"name":"C13 nomi parziali carne","msgs":["la costata a 26","il polpo a 19","il fish and chips doppio a 16","il fish and chips a 12","il patty a 12,5"]},
+{"name":"C14 nomi vocali con articoli strani","msgs":[{"voice":"le arrosticini sono finiti"},{"voice":"gli onion ring a 5 e 50"},{"voice":"i friggitelli tornati"},{"voice":"lo sweet potato è finito"}]},
+{"name":"C15 refusi scritti","msgs":["la capriciosa a 11,5","la margerita è finita","la siciliana a 9,5","la calzone farcito a 12,5","il calzone è finito"]},
+{"name":"C16 vocale burger lungo","msgs":[{"voice":"allora il doppio cheese burger della cena mettilo a 16 il wagyu a 21 e il pittsburgh è finito"},"sì","annulla"]},
+{"name":"C17 wurstel","msgs":["la wurstel e patatine è finita","la wurstel a 10,5","la patatine a 10"]},
+{"name":"C18 prosciutto e funghi","msgs":["la prosciutto e funghi è finita","la prosciutto è finita","1","la prosciutto funghi a 10"]},
+{"name":"C19 gambero","msgs":["il gambero alla catalana è finito","tutti","i gamberi al panko a 9","i gamberi sono finiti"]},
+{"name":"C20 numeri e nomi","msgs":["la 4 stagioni a 9,90","la quattro formaggi è finita","la 3 mila a 11,5"]}
+]

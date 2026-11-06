@@ -22,7 +22,7 @@ describe('piatto trovato per parola interna',()=>{
   const r=await runConversation(['la totò a 11','sì','metti la carbonara a 12'],'victoria')
   expect(r.replies[0]).toContain('Intendi *Paccheri alla Totò* (Alla carta › Primi piatti) a *11 €*?');expect(JSON.stringify(r.menus[1])).toBe(JSON.stringify(r.menus[0]))
   expect(r.replies[1]).toContain('*Paccheri alla Totò*: ora costa 11,00 €');expect(sec(r.menus[2],'Alla carta','Primi piatti')).toContain('Paccheri alla Totò:11')
-  expect(r.replies[2]).toContain('Quale *Carbonara*?');expect(JSON.stringify(r.menus[3])).toBe(JSON.stringify(r.menus[2]))})
+  expect(r.replies[2]).toContain('Quale *Carbonara* metto a 12 €?');expect(JSON.stringify(r.menus[3])).toBe(JSON.stringify(r.menus[2]))})
  it('revisione: «togli di mare» (parola generica) = «Non trovo»; «togli lo speck» chiede, «no» non toglie niente',async()=>{
   const r=await runConversation(['togli di mare','togli lo speck','no'],'victoria')
   expect(r.replies[0]).toContain('Non trovo');expect(r.replies[1]).toContain('Intendi *Strozzapreti zucchine e speck*')

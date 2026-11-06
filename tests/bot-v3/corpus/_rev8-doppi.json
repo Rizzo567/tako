@@ -1,0 +1,180 @@
+[
+{
+"name": "D1 doppio invio «togli la caprese»",
+"msgs": [
+"togli la caprese",
+"togli la caprese"
+]
+},
+{
+"name": "D1 doppio invio «la caprese a 12»",
+"msgs": [
+"la caprese a 12",
+"la caprese a 12"
+]
+},
+{
+"name": "D1 doppio invio «svuota i primi del menu cena»",
+"msgs": [
+"svuota i primi del menu cena",
+"svuota i primi del menu cena"
+]
+},
+{
+"name": "D1 doppio invio «mandami il menu cena»",
+"msgs": [
+"mandami il menu cena",
+"mandami il menu cena"
+]
+},
+{
+"name": "D1 doppio invio «nei dolci metti tiramisù a 5»",
+"msgs": [
+"nei dolci metti tiramisù a 5",
+"nei dolci metti tiramisù a 5"
+]
+},
+{
+"name": "D1 doppio invio «crea il menu di natale»",
+"msgs": [
+"crea il menu di natale",
+"crea il menu di natale"
+]
+},
+{
+"name": "D1 doppio invio «elimina il menu cena»",
+"msgs": [
+"elimina il menu cena",
+"elimina il menu cena"
+]
+},
+{
+"name": "D1 doppio invio «svuota i primi»",
+"msgs": [
+"svuota i primi",
+"svuota i primi"
+]
+},
+{
+"name": "D2 piano vocale due volte + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì"
+]
+},
+{
+"name": "D2b «sì» doppio a proposta",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"sì",
+"sì"
+]
+},
+{
+"name": "D3 vuoto",
+"msgs": [
+""
+]
+},
+{
+"name": "D3b vuoto con piano",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+""
+]
+},
+{
+"name": "D3c solo emoji",
+"msgs": [
+"👍"
+]
+},
+{
+"name": "D3d emoji con proposta",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"👍"
+]
+},
+{
+"name": "D3e solo numero a riposo",
+"msgs": [
+"3"
+]
+},
+{
+"name": "D3f solo numero con piano",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"3"
+]
+},
+{
+"name": "D3g «12» dopo prezzo",
+"msgs": [
+"la caprese a 11",
+"12"
+]
+},
+{
+"name": "D3h «?»",
+"msgs": [
+"?"
+]
+},
+{
+"name": "D3i vuoto con coda",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+"",
+"cena"
+]
+},
+{
+"name": "D4 «annulla» a riposo",
+"msgs": [
+"annulla"
+]
+},
+{
+"name": "D4b «annulla» doppio dopo scrittura",
+"msgs": [
+"togli la caprese",
+"annulla",
+"annulla"
+]
+},
+{
+"name": "D4c scrivi + attesa 11 + «annulla»",
+"msgs": [
+"togli la caprese",
+{
+"wait": 11
+},
+"annulla"
+]
+},
+{
+"name": "D5 «sì» a riposo dopo PDF",
+"msgs": [
+"mandami il menu cena",
+"sì"
+]
+},
+{
+"name": "D5b «sì» dopo scrittura con recenti",
+"msgs": [
+"nei dolci metti tiramisù a 5",
+"sì"
+]
+}
+]

@@ -2601,14 +2601,16 @@
     {
      "m": "l'insalata mista è tornata",
      "expect": {
-      "same": true,
+      "available": {
+       "Menu Cena › Contorni › Insalata mista": true
+      },
       "reply": [
-       "\\?"
+       "Menu Cena"
       ]
      }
     }
    ],
-   "note": "rimane il dubbio «quale?» anche se una sola è finita? §7.21 dice domanda con omonimi in più Menu; se il motore sceglie l’unica finita (v1 RL1) questo caso va rivisto"
+   "note": "06/11 (rev. 6 A1, decisione del lotto motore v2): il Menu di contesto FRESCO (qui il Menu Cena detto nel messaggio prima) vale anche per «finito/tornato»: si rimette quella del Menu Cena e la risposta dice il Menu. Prima: domanda «quale?» fra gli omonimi"
   },
   {
    "id": "REV-22a",

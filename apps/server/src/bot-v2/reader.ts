@@ -38,6 +38,11 @@ const rule=(x:IntentBody):Intent=>({...x,confidence:readerConfidence,source:'rul
 const KIND='(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi]|dolc[ei]|antipast[oi])'
 const NUMW:Record<string,number>={uno:1,due:2,tre:3,quattro:4,cinque:5}
 const COURSES=['primi','primo','secondi','secondo','contorni','contorno','dolci','dolce','dessert','antipasti','antipasto','pizze','insalate','panini','bevande','zuppe','minestre']
+/** 06/11 (rev. 6 A12): nomi della stessa portata («nei dolci» col sottomenu DESSERTS, «negli antipasti» con STARTERS): gruppi di parole `plain` */
+export const COURSE_SYN:string[][]=[['dolci','dolce','dessert','desserts'],['antipasti','antipasto','starters','starter'],['panini','panino','sandwich','sandwiches'],['bevande','bevanda','drinks','drink','bibite'],['contorni','contorno','sides','side']]
+/** Il sottomenu fra `secs` che è un sinonimo della portata `w` (una sola parola), oppure null. */
+export function courseSynonym<T extends {name:string}>(w:string,secs:T[]):T|null{const k=plain(w),g=COURSE_SYN.find(x=>x.includes(k));if(!g)return null
+ const hits=secs.filter(s=>{const n=plain(s.name).replace(/^(?:il|lo|la|i|gli|le)\s+/,'');return g.includes(n)&&n!==k});return hits.length===1?hits[0]!:null}
 const NEG=/\b(?:non|nun)\s+(?:(?:li|le|lo|la|ci|mi|piu)\s+)?(?:togli|lev|nascond|svuot|elimin|cancell|rimuov|mett|inser|aggiung)/
 const CLEAR_V=/\b(?:svuot\w*|togli\w*|toglie\w*|lev[ai]\w*|levare|nascond\w*|rimuov\w*|elimin\w*|elim[nu]\w*|cancell\w*|sgombr\w*)\b/
 const STRONG_INSERT=/\b(?:inser(?:isc|ic|is|isci|iamo|ire|ite)\w*|ag+iung\w*)\b/
@@ -90,7 +95,8 @@ export function stripMenus(text:string,menus:RuleMenu[]):string{
  const keys=menus.map(m=>plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')).filter(k=>k.length>=3&&k!=='menu')
  const MEAL='(?:pranzo|cena|sera|serale|stasera|mezzogiorno|giorno|del giorno'+(keys.length?'|'+keys.map(esc).join('|'):'')+')'
  s=s.replace(new RegExp('(?:^|\\s)(?:(?:nel|del|dal|al|per|il|in|sul|nella|dalla|della)\\s+)?men[uù]\\s+(?:(?:del|di|della|dello|dei)\\s+)?'+MEAL+'(?=$|[\\s,.;:!?])','gi'),' ')
- s=s.replace(/(?:^|\s)(?:a|per|di|da|della|del)\s+(?:pranzo|cena|mezzogiorno)(?=$|[\s,.;:!?])/gi,' ').replace(/(?:^|\s)(?:stasera|stassera|oggi)(?=$|[\s,.;:!?])/gi,' ')
+ // 06/11 (rev. 6 B6): anche «nel pranzo» / «alla cena»
+ s=s.replace(/(?:^|\s)(?:a|per|di|da|della|del|nel|nella|al|alla)\s+(?:pranzo|cena|mezzogiorno)(?=$|[\s,.;:!?])/gi,' ').replace(/(?:^|\s)(?:stasera|stassera|oggi)(?=$|[\s,.;:!?])/gi,' ')
  // la parola del pasto in testa («pranzo togli …») e «menu» rimasto da solo («da 12 …» → «menu da 12» → «menu»)
  s=s.replace(/^\s*(?:pranzo|cena|sera|mezzogiorno)(?=$|[\s,.;:!?])/i,' ').replace(/(?:^|\s)(?:(?:nel|del|dal|al|per|il|in)\s+)?men[uù](?=$|[\s,.;:!?])/gi,' ')
  return s.replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:.]+$/g,'').trim()}
@@ -153,7 +159,8 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
  if(state.kind==='ask_confirm'&&state.intent.kind==='formula_price'){const v=correctionPrice(t);if(v!==null){const {confirmed:_c,...base}=state.intent as any;return rule({...base,price:v,confidence:1,source:'rules'} as Intent)}}
  // 04/11 (prova di Manuel): alla proposta «Creo il Menu X…?», «no, si chiama menu festa» / «chiamalo menu festa» = stessa creazione col nome giusto
  if(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'){const m=t.match(/(?:si\s+chiama|chiamal[oa]|chiamiamol[oa]|il\s+nome\s+e|nome|col\s+nome|dal\s+nome|intitolal[oa])\s*[:]?\s+(.+?)\s*$/i)
-  if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(nm)||/^men[uù]\b/i.test(nm)?capName(nm):'Menu '+capName(nm);const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare
+  if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=createMenuName(nm); // rev. 9 M2: «chiamalo menù festa» = «Menu Festa»
+ const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare
  // 04/11 «Con quali sottomenu creo il Menu X?» → elenco di parole separate da virgola/«e» → scheda completa; «no» lascia stare
  if(state.kind==='ask_create'){if(NO.test(p))return rule({kind:'no'})
   // 06/11 flusso a domande (decisione Manuel): ogni risposta è letta nel suo contesto, con numero, parola o frase intera; una frase di creazione completa ricomincia
@@ -161,13 +168,16 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
    const fixedMenus=snap.menus.filter(m=>(m as any).pricing==='fisso'),num=(x:string)=>Number(x.replace(',','.')),NUM=/^\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?\s*$/
    if(state.stage==='kind'){
     {const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}}
-    const n1=/^(?:1|uno|un\s+prezzo(?:\s+unico)?|prezzo\s+unico|unico|tutto\s+compreso|(?:a\s+)?prezzo\s+fisso|fisso)(?:\s*[,:]?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?)?$/i.exec(t.trim())
+    // rev. 8 M6: «la prima / la seconda / la terza» = 1 / 2 / 3
+    const pk=p.replace(/^(?:la|il|l|numero|opzione)\s+/,'').replace(/^prima$/,'1').replace(/^second[oa]$/,'2').replace(/^terz[oa]$/,'3').replace(/^primo$/,'1')
+    const n1=/^(?:1|uno|un\s+prezzo(?:\s+unico)?|prezzo\s+unico|unico|tutto\s+compreso|(?:a\s+)?prezzo\s+fisso|fisso)(?:\s*[,:]?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?)?$/i.exec(pk==='1'?'1':t.trim())
     if(n1)return rule({...state.intent,fixed:true,...(n1[1]?{price:num(n1[1])}:{})})
     const nLike=fixedMenus.length?/^(?:2|due|second[oa]|come\s+(?:il\s+|quello\s+del\s+)?(?:menu\s+)?(?:del\s+)?giorno|come\s+gli\s+altri|completo|con\s+le\s+opzioni|opzioni|divis[oa](?:\s+.*)?|come\s+il\s+menu\s+fisso)$/i:null
-    if(nLike&&nLike.test(p))return rule({...state.intent,like:{id:fixedMenus[0]!.id}})
+    if(nLike&&(nLike.test(p)||nLike.test(pk)))return rule({...state.intent,like:{id:fixedMenus[0]!.id}})
     const nCarta=fixedMenus.length?/^(?:3|tre|terz[oa]|alla\s+carta|carta|a\s+la\s+carta|ogni\s+piatto(?:\s+col\s+suo\s+prezzo)?|prezzi\s+singoli|senza\s+prezzo\s+fisso|singoli)$/i:/^(?:2|due|second[oa]|alla\s+carta|carta|a\s+la\s+carta|ogni\s+piatto(?:\s+col\s+suo\s+prezzo)?|prezzi\s+singoli|senza\s+prezzo\s+fisso|singoli)$/i
-    if(nCarta.test(p))return rule({...state.intent,carta:true})
-    const bare=NUM.exec(t);if(bare&&num(bare[1]!)>=4)return rule({...state.intent,fixed:true,price:num(bare[1]!)}) // «45» = prezzo unico
+    if(nCarta.test(p)||nCarta.test(pk))return rule({...state.intent,carta:true})
+    const bare=NUM.exec(t);if(bare&&(num(bare[1]!)>=10||/[.,]|euro|eur|€/.test(t)))return rule({...state.intent,fixed:true,price:num(bare[1]!)}) // «45» = prezzo unico; rev. 8 M6: «4» non è un prezzo (numero fuori dalle scelte: si richiede)
+    if(/^\d$/.test(pk))return rule({kind:'number',n:Number(pk)})
     // un elenco di sottomenu risponde intanto a quella domanda (la struttura si richiede dopo)
    }
    if(state.stage==='price'){const bare=NUM.exec(t);if(bare&&num(bare[1]!)>0)return rule({...state.intent,fixed:true,price:num(bare[1]!)})
@@ -216,7 +226,9 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
    const sec=secs.find(x=>secMatch(x.name,w));if(sec||COURSES.includes(w))return rule({kind:'list',menu:null,lists:[{section:sec?.name??w,names:[]}],replace:false})}
   // §7.27: «Contorni» / «nei contorni» da soli (senza verbo) non spostano la proposta
   {const m2=p.match(/^(?:(?:nei|negli|nelle|nel|nella|i|gli|le)\s+)?([a-z]+)$/);if(m2&&(COURSES.includes(m2[1]!)||snap.sections.some(x=>x.menu===snap.menus.find(y=>y.id===state.menuId)?.name&&secMatch(x.name,m2[1]!))))return rule({kind:'other',text:t})}}
- if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})}
+ if(state.kind==='ask_price'){const v=onlyPrice(p,t);if(v!==null)return rule({kind:'price',name:state.name,price:v,menu:{id:state.menuId}})
+  // 06/11 (rev. 6 A4): «0», «0 euro», «senza prezzo», «niente», «gratis» = senza prezzo (piatti compresi nel Menu)
+  if(/^(?:(?:a|lo metto a|mettilo a|mettila a)\s+)?(?:0(?:[.,]0{1,2})?|zero)(?:\s*(?:euro|eur))?$|^(?:senza(?:\s+(?:il\s+)?prezzo)?|niente(?:\s+prezzo)?|nessun\s+prezzo|gratis|gratuit[oa]|compres[oa](?:\s+nel\s+(?:menu|prezzo))?|non\s+ha\s+prezzo|e\s+compres[oa])$/.test(p.replace(/€/g,'').trim()))return rule({kind:'price',name:state.name,price:0,menu:{id:state.menuId}})}
  // §7.38 «A che prezzo metto *Completo* del *Menu Giorno*?» → «16», «16,50 euro», «a 16»
  // 04/11: anche «mettilo a 12 euro», «facciamo 12,50», «lo metto a 16»: via le parole intorno, resta la cifra
  if(state.kind==='ask_formula_price'){const q=t.trim().replace(/^(?:(?:s[iì]|ok|allora|e|no|va bene)[\s,]+)*(?:(?:mettil[oaie]|mettiamol[oaie]|metti|mettiamo|lo metto|la metto|lo mettiamo|lo metti|facciamo|fai|diciamo|mettiamoci|mettici|sarebbe|allora)\s+)?/i,'')
@@ -247,7 +259,11 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
    // 04/11 (prova avversaria): «menu giorno», «quella della cena», «quello del pranzo» = l'opzione in quel Menu (prima: PDF e domanda persa)
    if(!hits.length&&p.split(' ').length<=6){const ms=snap.menus.filter(m=>opts.some(r=>r?.menu===m.name)),named=menusIn(t,ms)
     const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:quello|quella|quelli|quelle|dal|dalla|nel|nella|sul|sulla|alla|carta|giorno|sera)$/.test(w))
-    if(named.length===1&&!rest.length){const idx=opts.map((r,i)=>r?.menu===named[0]!.name?i:-1).filter(i=>i>=0);if(idx.length===1)return rule({kind:'number',n:idx[0]!+1})}}}}
+    if(named.length===1&&!rest.length){const idx=opts.map((r,i)=>r?.menu===named[0]!.name?i:-1).filter(i=>i>=0);if(idx.length===1)return rule({kind:'number',n:idx[0]!+1})}
+    // 06/11 (rev. 6 A2): «quello degli starters», «nelle pinse», «della pizzeria» = l'opzione in quel sottomenu
+    {const m=p.match(/^(?:(?:quell[oaie]|quest[oaie]|il|lo|la|l|i|gli|le)\s+)?(?:degli|dei|delle|del|della|dello|nei|negli|nelle|nel|nella|in|tra i|fra i|tra le)\s+(.+)$/)
+     if(m){const w=m[1]!.trim(),by=(f:(sec:string)=>boolean)=>opts.map((r,i)=>r?.section&&f(r.section)?i:-1).filter(i=>i>=0)
+      let idx=by(sec=>plain(sec)===w||secMatch(sec,w));if(!idx.length)idx=by(sec=>!!courseSynonym(w,[{name:sec}]));if(idx.length===1)return rule({kind:'number',n:idx[0]!+1})}}}}}
  return null}
 
 // ---------------- nomi detti (togli / sostituisci / prezzo / esaurito) ----------------
@@ -392,6 +408,13 @@ function readAskInfo(t:string,snap:Snapshot):IntentBody|null{
  if(/^(?:(?:ma|e|allora|senti|scusa)\s+)*(?:quanto|quant[oa]|qual\s+e|quali\s+sono|qual\s+e\s+il|mi\s+dici|dimmi)\b/.test(p)&&/\b(?:cost\w*|prezz\w*|viene|vengono|quanto)\b/.test(p)&&(/\bmenu\b/.test(p)&&!!pick||FORM.test(p))&&!/\d/.test(p)){
   const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:ma|e|allora|quanto|quanta|qual|quali|sono|e|costa|costano|viene|vengono|prezzo|prezzi|dimmi|mi|dici|i|il|dei|delle|del|la|le|gli|di|oggi|stasera|adesso|ora)$/.test(w)&&!FORM.test(w))
   if(rest.length<=1)return{kind:'ask_info',what:'formulas',menu:pick}}
+ // 06/11 (rev. 7 A4): «quanto costa il wagyu?», «a quanto sta la carbonara», «i prezzi dei burger»: presenza (o sottomenu) col prezzo
+ {const m=p.replace(/\s*\?+\s*$/,'').match(/^(?:(?:ma|e|allora|senti|scusa|ok)\s+)*(?:quanto\s+(?:costa|costano|viene|vengono|sta|stanno|fa|fanno|lo fai|la fai|li fai|le fai)|a\s+quanto\s+(?:sta|stanno|e|sono|viene|vengono|lo|la|li|le)(?:\s+(?:metti|vendi|fai|teniamo|abbiamo))?|che\s+prezzo\s+(?:ha|hanno)|qual\s+e\s+il\s+prezzo\s+(?:del|della|dello|dei|degli|delle|di|dell)|(?:(?:dimmi|mi\s+dici|quali\s+sono|mandami|fammi\s+vedere)\s+)?(?:i\s+)?prezzi\s+(?:del|della|dello|dei|degli|delle|di|dell|nei|negli|nelle))\s+(.+)$/)
+  if(m&&!/\d/.test(p)){const name=cleanName(stripMenus(m[1]!,snap.menus).replace(/^l\s+/i,'')),q=plain(name)
+   if(q&&q.split(' ').length===1&&isSec(q))return{kind:'ask_info',what:'section',section:secName(snap,q,pick),menu:pick}
+   // solo un nome che è (l'inizio di) un piatto in carta o tutte parole di un piatto: «quanto costa il wifi» resta al modello
+   const ws=q.split(' ').filter(w=>w.length>=3),known=isItemOrStart(name,snap.items)||(ws.length>0&&snap.items.some(r=>{const n=plain(r.name).split(' ');return ws.every(w=>n.includes(w))}))
+   if(q&&known&&!badName(name)&&q.split(' ').length<=6)return{kind:'ask_info',what:'presence',name,menu:pick}}}
  // cosa c'è nei primi / quali sono i secondi
  {const m=p.match(/^(?:(?:ma|e|allora|senti|scusa)\s+)*(?:cosa|che cosa|che)\s+(?:c\s*e|ce|ci sono|abbiamo|avete|hai messo|hai)\s+(?:(?:nei|negli|nelle|nel|tra i|fra i|tra le|come|di|in)\s+)?([a-z]+)\b/)??p.match(/^(?:(?:ma|e|allora)\s+)*(?:quali|che)\s+(?:sono\s+)?(?:(?:i|gli|le)\s+)?([a-z]+)\b(?:\s+(?:ci sono|abbiamo|avete|hai messo|di oggi|di stasera|del|della|nel|a|per|stasera|oggi|pranzo|cena|menu|giorno|sera|mezzogiorno|ce|c e)\b.*)?$/)
   if(m&&isSec(m[1]!))return{kind:'ask_info',what:'section',section:secName(snap,m[1]!,pick),menu:pick}}
@@ -446,6 +469,8 @@ const ENC='abcdefghij'
 function maskPrices(text:string):{text:string,unmask:(n:string)=>string}{
  const orig=new Map<string,string>()
  const out=text.replace(PRICE_TAIL,(_all,tail:string)=>{const k='zzprz'+tail.replace(/\d/g,d=>ENC[Number(d)]!).replace(/[^a-j]/g,'x');orig.set(k,tail.trim());return ' '+k})
+  // 06/11 (rev. 6 B7): il prezzo chiude il piatto: «la crostata a 5 e la panna cotta a 4» = due piatti (la «e» seguita dall'articolo non divideva)
+  .replace(/(zzprz[a-jx]+)\s+(?:e|ed)\s+(?=(?:il|lo|la|i|gli|le|un|uno|una)\s|l['’])/gi,'$1, ') // solo con l'articolo: «… a 5 e metti la panna cotta» resta com'era
  return{text:out,unmask:n=>n.replace(/zzprz[a-jx]+/gi,k=>orig.get(k.toLowerCase())??k).replace(/\s+/g,' ').trim()}}
 /** Parole da chiacchiera, non da elenco: verbi coniugati, pronomi clitici + verbo, avverbi di tempo, «come ieri». */
 const CHAT_W=/\b(?:(?:lo|la|li|le|ne|ce|ve)\s+(?:decid\w*|fa|fanno|faccio|fai|facciamo|vediamo|vedo|metto|mettiamo|mett\w*|prepar\w*|cucin\w*|port\w*|cambi\w*|teng\w*|tien\w*|lasci\w*|sistem\w*|fac\w*|compr\w*|scegli\w*|dic\w*|dico|so|sa|sappiamo|vuol\w*|voglio)|decid\w*|vediamo|vedremo|penso|pensiamo|credo|forse|dopo|domani|ieri|piu tardi|fra poco|tra poco|come (?:ieri|sempre|prima|al solito|l altra volta|la settimana scorsa)|mia madre|mio padre|mia moglie|mio marito|non so|boh)\b/
@@ -455,6 +480,16 @@ const foodOk=(n:string,known:string[])=>foodish(n,known)||plain(n).split(' ').so
 /** Pezzo fatto solo di giudizi/verbi/avverbi («buoni», «costano», «sono perfetti», «tutto ok»): mai un piatto. */
 const JUDGE=/^(?:(?:sono|e|era|erano|sembrano|molto|tutto|tutti|tutte|piu|meno|ancora|gia|anche|cosi|ok|bene|male)\s+)*(?:buon\w*|bell\w*|perfett\w*|giust\w*|ottim\w*|cattiv\w*|brutt\w*|pochi|poche|troppi|troppe|tanti|tante|cost\w*|vann\w*|stann\w*|rest\w*|rimang\w*|uguali|uguale|finit\w*|pront\w*|fatt[oaie]|freschi|fresche|caldi|calde|fredd\w*|ok|bene|male|cosi)$/
 const NUM_ONLY=/^(?:uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|tanti|tante|pochi|poche|molti|molte)$/
+/** 06/11 (rev. 7 B3): nomi che le regole non sanno leggere e che non sono piatti: parola generica o di struttura («primo», «pesce», «del giorno»),
+ * un verbo / «che» / «quello», un prezzo in lettere («a nove»), una coda «negli amari». Con uno di questi l'elenco NON si legge (decide il modello). */
+export const GENERIC_DISH=/^(?:(?:un|uno|una|il|lo|la|i|gli|le)\s+)?(?:prim[oi]|second[oi]|contorn[oi]|dolc[ei]|dessert|antipast[oi]|pesce|carne|piatt[oi]|portat[ae]|qualcosa|altro|altri|altre)$/
+const JUNK_W=/\b(?:che|quell[oaie]|quest[oaie]|sembr\w*|mettil\w*|mettel\w*|mettiamo|mettete|abbiamo|avete|facciamo|fate|faccio|vuoi|voglio|vogliamo|piac\w*|serv[eo]no|ti|mi)\b/
+const WORD_PRICE=/\ba\s+(?:uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti\w*|trenta\w*|quaranta\w*|cinquanta\w*)\b/
+const DRINK_SEC=/^(?:amar[oi]|vin[oi]|birr[ae]|bibit[ae]|cocktails?|liquor[ei]|distillati|grappe|caffetteria|bevande|drinks?)$/
+function junkName(q:string,snap:Snapshot):boolean{
+ const b=q.replace(/\s+(?:a\s+)?(?:\d|zzprz).*$/,'') // il nome senza il prezzo in coda
+ if(GENERIC_DISH.test(b)||/^(?:del|della|dello|dei|degli|delle|di)\s/.test(b)||JUNK_W.test(q)||WORD_PRICE.test(q))return true
+ const t=q.match(/\s(?:nei|negli|nelle|nel|nella)\s+([a-z]+)$/);return !!t&&(COURSES.includes(t[1]!)||DRINK_SEC.test(t[1]!)||snap.sections.some(x=>secMatch(x.name,t[1]!))||!!courseSynonym(t[1]!,snap.sections))}
 /** Prima coi sottomenu dei Menu a prezzo fisso; se non è un elenco e il Menu non è detto, di nuovo con tutti (la carta: «nelle classiche …»). */
 function readList(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxSection?:string,strictFood?:boolean}):{lists:ListPart[],guessed:boolean}|null{
  return readList0(text,snap,pick,o,false)??(menuOf(pick,snap.menus)?null:readList0(text,snap,pick,o,true))}
@@ -467,13 +502,18 @@ function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxS
  // «Fuori menù»: la parola «menu» dentro il nome del sottomenu verrebbe tolta come parola di Menu → il nome si legge tutto attaccato
  let tc=tc0
  secsP=secsP.map(x=>{if(!/\bmenu\b/.test(plain(x.name)))return x;const glued=plain(x.name).replace(/\s+/g,'');const re=new RegExp(plain(x.name).split(' ').map(w=>w.replace(/u/g,'[uùú]').replace(/e/g,'[eèé]').replace(/a/g,'[aà]').replace(/o/g,'[oò]').replace(/i/g,'[iì]')).join('\\s+'),'gi');tc=tc.replace(re,glued);return{...x,name:glued}})
+ // 06/11 (rev. 6 A12): «nei dolci» col sottomenu DESSERTS (nessun sottomenu «Dolci»): si legge col nome vero del sottomenu, dopo la preposizione
+ tc=tc.replace(/(^|\s)(nei|negli|nelle|nel|nella|tra i|tra le|fra i)\s+([a-zà-ù]+)(?=$|[\s,:;])/gi,(all,sp:string,pre:string,w:string)=>{if(secsP.some(x=>plain(x.name)===plain(w)||secMatch(x.name,plain(w))))return all;const sy=courseSynonym(w,secsP);return sy?sp+pre+' '+sy.name:all})
  // «aggiungi panino con porchetta» col sottomenu «Panini»: una forma diversa dal nome (singolare) vale come sottomenu solo detta come tale
  // (dopo «nei/nel/come/i…», a inizio frase, dopo una virgola o prima dei due punti); altrimenti è dentro il nome del piatto
  {const W=tc.replace(/([,;:])/g,' $1 ').split(/\s+/).filter(Boolean).map(w=>/^[,;:]$/.test(w)?w:plain(w))
   secsP=secsP.filter(x=>{const k=plain(x.name);if(k.includes(' '))return true
-   const occ=W.map((w,i)=>w!==k&&sameSection(x.name,w)?i:-1).filter(i=>i>=0);if(!occ.length)return true
+   const occ=W.map((w,i)=>w!==k&&sameSection(x.name,w)?i:-1).filter(i=>i>=0);if(!occ.length&&!W.includes(k))return true
    const head=(i:number)=>i===0||/^(?:nei|negli|nelle|nel|nella|tra|fra|i|gli|le|come|per|in|ai|agli|alle|al|alla|,|;|:)$/.test(W[i-1]!)||W[i+1]===':'
-   return occ.some(head)||W.includes(k)})}
+   // 06/11 (rev. 6 B6): anche la forma esatta («SALAD») vale come sottomenu solo detta come tale: in mezzo al nome di un piatto («la caesar salad di
+   // gamberi a 12») non spezza la frase in un elenco che sostituisce; in fondo alla frase resta com'era («carbonara e amatriciana primi»)
+   const exact=W.map((w,i)=>w===k?i:-1).filter(i=>i>=0)
+   return occ.some(head)||exact.some(i=>head(i)||i===W.length-1||!/^[a-z]/.test(W[i-1]!)||/^(?:oggi|stasera|domani|menu|pranzo|cena|giorno|sera|e|poi|anche|i|sono)$/.test(W[i-1]!))})}
  const ip=parseInsert(tc,secsP,snap.menus,known,lex)
  let guessed=!!ip.guessed
  const toPart=(l:InsertParse['lists'][number],section:string):ListPart=>({section,names:l.names,...(l.doubts?.length?{doubts:l.doubts.map(d=>({one:d.one,parts:d.parts,...(typeof d.at==='number'?{at:d.at}:{})}))}:{})})
@@ -494,7 +534,7 @@ function readList0(text:string,snap:Snapshot,pick:MenuPick,o:{loose:boolean,ctxS
  // Ogni locale ha piatti che nessuna lista di parole conosce («cardi e cime», «verza e cavolo nero»): basta che nessun pezzo sia una
  // non-parola evidente (numero, giudizio, verbo, chiacchiera). Il controllo «è cibo» vale solo per gli elenchi senza verbo né virgole
  // letti dal contesto (§7.26, `strictFood`).
- if(!said.length||said.some(n=>{const q=plain(n).replace(/\s+(?:a\s+)?\d.*$/,'');return q.length<3||NUM_ONLY.test(q)||NOT_DISH.test(q)||JUDGE.test(q)||CHAT_W.test(q)||/\b(?:mettil|mettel|portal|portel|fall|fail|toglil|toglel|leval|levil|rimettil|cambial|spostal|lascial|tienil)\w*\b/.test(q)||(o.strictFood&&!foodOk(q,known)&&!isItem(q,snap.items))}))return null
+ if(!said.length||said.some(n=>{const q=plain(n).replace(/\s+(?:a\s+)?\d.*$/,'');return q.length<3||junkName(plain(n),snap)||NUM_ONLY.test(q)||NOT_DISH.test(q)||JUDGE.test(q)||CHAT_W.test(q)||/\b(?:mettil|mettel|portal|portel|fall|fail|toglil|toglel|leval|levil|rimettil|cambial|spostal|lascial|tienil)\w*\b/.test(q)||(o.strictFood&&!foodOk(q,known)&&!isItem(q,snap.items))}))return null
  return{lists,guessed}}
 /** «i primi sono…», «oggi/stasera … primi …», «menu cena primi: …», elenco senza verbo = sostituzione; «nei primi inserisci/metti …» = aggiunta. */
 function isReplace(text:string,snap:Snapshot,pick:MenuPick):boolean{
@@ -542,9 +582,10 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  // 04/11 (prova avversaria): il prezzo prima del «come…»: «come il menu cena a 40» perdeva il 40 dentro il nome del Menu da copiare
  const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).replace(/\s+/g,' ').trim()}
  const lk=rest.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)like={id:ms[0]!.id};else if(ms.length>1)like={alias:'giorno'};rest=rest.slice(0,lk.index).trim()}
- const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
- // 06/11: «crea il menu natale alla carta» / «… a prezzo fisso» (senza cifra): com'è fatto, detto subito
+ // 06/11: «crea il menu natale alla carta» / «… a prezzo fisso» (senza cifra): com'è fatto, detto subito. Rev. 9 M3: PRIMA di «con …», così
+ // «crea il menu di natale con primi e secondi alla carta» dà i sottomenu Primi e Secondi (non «Secondi alla carta»)
  let carta=false,fixedSaid=false;{const ca=rest.match(/\s+(?:alla\s+carta|a\s+la\s+carta)\s*$/i);if(ca&&rest.slice(0,ca.index).trim()){carta=true;rest=rest.slice(0,ca.index).trim()}const fx=rest.match(/\s+(?:a\s+)?prezzo\s+fisso\s*$/i);if(fx&&rest.slice(0,fx.index).trim()){fixedSaid=true;rest=rest.slice(0,fx.index).trim()}}
+ const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
  // «crea menu festa mettilo come menu del giorno»: il verbo appoggiato al «come…» non fa parte del nome
  rest=rest.replace(/\s+(?:mettil[oa]|fall[oa]|impostal[oa]|configural[oa]|fatt[oa]|strutturat[oa]|uguale|identic[oa]|e)$/i,'')
  rest=rest.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').replace(/\s+(?:per|di)\s*$/i,'').trim()
@@ -560,7 +601,7 @@ const HIDE=/^(?:nascondi(?:lo|mi)?|metti\s+off\s*line|disattiva(?:lo)?|togli\s+d
 export function readMenuVisible(text:string,snap:Snapshot):Extract<Intent,{kind:'menu_visible'}>|null{
  const raw=text.replace(/[«»"“”']/g,'').trim()
  for(const [re,value] of [[SHOW,true],[HIDE,false]] as const){const m=raw.match(re);if(!m)continue
-  const what=m[1]!.trim();if(!/^men[uù]\b/i.test(what))continue
+  const what=m[1]!.trim();if(!/^men[uù](?=\s|$)/i.test(what))continue // rev. 9 M2: «\b» non vale dopo «ù» (senza flag u)
   const f=fullMenu(what,snap.menus);const ms=f?[f]:menusIn(what,snap.menus);if(ms.length!==1)continue
   // 04/11 revisione: «mostra(mi)/fai vedere il menu X» è una richiesta al bot (PDF, come prima); pubblica solo con «ai clienti» esplicito
   const menu=ms[0]!;if(value&&/^(?:mostra|fai?\s+vedere)/i.test(raw)&&!/ai\s+clienti/i.test(raw))continue
@@ -630,6 +671,9 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  {const c=parseCorrection(t);if(c){const ph=plain(c.phrase)
    if(COURSES.includes(ph)||/^(?:piatt[oi]|contorn[oi]|prim[oi]|second[oi])$/.test(ph))return rule({kind:c.kind==='join'?'join':'split'})
    return rule({kind:'correction',phrase:c.phrase,how:c.kind,...(c.n&&c.n>1?{n:c.n}:{})})}}
+ // 5-) 06/11 (rev. 7 M9): «il pdf delle bevande», «mandami il menu del bere», «il menu delle bevande» = PDF del Menu delle bevande (Drinks)
+ {const m=p.match(/^(?:(?:mandami|mandamelo|manda|mi mandi|inviami|invia|stampami|stampa|fammi vedere|dammi|vorrei|voglio)\s+)?(?:(?:il|lo|la)\s+)?(pdf|menu|carta|lista)(?:\s+(?:pdf|menu))?\s+(?:delle|dei|del|da|di)\s+(?:bevande|bere|bibite|drinks?)$/)
+  if(m&&(m[1]!=='carta'&&m[1]!=='lista'||/^(?:mand|invi|stamp|fammi|dammi)/.test(p))){const ds=snap.menus.filter(x=>/\b(?:drinks?|bevande|bibite|bar|beverage)\b/.test(plain(x.name)));if(ds.length===1)return rule({kind:'pdf',menu:{id:ds[0]!.id}})}}
  // 5) PDF: «mandami (il) menu X», «pdf», «da stampare», «anteprima», «la carta», «la lista del menu X»
  {const menus=snap.menus,alias=(x:string)=>menusIn(x,menus).map(m=>m.id)
   const pi=pdfIntent(raw,menus,snap.items.map(r=>r.name),{alias})??(t!==raw?pdfIntent(t,menus,snap.items.map(r=>r.name),{alias}):null)
@@ -691,6 +735,9 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
    for(const x of l.lists){const section=x.section||(names.length===1?names[0]!:'');if(!section)return null;const ex=lists.find(y=>y.section===section);if(ex){const off=ex.names.length;ex.names.push(...x.names);if(x.doubts)ex.doubts=[...(ex.doubts??[]),...x.doubts.map(d=>typeof d.at==='number'?{...d,at:d.at+off}:d)]}else lists.push({...x,section})}
    for(const n of names)if(!lists.some(x=>plain(x.section)===plain(n)))lists.push({section:n,names:[]})
    return rule({kind:'list',menu:pick,lists,replace:true,...(l.guessed?{guessed:true}:{})})}}
+ // 06/11 (rev. 6 A5): «togli il menù primo + secondo» / «togli il menu completo» quando è il nome di un PIATTO in carta = togli quel piatto
+ {const m=tc.match(new RegExp('(?:^|\\s)'+OUT_V+'\\s+(?:(?:il|lo|la|l)\\s+)?(men[uù]\\s.+)$','i'))
+  if(m&&!/\?/.test(t)){const n=cleanName(m[1]!),its=itemsFor(pick,snap).length?itemsFor(pick,snap):snap.items;if(its.some(r=>!r.hidden&&(sameName(r.name,n)||plain(r.name)===plain(n))))return rule({kind:'remove',menu:pick,names:[n]})}}
  if(deleteMenuIntent(tc)){ // il Menu intero (il motore chiede sempre conferma)
   // 04/11 (prova avversaria): «elimina il menu di natale» senza un Menu di Natale chiedeva «Giorno o Cena?» → «cena» → «elimina» cancellava il
   // Menu Cena. Un nome detto che non è un Menu del locale = «non trovo questo Menu» (alias senza riscontro), mai la domanda fra gli altri
@@ -709,7 +756,12 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  const sCourse=s.replace(/^(?:nei|negli|nelle|nel|nella|tra i|tra le|fra i|in)\s+(\S+)\s+(?=\S)/i,(all,w:string)=>COURSES.includes(plain(w))||snap.sections.some(x=>secMatch(x.name,plain(w)))?'':all)
  if(guard&&!/\btutt[ieoa]\b/.test(ps)&&!hasDigits(ps)){const sw=readSwap(sCourse,items.length?items:snap.items);if(sw){const si=splitIn(sw.in,sw.out,snap,pick,items.length?items:snap.items);return rule({kind:'swap',menu:pick,out:sw.out,in:si.in,...(si.guessed||sw.weak?{guessed:true}:{})})}}
  // 9) esaurito / tornato
- if(guard){const a=readAvailability(s);if(a)return rule({kind:'availability',name:a.name,available:a.available,...(pick?{menu:pick}:{})})}
+ if(guard){const a=readAvailability(s);if(a){
+  // 06/11 (rev. 6 A11): «sono finiti i churros, l'apple pie e la mini sacher»: più nomi (virgole) si leggono solo se ognuno è un piatto in carta
+  // (il motore ne fa una disponibilità per piatto); altrimenti la frase non è letta (il v3 la passa al modello), mai «*A, B e C* non c'è»
+  if(/,/.test(a.name)&&!isItem(a.name,snap.items)){const parts=a.name.split(/\s*,\s*|\s+(?:e|ed)\s+/i).map(x=>cleanName(x.replace(/^l\s+/i,''))).filter(Boolean)
+   if(parts.length<2||!parts.every(x=>isItemOrStart(x,snap.items)))return null}
+  return rule({kind:'availability',name:a.name,available:a.available,...(pick?{menu:pick}:{})})}}
  // 9b) «rimetti X», «metti di nuovo X» (SPEC §7.2): solo col nome; «rimettila» da sola → Haiku
  if(guard){const m=s.match(/^(?:rimetti|rimettimi|rimettici|rimettete|metti di nuovo|mettimi di nuovo|rimetti di nuovo|riaggiungi|riattiva|torna a mettere)\s+(.+)$/i)
   // il prezzo in coda resta nel nome («rimetti whisky a 6»: lo stacca il motore, come negli elenchi)

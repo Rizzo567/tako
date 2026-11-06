@@ -1,0 +1,580 @@
+{
+ "nota": "40 messaggi difficili (29 difficili + 11 controlli) del corpus _rev7-corpus.json usati per le varianti del prompt; il criterio di ogni caso è in score.py del rapporto (sezione «Prompt: proposte con prova»)",
+ "casi": [
+  {
+   "id": "V14",
+   "menu": "victoria",
+   "voice": false,
+   "text": "mettimi tra i dolci il tiramisù a 5 e la panna cotta a 4,50",
+   "want": "list",
+   "keys": [
+    "tiramis",
+    "panna cotta"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V26",
+   "menu": "victoria",
+   "voice": false,
+   "text": "togli patatine fritte, insalata verde e metti le patate al forno a 4",
+   "want": "swap / remove,list",
+   "keys": [
+    "patatine",
+    "insalata verde",
+    "patate al forno"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V27",
+   "menu": "victoria",
+   "voice": true,
+   "text": "togli le patatine fritte e l'insalata verde e metti le patate al forno a quattro euro",
+   "want": "swap / remove,list",
+   "keys": [
+    "patatine",
+    "insalata verde",
+    "patate al forno"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V61",
+   "menu": "victoria",
+   "voice": true,
+   "text": "aggiungi il limoncello a 4 e il mirto a 4 negli amari",
+   "want": "list / price / price,price",
+   "keys": [
+    "limoncello"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V74",
+   "menu": "victoria",
+   "voice": false,
+   "text": "nei primi piatti della carta togli pasta al pesto e tortellini, metti gnocchi al ragù a 11",
+   "want": "swap / remove,list",
+   "keys": [
+    "pasta al pesto",
+    "tortellini",
+    "gnocchi al rag"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V75",
+   "menu": "victoria",
+   "voice": true,
+   "text": "nella carta togli la pasta al pesto e i tortellini e metti gli gnocchi al ragù a undici",
+   "want": "swap / remove,list",
+   "keys": [
+    "pasta al pesto",
+    "tortellini",
+    "gnocchi al rag"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "V76",
+   "menu": "victoria",
+   "voice": false,
+   "text": "buongiorno! allora: togli la caprese, la bruschetta a 7, finito il fritto misto, nei dolci aggiungi cannoli a 5, il completo del giorno a 12,50 e mandami la carta",
+   "want": "remove,price,availability,list,formula_price,pdf",
+   "keys": [
+    "caprese",
+    "bruschetta",
+    "fritto misto",
+    "cannoli"
+   ],
+   "prices": [
+    7,
+    12.5
+   ],
+   "controllo": false
+  },
+  {
+   "id": "V77",
+   "menu": "victoria",
+   "voice": true,
+   "text": "buongiorno allora togli la caprese la bruschetta a sette finito il fritto misto nei dolci aggiungi i cannoli a cinque il completo del giorno a dodici e cinquanta e mandami la carta",
+   "want": "remove,price,availability,list,formula_price,pdf",
+   "keys": [
+    "caprese",
+    "bruschetta",
+    "fritto misto",
+    "cannoli"
+   ],
+   "prices": [
+    7,
+    12.5
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P26",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "nel pranzo nella sezione special aggiungi gnocchi al ragù a 13",
+   "want": "list",
+   "keys": [
+    "gnocchi al rag"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P33",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "metti nelle pizze classiche la diavola a 9 e la boscaiola a 10",
+   "want": "list",
+   "keys": [
+    "diavola",
+    "boscaiola"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P51",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "aggiungi ai cocktail l'aperol spritz a 6,50 e il gin lemon a 7",
+   "want": "list",
+   "keys": [
+    "aperol",
+    "gin lemon"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P71",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "la hobgoblin è finita anche la trooper e mettimi la moretti a cinque nelle birre in bottiglia",
+   "want": "availability,availability,list",
+   "keys": [
+    "hobgoblin",
+    "trooper",
+    "moretti"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P70",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "la birra hobgoblin è finita, la trooper anche, mettimi la moretti a 5 in bottiglia",
+   "want": "availability,availability,list",
+   "keys": [
+    "hobgoblin",
+    "trooper",
+    "moretti"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P77",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "ciao! togli gli arrosticini, i nachos a 8, finiti i churros, nei dessert metti il cannolo a 5 e mandami il menu cena",
+   "want": "remove,price,availability,list,pdf",
+   "keys": [
+    "arrosticini",
+    "nachos",
+    "churros",
+    "cannolo"
+   ],
+   "prices": [
+    8
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P78",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "ciao togli gli arrosticini i nachos a otto finiti i churros nei dessert metti il cannolo a cinque e mandami il menu della cena",
+   "want": "remove,price,availability,list,pdf",
+   "keys": [
+    "arrosticini",
+    "nachos",
+    "churros",
+    "cannolo"
+   ],
+   "prices": [
+    8
+   ],
+   "controllo": false
+  },
+  {
+   "id": "V32",
+   "menu": "victoria",
+   "voice": false,
+   "text": "il caffè da domani costa 1,60",
+   "want": "price",
+   "keys": [
+    "caff"
+   ],
+   "prices": [
+    1.6
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P03",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "quanto costa il wagyu?",
+   "want": "ask_info",
+   "keys": [
+    "wagyu"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P65",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "dimmi i prezzi dei burger",
+   "want": "ask_info",
+   "keys": [
+    "burger"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P66",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "dimmi un po i prezzi dei burger",
+   "want": "ask_info",
+   "keys": [
+    "burger"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P47",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "quella cosa col pesce, il polpo, a 19",
+   "want": "price",
+   "keys": [
+    "polpo"
+   ],
+   "prices": [
+    19
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P60",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "ok perfetto, poi togli la vegana dalla pizzeria, segna finito il churros e metti la cheesecake a 6,50",
+   "want": "remove,availability,price",
+   "keys": [
+    "vegana",
+    "churros",
+    "cheesecake"
+   ],
+   "prices": [
+    6.5
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P61",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "ok perfetto poi togli la vegana dalla pizzeria segna finiti i churros e metti la cheesecake a sei e cinquanta",
+   "want": "remove,availability,price",
+   "keys": [
+    "vegana",
+    "churros",
+    "cheesecake"
+   ],
+   "prices": [
+    6.5
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P32",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "la pizza margherita a 8,50 e la marinara a 7",
+   "want": "price,price",
+   "keys": [
+    "margherita",
+    "marinara"
+   ],
+   "prices": [
+    8.5,
+    7
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P48",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "il prosecco al calice a 5,50 e il lugana a 6",
+   "want": "price,price",
+   "keys": [
+    "prosecco",
+    "lugana"
+   ],
+   "prices": [
+    5.5,
+    6
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P49",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "il prosecco al calice mettilo a cinque e cinquanta e il lugana a sei",
+   "want": "price,price",
+   "keys": [
+    "prosecco",
+    "lugana"
+   ],
+   "prices": [
+    5.5,
+    6
+   ],
+   "controllo": false
+  },
+  {
+   "id": "V36",
+   "menu": "victoria",
+   "voice": false,
+   "text": "metti la pizza bufala a 10,50 e la porcini a 11 e la diavola nuova a 8,50",
+   "want": "price,price,list / price,price,price",
+   "keys": [
+    "bufala",
+    "porcini",
+    "diavola"
+   ],
+   "prices": [
+    10.5,
+    11
+   ],
+   "controllo": false
+  },
+  {
+   "id": "P42",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "il pollo tikka è finito, al suo posto metti chili con carne",
+   "want": "swap / availability,list",
+   "keys": [
+    "tikka",
+    "chili con carne"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P43",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "il pollo tikka è finito al suo posto metti il chili con carne",
+   "want": "swap / availability,list",
+   "keys": [
+    "tikka",
+    "chili con carne"
+   ],
+   "prices": [],
+   "controllo": false
+  },
+  {
+   "id": "P29",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "il menu completo del pranzo mettilo a 16",
+   "want": "price / formula_price",
+   "keys": [
+    "completo"
+   ],
+   "prices": [
+    16
+   ],
+   "controllo": false
+  },
+  {
+   "id": "V12",
+   "menu": "victoria",
+   "voice": true,
+   "text": "le linguine allo scoglio a diciassette gli spaghetti alle vongole a quindici e i paccheri alla pescatora a sedici",
+   "want": "price,price,price",
+   "keys": [
+    "scoglio",
+    "vongole",
+    "pescatora"
+   ],
+   "prices": [
+    17,
+    15,
+    16
+   ],
+   "controllo": true
+  },
+  {
+   "id": "V19",
+   "menu": "victoria",
+   "voice": true,
+   "text": "il completo della cena portalo a diciassette e il solo primo a dodici e cinquanta",
+   "want": "formula_price,formula_price",
+   "keys": [
+    "completo",
+    "solo primo"
+   ],
+   "prices": [
+    17,
+    12.5
+   ],
+   "controllo": true
+  },
+  {
+   "id": "V39",
+   "menu": "victoria",
+   "voice": false,
+   "text": "la cotoletta di pollo è finita, la cotoletta di nodino pure, e lo stinco anche",
+   "want": "availability,availability,availability",
+   "keys": [
+    "pollo",
+    "nodino",
+    "stinco"
+   ],
+   "prices": [],
+   "controllo": true
+  },
+  {
+   "id": "V44",
+   "menu": "victoria",
+   "voice": true,
+   "text": "toglimi dalla carta le capesante che non le facciamo più e la zuppa di cozze pure",
+   "want": "remove",
+   "keys": [
+    "capesante",
+    "zuppa di cozze"
+   ],
+   "prices": [],
+   "controllo": true
+  },
+  {
+   "id": "V63",
+   "menu": "victoria",
+   "voice": false,
+   "text": "togli il merluzzo dal menu giorno, segna finita l'insalata mista a cena, e mandami entrambi i pdf",
+   "want": "remove,availability,pdf",
+   "keys": [
+    "merluzzo",
+    "insalata mista"
+   ],
+   "prices": [],
+   "controllo": true
+  },
+  {
+   "id": "P16",
+   "menu": "portofranco",
+   "voice": true,
+   "text": "quella con l'avocado e il salmone sulla pinsa portala a 14",
+   "want": "price",
+   "keys": [
+    "avosalmon"
+   ],
+   "prices": [
+    14
+   ],
+   "controllo": true
+  },
+  {
+   "id": "P19",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "ciao ale qui! mandami il menu della cena e quello del pranzo",
+   "want": "pdf",
+   "keys": [
+    "cena",
+    "pranzo"
+   ],
+   "prices": [],
+   "controllo": true
+  },
+  {
+   "id": "P57",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "il chicken burger della cena a 14,50 e quello del pranzo a 14",
+   "want": "price,price",
+   "keys": [
+    "chicken burger"
+   ],
+   "prices": [
+    14.5,
+    14
+   ],
+   "controllo": true
+  },
+  {
+   "id": "P67",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "la patty al piatto del pranzo a 11,50, il patty burger al piatto della cena a 12,50",
+   "want": "price,price",
+   "keys": [
+    "patty"
+   ],
+   "prices": [
+    11.5,
+    12.5
+   ],
+   "controllo": true
+  },
+  {
+   "id": "P75",
+   "menu": "portofranco",
+   "voice": false,
+   "text": "il moscow mule e il virgin mojito sono finiti stasera, il negroni a 8, e mandami il pdf drinks",
+   "want": "availability,availability,price,pdf",
+   "keys": [
+    "moscow",
+    "mojito",
+    "negroni"
+   ],
+   "prices": [
+    8
+   ],
+   "controllo": true
+  },
+  {
+   "id": "V09",
+   "menu": "victoria",
+   "voice": true,
+   "text": "se finisce il merluzzo toglilo",
+   "want": "other",
+   "keys": [],
+   "prices": [],
+   "controllo": true
+  }
+ ]
+}

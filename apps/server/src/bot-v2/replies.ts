@@ -143,7 +143,17 @@ export const ALL_EMPTY='*Niente da stampare*\n\nI Menu adesso sono vuoti: non ha
 // ---------- alla carta ----------
 const euro2=(price:number)=>price.toFixed(2).replace('.',',')+' €'
 export const priceSet=(name:string,price:number)=>'*Prezzo cambiato*\n\n*'+name+'*: ora costa '+euro2(price)+'.'
-export const priceWhich=(said:string,opts:{name:string,menu:string,section?:string}[])=>'Quale *'+cap(said)+'*?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* '+where(h.menu,h.section)).join('\n')+'\n\nNon ho cambiato niente: riscrivimi il nome intero del piatto.'
+/** 06/11 (rev. 6 A2): la domanda del prezzo sugli omonimi si risponde col numero o «tutti» (come il «finito»); `price` = il prezzo detto */
+export const priceWhich=(said:string,opts:{name:string,menu:string,section?:string}[],price?:number)=>'Quale *'+cap(said)+'*'+(price!==undefined&&Number.isFinite(price)?' metto a '+eurC(price):'')+'?\n'+opts.map((h,k)=>(k+1)+'. *'+h.name+'* '+where(h.menu,h.section)).join('\n')+'\n\nNon ho ancora cambiato niente: rispondi col numero, oppure *tutti*.'
+/** prezzo cambiato con il Menu e il sottomenu (il Menu di contesto ha scelto fra omonimi in più Menu) */
+export const priceSetWhere=(items:{name:string,menu:string,section?:string}[],price:number)=>items.length===1?'*Prezzo cambiato*\n\n*'+items[0]!.name+'* '+where(items[0]!.menu,items[0]!.section)+': ora costa '+euro2(price)+'.':'*Prezzi cambiati*\n\nOra costano '+euro2(price)+':\n'+bullets(items.map(h=>h.name+' '+where(h.menu,h.section)))
+export const pricesSet=(xs:{name:string,price:number}[])=>'*Prezzi cambiati*\n\n'+(xs.length>2?bullets(xs.map(x=>star(x.name)+': ora costa '+euro2(x.price))):xs.map(x=>star(x.name)+': ora costa '+euro2(x.price)+'.').join('\n'))
+/** righe dei prezzi cambiati da un elenco (nomi già in carta) */
+export const pricesChangedLine=(xs:{name:string,price:number}[])=>xs.length>2?'*Prezzi cambiati:*\n'+bullets(xs.map(x=>x.name+' '+eurC(x.price))):(xs.length===1?'Prezzo cambiato: ':'Prezzi cambiati: ')+andList(xs.map(x=>star(x.name)+' '+eurC(x.price)))+'.'
+/** 06/11 (rev. 6 A6): «rimetti X» con X ancora in carta e disponibile */
+export const alreadyInMenu=(items:{name:string,menu:string,section?:string}[])=>'*È già in carta*\n\n'+andList(items.map(h=>star(h.name)+' '+where(h.menu,h.section)))+(items.length>1?' sono':' è')+' nel menu e si '+(items.length>1?'possono':'può')+' ordinare: non ho cambiato nulla.'
+/** 06/11 (rev. 6 A5): nessun Menu a prezzo fisso nel locale */
+export const NO_FIXED_MENUS='*Niente prezzi fissi*\n\nNei tuoi Menu ogni piatto ha il suo prezzo.\n\nPer cambiare il prezzo di un piatto scrivimi per esempio «la carbonara a 12».'
 const availHead=(n:number,available:boolean)=>available?(n===1?'*Di nuovo disponibile*':'*Di nuovo disponibili*'):(n===1?'*Segnato finito*':'*Segnati finiti*')
 export const availabilitySet=(names:string[],available:boolean)=>availHead(names.length,available)+'\n\n'+(names.length>2?bullets(names):andList(names.map(star))+'.')
 export const availabilityWhere=(items:{name:string,menu:string,section?:string}[],available:boolean)=>availHead(items.length,available)+'\n\n'+(items.length>2?bullets(items.map(h=>h.name+' '+where(h.menu,h.section))):andList(items.map(h=>star(h.name)+' '+where(h.menu,h.section)))+'.')
@@ -231,12 +241,13 @@ export const confirmMove=(names:string[],from:string,to:string,fromMenu:string,t
 export const WHICH_MOVE='Quali piatti sposto?\n\nScrivimi per esempio «sposta tagliata nei primi».'
 export const movedLine=(names:string[])=>labeled('Spostato','Spostati',names)
 export const presenceNo=(name:string,menu:string|null)=>'*No*\n\n'+(menu?'Nel '+menuLabel(menu):'Nel menu')+' non c’è '+star(cap(name))+'.'
-const presenceAt=(h:{name:string,section?:string,menu:string})=>star(h.name)+(h.section?' '+withArticle(h.section,'in',true):'')+' del '+menuLabel(h.menu)
-export const presenceYes=(hits:{name:string,section?:string,menu:string}[],more:boolean)=>'*Sì, c’è*\n\n'+(hits.length>1||more?bullets(hits.map(presenceAt))+(more?'\n• e altri':''):presenceAt(hits[0]!)+'.')
+/** 06/11 (rev. 7 A4): col prezzo dei piatti alla carta («*WAGYU* 20 € nei *BURGER* del Menu *CENA*»); `price` assente o 0 = senza */
+const presenceAt=(h:{name:string,section?:string,menu:string,price?:number|null})=>star(h.name)+(h.price&&h.price>0?' '+eur(h.price):'')+(h.section?' '+withArticle(h.section,'in',true):'')+' del '+menuLabel(h.menu)
+export const presenceYes=(hits:{name:string,section?:string,menu:string,price?:number|null}[],more:boolean)=>'*Sì, c’è*\n\n'+(hits.length>1||more?bullets(hits.map(presenceAt))+(more?'\n• e altri':''):presenceAt(hits[0]!)+'.')
 export const presenceSoldOut=(name:string,section:string|undefined,menu:string)=>'*C’è, ma è finito*\n\n'+star(name)+' è'+(section?' '+withArticle(section,'in',true):'')+' del '+menuLabel(menu)+', ma è segnato *finito*.'
 export const formulasLine=(menu:string,fs:{name:string,price:number}[])=>star('Prezzi del '+menuHead(menu))+'\n\n'+(fs.length>2?bullets(fs.map(f=>star(f.name)+' '+eur(f.price))):andList(fs.map(f=>star(f.name)+' '+eur(f.price)))+'.')
 export const noFormulas=(menu:string)=>'*Niente prezzi fissi*\n\nNel '+menuLabel(menu)+' ogni piatto ha il suo prezzo.'
-export const sectionList=(sec:string,menu:string,names:string[])=>star(sec)+' del '+menuLabel(menu)+':\n'+(names.length?names.map(n=>'• '+n).join('\n'):'• nessun piatto')
+export const sectionList=(sec:string,menu:string,names:(string|{name:string,price?:number|null})[])=>star(sec)+' del '+menuLabel(menu)+':\n'+(names.length?names.map(n=>typeof n==='string'?'• '+n:'• '+n.name+(n.price&&n.price>0?' '+eur(n.price):'')).join('\n'):'• nessun piatto')
 export const confirmFormula=(f:string,menu:string,price:number)=>confirmMsg('Metto '+star(f)+' del '+menuLabel(menu)+' a '+eur(price)+'?','Rispondi *sì* per cambiarlo, *no* per lasciare stare.')
 export const askFormula=(menu:string,fs:{name:string,price:number}[])=>'Quale opzione del '+menuLabel(menu)+'?\n'+fs.map((f,k)=>(k+1)+'. '+f.name+' '+eur(f.price)).join('\n')+'\n\nRispondi col numero o col nome.'
 export const formulaSet=(f:string,menu:string,before:number,price:number)=>star(f)+' del '+menuLabel(menu)+': da '+eur(before)+' a *'+eur(price)+'*.'

@@ -1,0 +1,22 @@
+[
+{"name":"B01 contesto pranzo poi omonimi","msgs":["nel menu pranzo il pulled pork è finito","il chicken burger a 14","il doppio cheese burger è finito","togli l usa burger","mandami il menu"]},
+{"name":"B02 contesto cena poi omonimi","msgs":["mandami il menu cena","il chicken burger a 15","il pulled pork è finito","la gustosa a 13","la tagliata di manzo a 18"]},
+{"name":"B03 alias a pranzo","msgs":["a pranzo togli la trippa con fagioli","a pranzo il pulled pork è finito","il chicken burger a 14","mandami il menu"]},
+{"name":"B04 stasera","msgs":["stasera il pulled pork è finito","stasera il chicken burger a 15","la classica è finita","mandami il menu di stasera"]},
+{"name":"B05 la carta","msgs":["mandami la carta","sì","manda la carta dei vini","mandami le bevande"]},
+{"name":"B06 pinse omonimi","msgs":["la pinsa classica è finita","la classica è finita","2","la ella a 11","la strafica a 14","1"]},
+{"name":"B07 pizze pranzo nascoste","msgs":["l alfred a 12","l emmett è finita","il cheese è tornato","mandami il menu cena"]},
+{"name":"B08 cambio contesto a metà","msgs":["nel menu pranzo togli la zuppa di lenticchie","sì","nella cena il pulled pork è finito","il chicken burger a 15","mandami il menu"]},
+{"name":"B09 contesto dopo 15 minuti","msgs":["nel menu pranzo il pulled pork è finito",{"wait":15},"il chicken burger a 14","1"]},
+{"name":"B10 hummus triplo","msgs":["l hummus è finito","tutti","l hummus a 5","l hummus è tornato","tutti"]},
+{"name":"B11 tacos doppi","msgs":["il pink è finito","tutti","il pink a 6","il t-angus a 7","il fresco è finito","1"]},
+{"name":"B12 caesar","msgs":["la caesar salad di gamberi a 13","nel pranzo la caesar salad di gamberi a 12","la caesar è finita","1"]},
+{"name":"B13 vocale con menu detto a metà","msgs":[{"voice":"nel menu pranzo togli la trippa e la zuppa di lenticchie è finita e mandami il menu"},"sì","mandami il menu"]},
+{"name":"B14 vocale cena pulled pork","msgs":[{"voice":"stasera il pulled pork è finito e il chicken burger mettilo a 15"},"sì","1","annulla"]},
+{"name":"B15 svuota contesto","msgs":["nel pranzo svuota i secondi","sì","nei secondi metti spezzatino a 10, polpette a 9","mandami il menu"]},
+{"name":"B16 pdf entrambi","msgs":["mandami il menu pranzo e cena","mandami tutti i menu","mandami i drink"]},
+{"name":"B17 drinks hendricks","msgs":["l hendricks a 11","il gordon è finito","la birra analcolica è finita","la birra gluten free a 5,5","la ipa a 5"]},
+{"name":"B18 omonimo con tutti al prezzo","msgs":["il doppio cheese burger a 16","tutti","il doppio cheese burger della cena a 16","il doppio cheese burger del pranzo a 15,5"]},
+{"name":"B19 contesto pdf poi prezzo","msgs":["mandami il menu pranzo","il pulled pork a 14","la tagliata a 15"]},
+{"name":"B20 menu del giorno pranzo","msgs":["il menu completo a 16","il menu primo + secondo a 13","nel pranzo il menù completo a 16"]}
+]

@@ -21,7 +21,16 @@ Più richieste nello stesso messaggio (steps):
 - «svuota i primi e inserisci A, B» è UN passo "list" con replace=true.
 - Saluti e commenti non sono passi. Un messaggio SENZA richieste sul menu → un solo passo "other". Una parte che sembra una richiesta ma non capisci → un passo "other" con confidence bassa e, in text, SOLO quella parte del messaggio (mai tutto il messaggio).
 - Una conferma seguita da altre richieste («sì, e mandami il menu») → passo "yes" e poi gli altri passi (qui «sì però…» NON vale: è solo il passo "yes" se conferma davvero, altrimenti solo le richieste).
-- Massimo ${MAX_STEPS} passi. confidence in alto = quanto sei sicuro di aver separato bene le richieste; ogni passo ha la sua confidence.`
+- Massimo ${MAX_STEPS} passi. confidence in alto = quanto sei sicuro di aver separato bene le richieste; ogni passo ha la sua confidence.
+
+Prezzi, domande e conferme:
+- Piatto NUOVO con prezzo in un elenco o in una sostituzione: il prezzo resta attaccato al nome, in cifre («nei dolci metti il tiramisù a 5 e la panna cotta a 4,50» → names=["tiramisù a 5","panna cotta a 4,50"]; «togli X e metti gli gnocchi al ragù a undici» → in=["gnocchi al ragù a 11"]). Mai un passo "price" in più per lo stesso piatto nuovo, mai il prezzo solo nel campo price di un "list"/"swap".
+- "price" solo per un piatto che c'è già in carta («il caffè da domani costa 1,60», «il polpo a 19»).
+- Domande: «quanto costa X?», «c'è X?» → "ask_info" what="presence", name=X; «i prezzi dei burger», «cosa c'è nei primi» → "ask_info" what="section", section = il sottomenu. Sono domande chiare: confidence alta.
+- "yes" SOLO se lo stato in sospeso non è «nessuno»: senza niente in sospeso «ok perfetto, poi…» / «va bene, allora…» non è un passo.
+- «X è finito, al suo posto metti Y» = UN passo "swap" (non "availability" + "swap").
+- Nei nomi non aggiungere parole che il titolare non ha detto («la margherita» → "margherita", mai "Pizza Margherita").
+- I vocali arrivano senza punteggiatura: ogni verbo («togli», «metti», «finito», «mandami») o prezzo («a sette») chiude una richiesta («togli la caprese la bruschetta a sette finito il fritto misto» = remove caprese, price bruschetta 7, availability fritto misto). I numeri in lettere sono cifre («dodici e cinquanta» = 12,50).`
 
 const prevOf=(state:State3):State=>state.kind==='ask_plan'?(state.prev??{kind:'idle'}):state
 /** Corpo della richiesta (puro, per i test): quello del v2 con schema e regole del piano. */
@@ -35,8 +44,15 @@ export function planRequestBody(text:string,snap:Snapshot,state:State3,o:HaikuBo
 export function parsePlan(raw:unknown,text:string,snap:Snapshot):Intent[]|null{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null
  const steps0=(raw as any).steps;if(!Array.isArray(steps0)||!steps0.length)return null;const steps=steps0.slice(0,MAX_STEPS+1) // oltre il tetto decide il motore («troppe cose in un messaggio»), anche con 13+ passi (R2-M2)
- const out:Intent[]=[];for(const s of steps){const i=parseHaikuIntent(s,text,snap);if(!i)return null;out.push(i)}
+ const out:Intent[]=[];for(const s of steps){const i=parseHaikuIntent(s,text,snap);if(!i)return null;out.push(withNewPrice(i,s))}
  return out}
+/** rev. 7 A1: il modello mette il prezzo del piatto NUOVO nel campo `price` di un elenco/sostituzione (che lo ignora): con un solo piatto nuovo senza prezzo in coda, il prezzo torna nel nome («gnocchi al ragù a 11») */
+const HAS_PRICE=/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i
+function withNewPrice(i:Intent,raw:any):Intent{
+ const price=Number(raw?.price);if(!(price>0&&price<=500))return i;const tag=(n:string)=>n+' a '+(Number.isInteger(price)?String(price):price.toFixed(2).replace('.',','))
+ if(i.kind==='list'){const names=i.lists.flatMap(l=>l.names);if(names.length!==1||HAS_PRICE.test(names[0]!))return i;return{...i,lists:i.lists.map(l=>({...l,names:l.names.map(tag)}))}}
+ if(i.kind==='swap'){if(i.in.length!==1||HAS_PRICE.test(i.in[0]!))return i;return{...i,in:i.in.map(tag)}}
+ return i}
 
 const fail=(text:string):Intent[]=>[{kind:'other',text,confidence:0,source:'haiku'}]
 const RETRY=(s:number)=>s===429||s>=500

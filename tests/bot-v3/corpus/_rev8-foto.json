@@ -1,0 +1,854 @@
+[
+{
+"name": "F1 foglio «Menu di Natale» + «nuovo»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «natale»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"natale",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «crea il menu natale»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"crea il menu natale",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «crea il menu delle feste»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"crea il menu delle feste",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «giorno»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «cena»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"cena",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «togli la caprese»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"togli la caprese",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F1 foglio «Menu di Natale» + «sì»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"sì",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F2 foglio senza titolo + «giorno»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F2b foglio senza titolo + «nuovo»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"crea il menu delle feste",
+"sì"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F2c foglio senza titolo + attesa 11 + «giorno»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+{
+"wait": 11
+},
+"giorno"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F2d foglio titolo + attesa 11 + «nuovo»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+{
+"wait": 11
+},
+"nuovo"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F3 piano aperto + foto + «sì»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"photo": {
+"caption": ""
+}
+},
+"sì"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F3b piano aperto + foto + «giorno»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F3c coda aperta + foto + «cena»",
+"msgs": [
+"svuota i primi, togli la tagliata, mandami il menu",
+{
+"photo": {
+"caption": ""
+}
+},
+"cena"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F3d proposta + foto + «giorno»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno",
+"sì"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F4 foglio natale senza prezzi + «nuovo» + «2» + «sì»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"2",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+]
+]
+],
+[
+"Secondi",
+[
+[
+"Cappone",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F4b foglio natale senza prezzi + «nuovo» + «come il menu giorno» + «sì»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"come il menu giorno",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+]
+]
+],
+[
+"Secondi",
+[
+[
+"Cappone",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F4c foto durante ask_create",
+"msgs": [
+"crea il menu di natale",
+{
+"photo": {
+"caption": ""
+}
+},
+"2",
+"sì"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F4d «crea il menu di natale» + foto titolo natale + «nuovo»",
+"msgs": [
+"crea il menu di natale",
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F4e foglio natale + «nuovo» + piano vocale + «sì»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+]
+]
+],
+[
+"Secondi",
+[
+[
+"Cappone",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F4f foglio natale + «nuovo» + «sì» + «annulla»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"nuovo",
+"sì",
+"annulla"
+],
+"sheet": {
+"title": "Menu di Natale",
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+12
+],
+[
+"Tortellini in brodo",
+11
+]
+]
+]
+]
+}
+},
+{
+"name": "F5 foglio + «giorno» + «annulla»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno",
+"annulla"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F5b foglio + «giorno» + «ripristina il menu di prima»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno",
+"ripristina il menu di prima"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F5c piano aperto + «ripristina il menu di prima»",
+"msgs": [
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"ripristina il menu di prima",
+"sì"
+]
+},
+{
+"name": "F6 foglio + «cena» due volte",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"cena",
+"cena"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F6b foglio + vocale «giorno»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+{
+"voice": "giorno"
+}
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+},
+{
+"name": "F6c foglio + «giorno e mandami il menu giorno»",
+"msgs": [
+{
+"photo": {
+"caption": ""
+}
+},
+"giorno e mandami il menu giorno"
+],
+"sheet": {
+"title": null,
+"sections": [
+[
+"Primi",
+[
+[
+"Lasagne",
+null
+],
+[
+"Gricia",
+null
+]
+]
+]
+]
+}
+}
+]

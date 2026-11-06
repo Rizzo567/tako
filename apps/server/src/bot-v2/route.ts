@@ -44,6 +44,7 @@ import type {FullMenuRow} from '../lib/menu-full-extract.js'
 import {formulaSet,photoPricesIgnored} from './replies.js'
 import {photoMenuApplied,photoMenuNoPrices,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored,photoMenuNew,PHOTO_NEW_EXPIRED,PHOTO_NEW_NAME,photoNewConfirmLine,photoIntoNewMenu} from './replies.js'
 import {createMenuName,readCreateMenu} from './reader.js'
+import {PLAN_LEFT} from '../bot-v3/replies.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -127,7 +128,7 @@ const inTx=(tx:Tx)=>({execute:(q:any)=>tx.execute(q),transaction:<T>(f:(t:Tx)=>P
 async function withTx<T>(tx:Tx,f:(d:any)=>Promise<T>):Promise<T>{try{return await f(inTx(tx))}finally{await tx.execute(sql`SET LOCAL statement_timeout TO DEFAULT`).catch(()=>{})}}
 
 /** l'unico prezzo scritto da queste azioni (prezzo di un piatto, piatto nuovo col prezzo, opzione del Menu fisso); più prezzi o nessuno → undefined */
-function lastPriceOf(actions:MenuAction[],refs:MenuRef[],sections:SectionRef[],w:Workspace,now:number):LastPrice|undefined{
+export function lastPriceOf(actions:MenuAction[],refs:MenuRef[],sections:SectionRef[],w:Workspace,now:number):LastPrice|undefined{
  const ps=actions.filter(a=>a.kind==='price'||(a.kind==='create'&&a.price>0)||(a.kind==='set_formula'&&!(a as any).isNew));if(ps.length!==1)return undefined
  const a=ps[0] as any,menuOf=(secId:string|null|undefined)=>{const sec=sections.find(x=>x.id===secId);return sec?w.menus.find(m=>m.name===sec.menu)?.id:undefined}
  if(a.kind==='set_formula')return{at:now,menuId:a.menuId,formula:a.name}
@@ -139,16 +140,17 @@ const UNDO_DEPTH=3,UNDO_MAX_BYTES=1_500_000
 async function readUndo(tx:Tx,phone:string):Promise<UndoRecord|null>{let rows:any[];try{rows=await tx.execute(sql`SELECT response FROM tako_whatsapp_messages WHERE sid=${undoKey(phone)}`) as any[]??[]}catch{return null}try{const v=JSON.parse(String(rows[0]?.response??'null'));return v&&v.kind==='undo'&&Array.isArray(v.items)?v:null}catch{return null}}
 async function writeUndo(tx:Tx,phone:string,value:UndoRecord|null){const text=JSON.stringify(value);await tx.execute(sql`UPDATE tako_whatsapp_messages SET response=${text} WHERE sid=${undoKey(phone)}`);await tx.execute(sql`INSERT INTO tako_whatsapp_messages(sid,response) VALUES(${undoKey(phone)},${text}) ON CONFLICT DO NOTHING`)}
 /** come v1; `prev` = record già letto in questo turno (niente seconda lettura) */
-async function pushUndo(tx:Tx,phone:string,value:UndoRecord|null,prev:UndoRecord|null){if(!value)return writeUndo(tx,phone,null)
+async function pushUndo(tx:Tx,phone:string,value:UndoRecord|null,prev:UndoRecord|null){if(!value)return // 06/11 (rev. 8 A3): una scrittura senza differenze non svuota la pila «annulla»
  let v:UndoRecord=value;if(prev&&Date.now()-Number(prev.at)<=undoWindowMs){const chain:UndoRecord[]=[];let c:UndoRecord|undefined=prev;while(c&&chain.length<UNDO_DEPTH-1){const {prev:_p,...rest}=c as any;chain.push(rest);c=(c as any).prev}
   const nest=(i:number):any=>i<chain.length?{...chain[i],prev:nest(i+1)}:undefined;const withPrev={...value,prev:nest(0)};if(JSON.stringify(withPrev).length<=UNDO_MAX_BYTES)v=withPrev as UndoRecord}
  return writeUndo(tx,phone,v)}
 async function popUndo(tx:Tx,phone:string,rec:UndoRecord){const prev=(rec as any).prev as UndoRecord|undefined;if(prev)(prev as any).popped=true;await writeUndo(tx,phone,prev??null);return prev??null}
 
 // ---- stato v2 in tako_whatsapp_proposals ----
-async function readSaved(tx:Tx,ctx:V2Ctx):Promise<Saved|null>{
+/** `anyEngine` (06/11, rev. 8 A4): la foto dei locali v3 passa da qui e deve vedere anche la riga `kind:'v3'` (piano o coda), mai cancellarla */
+async function readSaved(tx:Tx,ctx:V2Ctx,anyEngine=false):Promise<Saved|null>{
  const row=(await tx.execute(sql`SELECT command,revision FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now() FOR UPDATE`) as any[])[0]
- const c=row?.command as any;return c&&c.kind==='v2'&&c.saved&&typeof c.saved.at==='number'&&c.saved.state&&typeof c.saved.state.kind==='string'?c.saved as Saved:null}
+ const c=row?.command as any;return c&&(c.kind==='v2'||(anyEngine&&c.kind==='v3'))&&c.saved&&typeof c.saved.at==='number'&&c.saved.state&&typeof c.saved.state.kind==='string'?c.saved as Saved:null}
 const fresh=(at:number|undefined,ms:number,now:number)=>typeof at==='number'&&now-at<=ms
 /** La riga vive 60 minuti (le scadenze vere — proposta 30, domande 10 — le applica `expireState`): così una proposta scaduta da poco
  * si può ancora DIRE al titolare (`Snapshot.expiredProposal`). */
@@ -252,7 +254,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
    if(dels.length)await trackChange(tx,ctx.phone,{at:now,items:dels} as any)}
   // verifica sul documento che applyBotChange ha scritto e pubblicato in questa stessa transazione (niente seconda lettura)
   const {failed}=verifyApplied(res.actions,catalogOf(saved2.data).refs)
-  revision=saved2.publishedRevision;lastWriteAt=now
+  revision=saved2.publishedRevision;if(rec)lastWriteAt=now // 06/11 (rev. 8 A3): niente differenze = niente nuova finestra «annulla»
   if(failed.length){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
   const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
@@ -287,7 +289,7 @@ let photoReaderOverride:typeof readMenuPhoto|null=null
 /** Lettore delle foto da usare al posto di Opus (test). */
 export function setPhotoReader(r:typeof readMenuPhoto|null){photoReaderOverride=r}
 const PHOTO_LABELS:[string,string]=['WhatsApp: foto del menu (bozza)','WhatsApp: foto del menu pubblicata']
-const MENU_CAPTION=/\b(?:menu|menù|cambio|cambia|cambiamo|nuovo|nuova|sostituisci|sostituisco|foglio|aggiorna|aggiorno|pranzo|cena|giorno|sera)\b/i
+const MENU_CAPTION=/(?:\bmen[uù](?![\p{L}\d])|\b(?:cambio|cambia|cambiamo|nuovo|nuova|sostituisci|sostituisco|foglio|aggiorna|aggiorno|pranzo|cena|giorno|sera)\b)/iu // 06/11 (rev. 9 M2): «menù» con l'accento (\b non vale dopo «ù»)
 /** Didascalia = nome di un piatto del menu e nessuna parola di menu: foto del piatto, flusso di sempre, nessuna lettura. */
 export function captionIsDish(caption:string,refs:{name:string}[]){const c=caption.trim();if(!c||MENU_CAPTION.test(c))return false;return refs.some(r=>sameOnboardingDish(r.name,c))}
 
@@ -312,12 +314,16 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
   await flushLog(tx,log)
   if(r.kind==='not_menu')return null
   // 04/11 (decisione Manuel): foto mentre c'era una proposta (o una conferma) in sospeso → si dice che è annullata, non in silenzio
-  const saved=await readSaved(tx,ctx),before=saved?expireState(saved,now):{kind:'idle'} as State
-  const dropped=before.kind==='propose'||before.kind==='ask_confirm'?PHOTO_PROPOSAL_DROPPED:null
+  const saved=await readSaved(tx,ctx,true),before=saved?expireState(saved,now):{kind:'idle'} as State
+  // 06/11 (rev. 8 A4): anche il piano del v3 lasciato da una foto che scrive si dice, mai in silenzio
+  const dropped=before.kind==='propose'||before.kind==='ask_confirm'?PHOTO_PROPOSAL_DROPPED:(before as any).kind==='ask_plan'?PLAN_LEFT:null
   // revisione 2 04/11: una foto è un turno a sé: il prezzo «appena scritto» (per «no, 14») si dimentica anche se il foglio poi non si scrive
   if(saved?.lastPrice){const {lastPrice:_lp,...rest}=saved;await writeSaved(tx,ctx,row.revision,rest)}
   // Menu di destinazione: didascalia → titolo del foglio → unico Menu di contenuto del locale
-  const byCaption=caption?menusIn(caption,menus):[],byTitle=r.title?menusIn(r.title,menus):[]
+  // 06/11 (rev. 9 B2): «Cena di Natale», «Pranzo di Pasqua»: la parola dell'evento dice che NON è il Menu Cena/Giorno di sempre (a meno che il Menu la contenga)
+  const EVENT=/\b(?:natal\w*|capodann\w*|cenon\w*|pasqu\w*|fest\w*|event\w*|san valentino|ferragosto|halloween|matrimon\w*|compleann\w*|degustazion\w*|special\w*|epifan\w*|befana|carneval\w*|battesim\w*|comunion\w*|cresim\w*|laure\w*|vigilia)/i
+  const notEvent=(t:string,ms:typeof menus)=>EVENT.test(t)?ms.filter(m=>EVENT.test(m.name)):ms
+  const byCaption=caption?notEvent(caption,menusIn(caption,menus)):[],byTitle=r.title?notEvent(r.title,menusIn(r.title,menus)):[]
   const pick=byCaption.length===1?byCaption[0]!:byTitle.length===1?byTitle[0]!:!byCaption.length&&!byTitle.length&&content.length===1?content[0]!:null
   const names=content.map(m=>m.name)
   // intero = titolo sul foglio (in cima, «Menu Giorno»); parziale = foglio senza titolo (anche con «menu giorno» in didascalia: si riscrivono
@@ -332,7 +338,7 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
    const nt=photoNewTitle(r.title,caption,{byTitle:byTitle.length,byCaption:byCaption.length,partial:partialCaption||add})
    const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode:nt?'whole':mode,...(r.menuPrices?.length?{menuPrices:r.menuPrices}:{}),...(nt?{title:nt.name,...(nt.price!==null?{titlePrice:nt.price}:{})}:{})}
    // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
-   const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
+   const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{}),...((saved as any).pending?{pending:(saved as any).pending}:{})}:{state:{kind:'idle'} as State} // 06/11: la coda del v3 resta (l'ultimo prezzo no: la foto è un turno a sé)
    await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
    const words=names.map(photoMenuWord)
    if(nt)return photoMenuNew(nt.name,words,r.sections.reduce((a,s)=>a+s.dishes.length,0))
@@ -450,7 +456,7 @@ export async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w
  * non è un nome pulito (cifre che restano, più di 6 parole, solo «menu») o il foglio è dichiarato parziale/aggiunta. Anno e prezzo in coda tolti. */
 export function photoNewTitle(title:string|null,caption:string,o:{byTitle:number,byCaption:number,partial:boolean}):{name:string,price:number|null}|null{
  if(o.partial)return null
- let t=title?(o.byTitle?'':title):(!o.byCaption?(caption.match(/\bmen[uù]\b[^,.;:!?]*/i)?.[0]??''):'')
+ let t=title?(o.byTitle?'':title):(!o.byCaption?(caption.match(/\bmen[uù](?![\p{L}\d])[^,.;:!?]*/iu)?.[0]??''):'')
  t=t.replace(/[«»"“”']/g,'').replace(/\s+/g,' ').trim();let price:number|null=null
  for(;;){const m=t.match(/\s*(?:[-–—:,]\s*)?(?:(20\d\d)|(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)?)\s*$/i);if(!m||m.index===undefined)break
   if(m[2]){const p=Number(m[2].replace(',','.'));if(p>=4&&p<=200&&price===null)price=p}
@@ -472,8 +478,8 @@ export type PhotoFollowUp={kind:'sheet',menuId:string}|{kind:'new',intent:Extrac
 export function photoFollowUp(text:string,photo:PendingPhoto,w:Workspace,state:State,now:number):PhotoFollowUp|null{
  const p=plainT(text);if(!p||p.split(' ').length>16)return null
  if(!fresh(photo.at,PHOTO_MS,now))return photo.title&&NEW_ANSWER.test(p)?{kind:'expired'}:null
- if(photo.title&&(state.kind==='ask_create'||(state.kind==='ask_confirm'&&state.intent.kind==='create_menu')))return null
- const id=photoAnswerMenu(text,w);if(id)return{kind:'sheet',menuId:id}
+ const creating=!!photo.title&&(state.kind==='ask_create'||(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'))
+ if(!creating){const id=photoAnswerMenu(text,w);if(id)return{kind:'sheet',menuId:id}} // 06/11 (rev. 8 A6): col dialogo di creazione aperto «nuovo» e il nome valgono; «come il menu giorno» è del motore
  // «crea il menu delle feste» col foglio in sospeso (con o senza titolo): il foglio è per QUEL Menu nuovo, col nome detto ora
  const ci=readCreateMenu(text,{menus:ruleMenusOf(w)} as unknown as Snapshot)
  if(ci){const ph={...photo,title:ci.name,...(ci.price!==null?{titlePrice:ci.price}:{})},base=sheetIntent(ph)

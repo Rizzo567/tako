@@ -1,0 +1,367 @@
+[
+{
+"name": "C1 crea a domande: «1» + prezzo + sì",
+"msgs": [
+"crea il menu di natale",
+"1",
+"45",
+"sì"
+]
+},
+{
+"name": "C1b crea: «2»",
+"msgs": [
+"crea il menu di natale",
+"2",
+"sì"
+]
+},
+{
+"name": "C1c crea: «3»",
+"msgs": [
+"crea il menu di natale",
+"3",
+"sì"
+]
+},
+{
+"name": "C1d crea: «come il menu giorno»",
+"msgs": [
+"crea il menu di natale",
+"come il menu giorno",
+"sì"
+]
+},
+{
+"name": "C1e crea: «alla carta»",
+"msgs": [
+"crea il menu di natale",
+"alla carta",
+"sì"
+]
+},
+{
+"name": "C1f crea: cifra «45»",
+"msgs": [
+"crea il menu di natale",
+"45",
+"sì"
+]
+},
+{
+"name": "C1g crea: «45 euro»",
+"msgs": [
+"crea il menu di natale",
+"45 euro",
+"sì"
+]
+},
+{
+"name": "C1h crea: «4»",
+"msgs": [
+"crea il menu di natale",
+"4"
+]
+},
+{
+"name": "C2 crea + messaggio con più richieste",
+"msgs": [
+"crea il menu di natale",
+"2 e togli la caprese"
+]
+},
+{
+"name": "C2b crea + «alla carta, e mandami il menu cena»",
+"msgs": [
+"crea il menu di natale",
+"alla carta, e mandami il menu cena",
+"sì"
+]
+},
+{
+"name": "C2c crea + comando altro",
+"msgs": [
+"crea il menu di natale",
+"togli la caprese",
+"2"
+]
+},
+{
+"name": "C2d crea + «sì»",
+"msgs": [
+"crea il menu di natale",
+"sì"
+]
+},
+{
+"name": "C2e crea + «annulla»",
+"msgs": [
+"crea il menu di natale",
+"annulla",
+"2"
+]
+},
+{
+"name": "C2f crea + attesa 11 + «2»",
+"msgs": [
+"crea il menu di natale",
+{
+"wait": 11
+},
+"2"
+]
+},
+{
+"name": "C2g crea + piano vocale + «sì» + «2»",
+"msgs": [
+"crea il menu di natale",
+{
+"voice": "togli la caprese e la bruschetta a 7 e mandami il menu cena"
+},
+"sì",
+"2"
+]
+},
+{
+"name": "C2h crea + «1» + «no» (prezzo)",
+"msgs": [
+"crea il menu di natale",
+"1",
+"no"
+]
+},
+{
+"name": "C2i crea + «1» + «togli la caprese»",
+"msgs": [
+"crea il menu di natale",
+"1",
+"togli la caprese",
+"45"
+]
+},
+{
+"name": "C2j crea conferma + «no»",
+"msgs": [
+"crea il menu di natale",
+"2",
+"no"
+]
+},
+{
+"name": "C2k crea conferma + «sì e mandami il menu cena»",
+"msgs": [
+"crea il menu di natale",
+"2",
+"sì e mandami il menu cena"
+]
+},
+{
+"name": "C2l crea conferma + attesa 11 + «sì»",
+"msgs": [
+"crea il menu di natale",
+"2",
+{
+"wait": 11
+},
+"sì"
+]
+},
+{
+"name": "C2m crea due volte di fila",
+"msgs": [
+"crea il menu di natale",
+"crea il menu di natale",
+"2"
+]
+},
+{
+"name": "C2n crea vocale",
+"msgs": [
+{
+"voice": "crea il menu di natale"
+},
+"2",
+{
+"voice": "sì"
+}
+]
+},
+{
+"name": "C3 elimina menu: conferma + sì",
+"msgs": [
+"elimina il menu cena",
+"sì"
+]
+},
+{
+"name": "C3b elimina menu + «sì e togli la caprese»",
+"msgs": [
+"elimina il menu cena",
+"sì e togli la caprese"
+]
+},
+{
+"name": "C3c elimina menu + «svuota»",
+"msgs": [
+"elimina il menu cena",
+"svuota"
+]
+},
+{
+"name": "C3d elimina menu + annulla dopo sì",
+"msgs": [
+"elimina il menu cena",
+"sì",
+"annulla"
+]
+},
+{
+"name": "C4 ask_price + cifra",
+"msgs": [
+"nei dolci metti il tiramisù",
+"5"
+]
+},
+{
+"name": "C4b ask_price + «5 e togli la caprese»",
+"msgs": [
+"nei dolci metti il tiramisù",
+"5 e togli la caprese"
+]
+},
+{
+"name": "C4c ask_price + comando + cifra",
+"msgs": [
+"nei dolci metti il tiramisù",
+"togli la caprese",
+"5"
+]
+},
+{
+"name": "C4d ask_price + «sì»",
+"msgs": [
+"nei dolci metti il tiramisù",
+"sì"
+]
+},
+{
+"name": "C4e ask_price + attesa 11 + «5»",
+"msgs": [
+"nei dolci metti il tiramisù",
+{
+"wait": 11
+},
+"5"
+]
+},
+{
+"name": "C4f ask_price + «annulla»",
+"msgs": [
+"nei dolci metti il tiramisù",
+"annulla",
+"5"
+]
+},
+{
+"name": "C5 ask_menu + «cena e mandami il menu cena»",
+"msgs": [
+"svuota i primi",
+"cena e mandami il menu cena"
+]
+},
+{
+"name": "C5b ask_menu + «cena, togli la caprese»",
+"msgs": [
+"svuota i primi",
+"cena, togli la caprese",
+"sì"
+]
+},
+{
+"name": "C5c ask_menu + «sì»",
+"msgs": [
+"svuota i primi",
+"sì"
+]
+},
+{
+"name": "C6 ask_dish + «1 e mandami il menu cena»",
+"msgs": [
+"togli la tagliata",
+"1 e mandami il menu cena"
+]
+},
+{
+"name": "C6b ask_dish + «la prima, poi togli la caprese»",
+"msgs": [
+"togli la tagliata",
+"la prima, poi togli la caprese"
+]
+},
+{
+"name": "C6c ask_dish + «annulla»",
+"msgs": [
+"togli la tagliata",
+"annulla",
+"1"
+]
+},
+{
+"name": "C7 proposta + «sì e mandami il menu cena»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"sì e mandami il menu cena"
+]
+},
+{
+"name": "C7b proposta + «sì, togli la caprese»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"sì, togli la caprese"
+]
+},
+{
+"name": "C7c proposta + «aggiungi anche la carbonara»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"aggiungi anche la carbonara",
+"sì"
+]
+},
+{
+"name": "C7d proposta + attesa 31 + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"wait": 31
+},
+"sì"
+]
+},
+{
+"name": "C7e proposta + attesa 29 + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+{
+"wait": 29
+},
+"sì"
+]
+},
+{
+"name": "C7f proposta + comando + «sì»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"togli la caprese",
+"sì"
+]
+},
+{
+"name": "C7g proposta + «sì» + «annulla»",
+"msgs": [
+"svuota i primi del menu cena e metti lasagne, gricia",
+"sì",
+"annulla"
+]
+}
+]

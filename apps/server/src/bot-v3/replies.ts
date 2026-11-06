@@ -19,10 +19,14 @@ export const PLAN_HEAD='*Ho capito così, in ordine*'
 export const PLAN_TAIL='*Non ho ancora fatto niente*: rispondi *sì* e faccio tutto, oppure *no* e rimandami tutto corretto.'
 export const planQuestion=(lines:string[])=>join([PLAN_HEAD,lines.map((l,i)=>(i+1)+'. '+l).join('\n'),PLAN_TAIL])
 /** 06/11 (vocale di Ale): la parte poco chiara si nomina */
-export const planUnclear=(what0:string[])=>{const what=[...new Set(what0)];return '*Non ho capito una parte*\n\n'+(what.length?'Non sono sicuro di: '+andList(what.map(w=>'«'+w.slice(0,80)+'»'))+'. Non ho fatto niente.':'Nel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.')+'\n\nRiscrivimi quella parte da sola, poi il resto.'}
+/** rev. 7 M6: mai tagliare a metà parola */
+const cut80=(w:string)=>w.length<=80?w:w.slice(0,80).replace(/\s+\S*$/,'')+'…'
+export const planUnclear=(what0:string[])=>{const what=[...new Set(what0)];return '*Non ho capito una parte*\n\n'+(what.length?'Non sono sicuro di: '+andList(what.map(w=>'«'+cut80(w)+'»'))+'. Non ho fatto niente.':'Nel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.')+'\n\nRiscrivimi quella parte da sola, poi il resto.'}
 /** §1.18 già nel piano (06/11): due prezzi/disponibilità diverse sullo stesso piatto nello stesso messaggio → quella parte non si fa, si dice; il resto va avanti */
 /** 06/11 giro 5: i passi incerti del modello si chiedono a parte, il resto va avanti */
-export const planUnsure=(what:string[])=>'Non sono sicuro di '+andList([...new Set(what)].map(w=>'«'+w.slice(0,80)+'»'))+': questa parte non la faccio, riscrivimela da sola.'
+export const planUnsure=(what:string[])=>'Non sono sicuro di '+andList([...new Set(what)].map(w=>'«'+cut80(w)+'»'))+': questa parte non la faccio, riscrivimela da sola.'
+/** svuota un sottomenu e poi dice qualcosa su un piatto di quel sottomenu: lo svuota lo porta via comunque */
+export const clearedAnyway=(name:string,section:string)=>'*'+name+'* sta '+(section?'nei *'+section+'*':'nel sottomenu')+' che svuoto: quella parte non serve.'
 export const planConflict=(name:string,what:string[])=>'Su *'+name+'* mi dici due cose diverse ('+andList(what)+'): questa parte non la faccio, riscrivimela con quella giusta.'
 /** domanda in coda scaduta (A16) e piano scaduto (A23): si dice */
 export const expiredQuestion=(what:string)=>'La domanda su «'+what+'» che ti avevo promesso è scaduta (sono passati più di 10 minuti): se serve, riscrivimela.'
@@ -36,6 +40,10 @@ export const questionGone=(what:string)=>'Non ho fatto: «'+what+'» (nel fratte
 export const resumed=(what:string)=>'Riprendo: '+what+'.'
 export const PLAN_LEFT='Lascio stare quello che ti avevo elencato (non l’ho fatto).'
 export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica scrivi di nuovo *annulla*.'
+/** rev. 6 A10: risposta parziale al piano («solo la 2», «tutte tranne la 3») → piano ridotto da confermare */
+export const planReduced=(k:number,n:number)=>(k===1?'Tengo solo un passo su '+n:'Tengo solo '+k+' passi su '+n)+', gli altri li lascio. Rileggi:'
+/** rev. 8 A9: «annulla» lascia perdere anche le domande rimaste in coda: lo si dice */
+export const queueDropped=(n:number)=>n===1?'Lascio stare anche la domanda che avevo in sospeso.':'Lascio stare anche le '+n+' domande che avevo in sospeso.'
 /** 06/11 giro 2: una domanda che segue altre azioni (o torna dalla coda) dice DI COSA parla: «Per «svuotare i *Primi*»: nel Menu Giorno o nel Menu Cena?» */
 export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
  switch(i.kind){
@@ -48,6 +56,7 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   case 'delete_menu':return 'eliminare il '+(menuOf(i.menu,snap)||'Menu')
   case 'pdf':return 'il PDF del menu'
   case 'formula_price':return 'il prezzo delle opzioni'
+  case 'create_menu':return 'creare il '+menuLabel(String(x.name??'Menu'))
   default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
 /** articolo di un sottomenu: «i Primi», «gli Antipasti», «le Pizze», «la Caffetteria», «il Brunch» */
 /** lo svuota di un sottomenu con piatti passa dalla conferma del v2: nel piano si dice (R2-M5) */
@@ -66,7 +75,7 @@ export function withSubject(reply:string,subject:string):string{const ps=reply.s
  const bold=[...subject.matchAll(/\*([^*]+)\*/g)].map(m=>m[1]!);if(bold.length&&bold.every(b=>ps[k]!.includes('*'+b+'*')))return reply // la domanda nomina già il piatto: niente ridondanza (M9)
  ps.splice(k,0,about(subject));return ps.join('\n\n')}
 export const pendingIntro=(i:number,n:number)=>'Una domanda'+(n>1?' ('+i+' di '+n+')':'')+':'
-export const queued=(n:number)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso: te '+(n===1?'la':'le')+' faccio dopo.)'
+export const queued=(n:number,first?:string)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso'+(first?(n===1?', su ':', la prima su ')+first:'')+': te '+(n===1?'la':'le')+' faccio dopo.)' // rev. 9 M6: si dice su cosa
 export const pdfWithout=(names:string[])=>'Il PDF di adesso non contiene ancora '+andList(names.map(n=>'*'+n+'*'))+': te lo rimando quando mi rispondi.'
 /** copertura (06/11): un pezzo del messaggio che comincia una richiesta e che nessun passo letto dal modello copre: si dice, mai perso in silenzio */
 export const partLost=(parts:string[])=>parts.length===1?'La parte «'+parts[0]!.slice(0,80)+'» non l’ho capita: riscrivimela da sola.':'Le parti '+andList(parts.map(p=>'«'+p.slice(0,80)+'»'))+' non le ho capite: riscrivimele da sole, una per messaggio.'
@@ -117,7 +126,10 @@ const stripArt=(p:string)=>p.replace(/^(?:la|il|lo|le|i|gli|l|un|una|dei|degli|d
 export function resolveDish(n:string,snap:Snapshot):DishResolution{
  const p0=plain(n);if(!p0)return{kind:'none'};const p=stripArt(p0)||p0
  const seen=new Map<string,string>();for(const it of snap.items){const k=plain(it.name);if(!seen.has(k))seen.set(k,it.name)}const names=[...seen.values()]
- const exact=names.filter(nm=>plain(nm)===p||sameName(nm,p));if(exact.length===1)return{kind:'exact',name:exact[0]!};if(exact.length>1)return{kind:'ambiguous',candidates:exact}
+ // rev. 6 A13 / 7 M4: «la pizza margherita», «la pinsa classica», «il panino X»: la parola del genere davanti non fa parte del nome in carta
+ {const p1=p.replace(/^(?:pizza|pinsa|panino|hamburger|burger|cocktail|birra|vino|drink|tacos?|insalata)\s+(?=\S)/,'');if(p1!==p&&!names.some(nm=>plain(nm)===p)){const r=resolveDish(p1,snap);if(r.kind!=='none')return r}}
+ const lit=names.filter(nm=>plain(nm)===p),exact=lit.length?lit:names.filter(nm=>sameName(nm,p)) // rev. 6 A3 / 7 A6: il nome letterale vince su genere/numero (VEGANA ≠ VEGAN)
+ if(exact.length===1)return{kind:'exact',name:exact[0]!};if(exact.length>1)return{kind:'ambiguous',candidates:exact}
  const tk=tokens(p),word=(nm:string)=>(' '+plain(nm)+' ').includes(' '+p+' '),contained=names.filter(word)
  if(contained.length===1){if(tk.length>=2)return{kind:'unique',name:contained[0]!};return plain(contained[0]!).startsWith(p)?{kind:'near',name:contained[0]!}:{kind:'ambiguous',candidates:contained}} // «bruschetta» → Bruschetta Victoria (inizia così); «pomodoro» dentro un nome = ingrediente: si chiede
  if(contained.length>1)return{kind:'ambiguous',candidates:contained}
@@ -142,12 +154,14 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'delete_menu':return 'Elimino il '+(menuOf(i.menu,snap)||'Menu')+' intero (ti chiederò conferma)'
   case 'pdf':{const ctx=!i.menu&&snap.ctxMenuId?resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId}):null;const mm=i.menu?menuOf(i.menu,snap):ctx&&ctx.kind==='one'?menuLabel(ctx.menu.name):'' // 06/11: il Menu del passo prima vale anche per il PDF
-   return 'Ti mando il PDF'+(mm?' del '+mm:' del menu (ti chiedo quale)')}
+   return 'Ti mando il PDF'+(mm?(/^tutti/i.test(mm)?' di ':mm.includes(' e ')?' dei Menu ':' del ')+mm:' del menu (ti chiedo quale)')} // rev. 7 B2: «di tutti i Menu», «dei Menu *X* e *Y*»
   case 'price':return star(i.name)+' a '+eur(i.price)+inMenu(i.menu,snap)
   case 'availability':return (i.available?'Torna disponibile: ':'Segno finito: ')+star(i.name)+inMenu(i.menu,snap)
   case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')
   case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
   case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price)+' (al sì ti chiedo conferma)':' (ti chiedo il prezzo)')
+  case 'create_menu':return 'Creo il '+menuLabel(String((i as any).name??'Menu'))+' (ti chiedo com’è fatto)' // rev. 8 M7: mai «create_menu» grezzo
+  case 'menu_visible':{const x=i as any;return (x.value?'Pubblico il ':'Nascondo il ')+(menuOf(x.menu,snap)||'Menu')+(x.value?' (i clienti lo vedranno)':' (i clienti non lo vedranno più)')} // rev. 6 A9: mai «Menu_visible» grezzo
   case 'correction':return star(i.phrase)+(i.how==='join'?' è un piatto solo':' sono piatti separati')
   case 'yes':return 'Confermo quello che avevo proposto'
   case 'no':return 'Lascio stare quello che avevo proposto'
