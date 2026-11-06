@@ -27,6 +27,10 @@ export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica sc
 export const pendingIntro=(i:number,n:number)=>'Una domanda'+(n>1?' ('+i+' di '+n+')':'')+':'
 export const queued=(n:number)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso: te '+(n===1?'la':'le')+' faccio dopo.)'
 export const pdfWithout=(names:string[])=>'Il PDF di adesso non contiene ancora '+andList(names.map(n=>'*'+n+'*'))+': te lo rimando quando mi rispondi.'
+/** copertura (06/11): un pezzo del messaggio che comincia una richiesta e che nessun passo letto dal modello copre: si dice, mai perso in silenzio */
+export const partLost=(parts:string[])=>parts.length===1?'La parte «'+parts[0]!.slice(0,80)+'» non l’ho capita: riscrivimela da sola.':'Le parti '+andList(parts.map(p=>'«'+p.slice(0,80)+'»'))+' non le ho capite: riscrivimele da sole, una per messaggio.'
+/** aggiunge una nota in coda alla risposta, ma prima dell’ultima riga se quella è l’azione (layout v231: l’azione resta ultima) */
+export const addNote=(reply:string,note:string)=>{const ps=reply.split(/\n{2,}/).filter(p=>p.trim());const last=ps[ps.length-1]??'';if(ps.length>1&&/^(?:Rispondi|Per tornare|Scrivimi|Per averli)\b|^Rispondi \*/.test(last.trim()))return [...ps.slice(0,-1),note,last].join('\n\n');return [...ps,note].join('\n\n')}
 export const restUnread=(part:string)=>'Il resto del messaggio («'+part.slice(0,80)+'») non l’ho capito: riscrivimelo da solo.'
 
 const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'

@@ -4741,6 +4741,298 @@
      }
     }
    ]
+  },
+  {
+   "id": "V3R-104",
+   "source": "06/11 banco modello vero: «ciao, come va? mandami il menu cena» letto [other(0.3), pdf] → la cortesia non fa cadere il piano, il PDF parte",
+   "start": "victoria",
+   "script": {
+    "ciao, come va? mandami il menu cena": [
+     {
+      "kind": "other",
+      "text": "ciao, come va?",
+      "confidence": 0.3
+     },
+     {
+      "kind": "pdf",
+      "menu": {
+       "alias": "cena"
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "ciao, come va? mandami il menu cena",
+     "expect": {
+      "same": true,
+      "pdf": true,
+      "notReply": [
+       "Non ho capito una parte",
+       "Ho capito così, in ordine"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-105",
+   "source": "06/11 copertura: il modello fonde/perde un pezzo-richiesta («mandami il menu cena» sparito dal piano) → si dice, niente PDF inventato, niente silenzio",
+   "start": "victoria",
+   "script": {
+    "niente più bruschetta da oggi e mandami il menu cena": [
+     {
+      "kind": "remove",
+      "names": [
+       "bruschetta"
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "niente più bruschetta da oggi e mandami il menu cena",
+     "expect": {
+      "pdf": false,
+      "reply": [
+       "«mandami il menu cena» non l’ho capita"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-106",
+   "source": "06/11 copertura col piano a più passi: la parte persa dal modello è nominata sotto il piano numerato",
+   "start": "victoria",
+   "script": {
+    "niente più bruschetta da oggi, la caprese è finita e mandami il menu cena": [
+     {
+      "kind": "remove",
+      "names": [
+       "bruschetta"
+      ]
+     },
+     {
+      "kind": "availability",
+      "name": "caprese",
+      "available": false
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "niente più bruschetta da oggi, la caprese è finita e mandami il menu cena",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "Ho capito così, in ordine",
+       "«mandami il menu cena» non l’ho capita"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
+  },
+  {
+   "id": "V3R-107",
+   "source": "06/11 fuzz: virgola decimale «1,20» non è un taglio; «ciao,» davanti si salta; tre richieste scritte",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "ciao, il caffè a 1,20 poi la siciliana è finita; la bruschetta a 7",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Drinks › Caffetteria › Caffè": 1.2,
+       "Alla carta › Antipasti di terra › Bruschetta": 7
+      },
+      "available": {
+       "Alla carta › Pizze e calzoni › Siciliana": false
+      },
+      "notReply": [
+       "\\*Ciao!\\*",
+       "non l’ho capit"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-108",
+   "source": "06/11 fuzz: spazi doppi (tastiera del telefono) non cambiano la lettura: «del  menu  giorno» non è il piatto «Giorno»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la  margherita  a  8.  nei  primi  del  menu  giorno  metti  la  carbonara",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Pizze e calzoni › Margherita": 8
+      },
+      "has": {
+       "Menu Giorno › Primi": [
+        "Carbonara"
+       ]
+      },
+      "notReply": [
+       "• Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-109",
+   "source": "06/11 fuzz: l'intero «elenco» con Menu esplicito non vince su un pezzo senza Menu il cui sottomenu non è in quel Menu (i Dolci non sono nella Cena)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "nei dolci metti il tiramisù a 5, nei contorni del menu cena metti patate lesse",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Contorni": [
+        "Patate lesse"
+       ]
+      },
+      "notReply": [
+       "non c’è il sottomenu \\*Dolci\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-110",
+   "source": "06/11 fuzz: «carote finite, poi svuota i contorni del menu giorno» non è un conflitto: lo svuota (esplicito, più ampio, dopo) vince, come in due messaggi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Le carote prezzemolate sono finite, poi svuota i contorni del menu giorno",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "notReply": [
+       "due cose diverse"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-111",
+   "source": "06/11 fuzz: «e finito» senza accento (tastiera) vale «è finito», anche a capo e dopo «svuota … e»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il nodino alla griglia e finito\nla siciliana e finita",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Menu Cena › Secondi › Nodino alla griglia": false,
+       "Alla carta › Pizze e calzoni › Siciliana": false
+      }
+     }
+    },
+    {
+     "m": "svuota i contorni del menu giorno e il merluzzo in umido e finito",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Contorni": []
+      },
+      "available": {
+       "Menu Giorno › Secondi › Merluzzo in umido": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-112",
+   "source": "06/11 fuzz: «grazie» in coda non fa rispondere «Prego!» a un messaggio con richieste; «e anche» taglia davanti a «è finito»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la margherita è finita e anche il nodino alla griglia è finito e anche togli il merluzzo in umido grazie",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Alla carta › Pizze e calzoni › Margherita": false,
+       "Menu Cena › Secondi › Nodino alla griglia": false
+      },
+      "hasNot": {
+       "Menu Giorno › Secondi": [
+        "Merluzzo in umido"
+       ]
+      },
+      "notReply": [
+       "\\*Prego!\\*"
+      ]
+     }
+    },
+    {
+     "m": "togli la bruschetta grazie mille!",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Bruschetta"
+       ]
+      },
+      "notReply": [
+       "\\*Prego!\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "V3R-113",
+   "source": "06/11 copertura: il modello risponde un solo «other» a un messaggio con un pezzo-richiesta («mandami il menu cena») → «non ho capito» con la parte, mai «Prego!» per il «grazie» in coda",
+   "start": "victoria",
+   "script": {
+    "niente più bruschetta da oggi e mandami il menu cena grazie": [
+     {
+      "kind": "other",
+      "text": "grazie",
+      "confidence": 0.9
+     }
+    ]
+   },
+   "steps": [
+    {
+     "m": "niente più bruschetta da oggi e mandami il menu cena grazie",
+     "expect": {
+      "same": true,
+      "pdf": false,
+      "notReply": [
+       "\\*Prego!\\*"
+      ],
+      "reply": [
+       "non l’ho capit|non le ho capite"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "untouched": [
+     "*"
+    ]
+   }
   }
  ]
 }

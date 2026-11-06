@@ -168,7 +168,19 @@ dagli agenti.
   il v3 legge entrambi. La domanda sul piano scade a 10 minuti ma la proposta che teneva sotto torna (vale 30).
 - Agganci: `settings.botEngine='v3'` (`owner-brain-switch.ts` accetta `'v3'` solo per locale); `routes/twilio-menu.ts` manda testo, vocale (con `voice:true`) e coda a `bot-v3/route.ts`.
 
-## 7. Aperto (da decidere con Manuel)
+- **06/11 (fuzz, banco vivo)**: testo ripulito per le regole (`tidy`: spazi doppi, «e finito» senza accento, cortesia in coda); «1,20» non taglia; «e anche/e pure»
+  tagliano davanti a «è finito»; «e» nuda taglia davanti a «è finito» solo se a sinistra c'è già un comando; `other` di cortesia dal modello si salta (ogni parola
+  di cortesia), «quella cosa di ieri» no; **copertura**: ogni pezzo che comincia una richiesta deve essere coperto da un passo del modello (genere o nome),
+  altrimenti «La parte «…» non l’ho capita» (nota) e un solo `other` → «Non ho capito una parte»; l'intero «elenco» con Menu esplicito non vince se un pezzo
+  senza Menu nomina un sottomenu che in quel Menu non c'è; «finito» poi «svuota» del sottomenu non è un conflitto (lo svuota vince).
+
+## 7. Deciso il 06/11 (Manuel: «decidi tu … cosa è più chiaro per un ristoratore»)
+- Passi di Menu diversi nello stesso messaggio: **ammessi**, un blocco per Menu («nel pranzo togli X e nella cena metti Y» è una frase normale).
+- «annulla» dopo un piano confermato: **tutto il piano** (il ristoratore pensa per messaggi; un undo = quel messaggio; l'undo del v2 è per turno).
+- Tetto: **6 passi**; oltre «mandamele in due messaggi», niente scritto.
+- «sì» al piano numerato **scrive anche gli elenchi letti da Haiku senza seconda conferma** (`asRules`): i nomi sono già nel piano che ha letto.
+
+## 7-bis. Storico: aperto fino al 06/11
 - Passi di Menu diversi nello stesso messaggio: ammessi (un blocco per Menu) o «un Menu alla volta»? Proposta: ammessi.
 - «annulla» dopo un piano: tutto il piano (proposta qui) o solo l'ultimo passo?
 - Tetto dei passi: 6 (proposta).

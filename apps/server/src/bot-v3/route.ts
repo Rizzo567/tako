@@ -25,6 +25,7 @@ import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFai
 import type {Intent,Reader,Recent,Saved,Snapshot,State} from '../bot-v2/types.js'
 import {HaikuPlanReader,adaptReader} from './haiku.js'
 import {rulesTurn,haikuTurn,resumePending} from './engine.js'
+import {tidy} from './segment.js'
 import type {Pending,PlanReader,PlanResult,Saved3,State3} from './types.js'
 
 type Tx=Pick<DB,'execute'>
@@ -101,10 +102,11 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{})}
-  const t=text||'[messaggio vuoto]'
+  // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
+  const t=tidy(text)||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
   let r=rulesTurn(state,t,snap,{voice:deps.voice})
-  if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),t,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap)}
+  if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap)}
   res=resumePending(r,older,snap)
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v3: '+errText(error)});await flushLog(tx,log)

@@ -1,4 +1,48 @@
-# Bot v3 — stato (aggiornato 03/11/2026 20:10, fine sessione — v3 ACCESO sul locale di prova per il numero di Manuel)
+# Bot v3 — stato (aggiornato 06/11/2026 11:05 — v232 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
+- **Online**: v232 (edge v230, sha `d4ca7e5c…`, verify-post matches:true, webhook 200 in eu-central-1 app ~350–680 ms). Delta sull'online v229: 124 righe,
+  SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
+  mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
+- **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.
+  Cartella di rilascio `~/.config/tako-webapp/release-v232/` (README, candidato, script `release-backend-v232.mjs` / `verify-post-v232.mjs`, fusione in `merge/`).
+- **Piano e scelte**: `docs/bot-v3/PIANO-PERFEZIONE-2026-11-06.md` (approvato da Manuel il 06/11; scelte §7 decise: Menu diversi ammessi, «annulla» disfa tutto il
+  piano, tetto 6, «sì» al piano scrive senza seconda conferma). Brain: `decisioni/2026-11-06-takomenu-bot-v3-piano-perfezione-scelte-delegate.md`.
+- **Prove**: `npx vitest run tests/bot-v3/` → 856 (corpus v2 675 attraverso il v3, 127 misti `V3R-1…113`, 40 proprietà, segmentatore, **fuzz 600 combinazioni**
+  `tests/bot-v3/fuzz.test.ts`, `BOT_V3_FUZZ_N=…`); `tests/bot-v2/` 1061; replay chat vere verde; tsc pulito; lazy-boot PASS.
+  Banco col modello vero (`BOT_V3_HAIKU_LIVE=1`, chiave in `~/.config/tako-webapp/anthropic.env`): 17/20, scarti solo semantici (swap ≡ togli+metti,
+  svuota+elenco ≡ elenco-sostituzione, «ciao, come va?» other → ora saltato); lettura a piano 1,1–4,2 s (media ~2 s), ~5,8k token/chiamata (cache).
+- **Fatto oggi (fase 0)**: schema corpus v3 accetta i Menu creati dalla chat (corpus «crea menu» v227); attese e testi fissi v3 sul layout v231 (titolo in grassetto);
+  `repeatOpen` toglie i paragrafi fissi del v2 per identità (dal v231 «*Non ho capito*» e gli esempi sono paragrafi separati); via 2 prove scratch orfane.
+- **Fatto oggi (fase 2, dal fuzz e dal banco vivo)**: (1) `other` di cortesia dal modello («ciao, come va?») non fa cadere il piano (`COURTESY`: ogni parola
+  di cortesia; «quella cosa di ieri» resta non capito); (2) **copertura** (`uncovered`): ogni pezzo che comincia una richiesta deve essere coperto da un passo
+  del modello per genere (verbo ↔ kind, `KIND_OF`) o per nome; un pezzo scoperto → «La parte «…» non l’ho capita: riscrivimela da sola» (nota sotto il piano o
+  sotto il passo), un solo `other` con pezzi scoperti → «Non ho capito una parte» (mai «Prego!»); (3) `tidy()` all'ingresso del v3 per le regole (spazi
+  doppi/tab → uno: «del  menu  giorno» diventava il piatto «Giorno»; «e finito» senza accento → «è»; cortesia in coda via) — il modello e la cronologia
+  vedono il testo com'è; (4) segmentatore: «1,20» non taglia; «e anche/ed anche/e pure» tagliano davanti a «è finito»; «e» nuda taglia davanti a «è finito»
+  se a sinistra c'è già un comando (`splitAvail`, ultima «e» utile); (5) l'intero «elenco» con Menu esplicito non vince su un pezzo senza Menu il cui
+  sottomenu non è in quel Menu («nei dolci metti il tiramisù a 5, nei contorni del menu cena metti patate lesse» = due passi); (6) «carote finite, poi
+  svuota i contorni» non è un conflitto §1.18: lo svuota vince (non nomina il piatto). Casi `V3R-104…113`.
+- **Fuzz**: 600 combinazioni (coppie/terne di 23 atomi puliti × 10 connettivi × 7 mutazioni): 585 ok, 10 al modello (regole non bastano: in produzione legge
+  Haiku), 4 domande di conflitto §1.18 (prezzo/finito poi togli lo stesso piatto: scelta del capitolato), 0 difetti. Seme fisso.
+
+## Prossimi passi (in ordine)
+1. **Fase 3 — chat vere**: ogni sera `tw-read.mjs <giorno> ce60ff85-57da-577d-aa39-aed9016d3ac8` (PortoFranco/Ale) e `26050ecd…` (prova): frasi miste vere →
+   `multi.json`; metriche: % messaggi multi-richiesta, % domande, % «non ho capito», % «annulla» entro 1 minuto. Primo errore grave → `pf-engine-v3.mjs off`.
+   Nota: alle 09:42 del 06/11 Ale ha mandato un media (locale ancora su v2): «Non ho capito» — i media non passano dal v3; verificare il percorso foto v228+.
+2. **Fase 4 — tempi**, solo tubatura (regola oro): dedupe ×4 e settings ×2 in un giro, snapshot prima e storico/proposte in parallelo con Haiku; obiettivo
+   2–3 s per turno scritto; p50/p95 prima/dopo sulla sequenza del 03/11 (locale di prova, numero di Manuel). Candidato a parte, un cambiamento per rilascio.
+3. **Fase 5 — gradini**: PortoFranco (in corso) → locale di prova (`qa-engine-v3.mjs on`) → Victoria di mattina con rilettura serale per una settimana → tutti
+   (`all-engine-v2.mjs` ha l'elenco; servirà un `all-engine-v3.mjs` con ritorno). Cancelli G1–G3 verdi prima di ogni gradino.
+4. Lettura a piano: `HAIKU_PLAN_MAX_TOKENS` 2000 → ~600 e schema più compatto (nessun effetto sui test; da misurare dal vivo).
+
+## Limiti noti (aggiornati)
+- «togli la lasagna e pasta e fagioli è finita»: `splitAvail` prende l'ultima «e» → «togli la lasagna e pasta» + «fagioli è finita»: i pezzi non hanno effetto,
+  il piano decade e decide Haiku (come prima). «pasta e fagioli è finita» da sola resta intera.
+- La copertura (`uncovered`) è conservativa: verbo non in tabella = coperto; cerca perdite, non le inventa.
+- Vale ancora: piatto creato e toccato nello stesso messaggio (si ferma e lo dice); con un piano di Haiku aperto, un altro piano lo sostituisce.
+
+# (storico) stato al 03/11/2026 20:10 — v3 acceso sul locale di prova per il numero di Manuel
 
 ## Handoff (fine sessione 03/11 sera)
 - **Online**: v225 (20:00, verify-post matches:true; v224 alle 19:53). v3 dentro, acceso SOLO su «Tako · Verifica web» (`botEngine='v3'`); 76 locali + Victoria

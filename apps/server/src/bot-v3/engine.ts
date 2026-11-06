@@ -34,6 +34,9 @@ const sameAsk=(a:State3,b:State3)=>{const strip=(x:any)=>{const {prev:_p,...r}=x
 /** stati «liberi»: una domanda in coda può tornare subito */
 const FREE=(s:State3)=>s.kind==='idle'||s.kind==='names_ctx'
 /** pezzi di sola cortesia («Ciao, togli…», «ok, mandami…», «grazie»): si saltano SEMPRE, anche se il v2 li leggerebbe come «sì» (ok/va bene) */
+/** pezzo di sola cortesia o chiacchiera («ciao, come va?», «tutto bene», «grazie mille»): ogni parola è di cortesia. «quella cosa di ieri» NO: è una richiesta non capita */
+const COURTESY_WORDS=new Set('ciao salve buongiorno buon giorno buonasera buona sera pomeriggio notte buonanotte grazie ok okay perfetto va vada bene benissimo senti scusa scusami allora ecco dai per favore piacere come stai sta tutto mille tante a te e tu anche io sto ottimo grande top super saluti presto dopo lavoro giornata serata ti saluto un attimo aspetta eccomi ci sono sono qui ehi hey oh ah'.split(' '))
+const COURTESY=(()=>{const rx={test:(f:string)=>{const ws=f.split(' ').filter(Boolean);return ws.length>0&&ws.every(w=>COURTESY_WORDS.has(w))}};return rx})()
 const CHIT=/^(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|grazie|ok|okay|perfetto|va bene|bene|senti|scusa|scusami|allora|ecco|dai|per favore|grazie mille)(?:\s+(?:mille|tante|ancora|ciao|grazie|a te|allora|dai|bene|tutto|perfetto|ok))*[!.]*$/
 /** schede che devono produrre un effetto (azione, PDF o domanda nuova): se dalle regole non producono niente, il pezzo era tagliato male */
 const EFFECTFUL=new Set(['clear','list','swap','remove','restore','delete_menu','pdf','price','availability','formula_price','correction','move_recent'])
@@ -92,7 +95,7 @@ function conflicts(prev:MenuAction[],deleted:Deleted[],it:Intent,r:StepResult,sn
  const seen=new Map(prev.map(a=>[key(a),val(a)] as const).filter(([k])=>k))
  for(const a of r.actions){const x=a as any,k=key(a)
   if(x.id&&deleted.some(d=>d.id===x.id))add(deleted.find(d=>d.id===x.id)!.name)
-  if(a.kind==='delete'&&prev.some(p=>(p as any).id===x.id))add(snap.items.find(i=>i.id===x.id)?.name) // «la caprese a 12, togli la caprese»
+  if(a.kind==='delete'&&it.kind!=='clear'&&prev.some(p=>(p as any).id===x.id))add(snap.items.find(i=>i.id===x.id)?.name) // «la caprese a 12, togli la caprese» (uno «svuota i contorni» dopo «carote finite» invece vince: non nomina il piatto, 06/11)
   if(k&&seen.has(k)&&seen.get(k)!==val(a))add(snap.items.find(i=>i.id===x.id)?.name)}
  return out}
 
@@ -193,7 +196,10 @@ function wholeWins(whole:Intent,pieces:Intent[],st:State,snap:Snapshot,complete=
  if(whole.kind==='swap'){const outs=pieces.flatMap(p=>p.kind==='remove'?p.names:p.kind==='swap'?p.out:[]),ins=pieces.flatMap(p=>p.kind==='list'?p.lists.flatMap(l=>l.names):p.kind==='swap'?p.in:[])
   ok=ks.every(k=>k==='remove'||k==='list'||k==='swap')&&covers(whole.out,outs)&&covers(outs,whole.out)&&covers(whole.in,ins)&&covers(ins,whole.in)} // «nei dolci» non è un piatto da togliere
  else if(whole.kind==='delete_menu')ok=ks.every(k=>k==='delete_menu'||k==='clear')&&sameMenu
- else if(whole.kind==='list'||whole.kind==='clear')ok=ks.every(k=>k==='list'||k==='clear')&&sameMenu&&covers(namesOf(whole),pieces.flatMap(namesOf))
+ else if(whole.kind==='list'||whole.kind==='clear'){const wm=resolveMenu((whole as any).menu??null,snap,{ctxMenuId:snap.ctxMenuId});const wname=wm.kind==='one'?wm.menu.name:null
+  // «nei dolci metti il tiramisù a 5, nei contorni del menu cena metti patate lesse»: i Dolci non sono nella Cena → due passi (il pezzo senza Menu si risolve da solo)
+  const sectionsOk=!wname||pieces.every(p=>p.kind!=='list'||p.lists.every(l=>!l.section||snap.sections.some(x=>x.menu===wname&&plain(x.name)===plain(l.section))))
+  ok=ks.every(k=>k==='list'||k==='clear')&&sameMenu&&sectionsOk&&covers(namesOf(whole),pieces.flatMap(namesOf))}
  else if(whole.kind==='correction'||whole.kind==='move_recent')ok=true
  if(!ok)return false // l'intero deve coprire ogni nome letto dai pezzi: «torta di mele a 5 e metti la panna cotta a 4» non può perdere la torta
  return !noEffect(whole,st,step(st,whole,snap))}
@@ -285,6 +291,31 @@ export function rulesTurn(state:State3,text:string,snap:Snapshot,o:{voice?:boole
   if(whole&&(st.kind==='ask_menu'||st.kind==='ask_dish')&&startsRequest(text)&&(whole.kind==='number'||whole.kind==='all')){const w2=readRules(text,snap,under(st));if(w2&&w2.kind!=='other'){const r=fold(under(st),snap,1,()=>w2)!;const inh=inherited(st,snap);return inh?{...r,pending:[...r.pending,inh]}:r}}
   return whole?fold(st,snap,1,()=>whole):null})}
 
+/** Copertura (06/11, contabilità delle richieste): ogni pezzo del messaggio che COMINCIA una richiesta deve essere coperto da almeno un passo letto dal
+ * modello, per genere (il verbo del pezzo ↔ il kind del passo) o per nome (un nome del passo compare nel pezzo). Un pezzo scoperto è una richiesta che
+ * il modello ha fuso o perso: non si inventa e non si tace, si dice («La parte «…» non l’ho capita»). Conservativo: verbo sconosciuto = coperto. */
+const KIND_OF:[RegExp,string[]][]=[
+ [/\b(?:mand\w*|invi\w*|stamp\w*|fammi\s+(?:vedere|avere)|pdf)\b/,['pdf']],
+ [/\b(?:finit\w*|esaurit\w*|terminat\w*|tornat\w*|disponibil\w*)\b/,['availability']],
+ [/\bsvuot\w*/,['clear','list','delete_menu']],
+ [/\b(?:elimin\w*|cancell\w*)/,['delete_menu','remove','clear']],
+ [/\b(?:togli\w*|toglie\w*|lev[aio]\w*|rimuov\w*|nascond\w*|segn\w*)/,['remove','swap','clear','list','availability']],
+ [/\b(?:mett\w*|inser\w*|aggiung\w*|rimett\w*|riaggiung\w*|riattiv\w*)/,['list','swap','restore','availability','price','formula_price']],
+ [/\b(?:sostitu\w*|cambi\w*|rinomin\w*)/,['swap','list','price','rename','formula_price']],
+ [/\b(?:aument\w*|alz\w*|abbass\w*|diminu\w*)|\ba\s+\d/,['price','formula_price','list']],
+ [/\b(?:dimmi|dicci|quanto|quali|cosa\s+c|c\s?[eé]\b|ci\s+sono)/,['ask_info']],
+ [/\bannull\w*/,['undo']],
+ [/\bspost\w*/,['move_recent','correction']]]
+const stepNames=(s:Intent):string[]=>{const x=s as any;return [x.name,...(x.names??[]),...(x.out??[]),...(x.in??[]),...(x.keep??[]),...(Array.isArray(x.sections)?x.sections:[]),...(((x.lists??[]) as any[]).flatMap(l=>[...(l.names??[]),l.section]))].filter((n:unknown):n is string=>typeof n==='string'&&!!n)}
+const sigWords=(t:string)=>new Set(plain(t).split(' ').filter(w=>w.length>=4))
+export function uncovered(pieces:string[],steps:Intent[],_snap:Snapshot):string[]{
+ if(pieces.length<2)return []
+ const kinds=new Set<string>(steps.map(s=>s.kind)),names=steps.flatMap(stepNames)
+ return pieces.filter(p=>{const f=plain(p);if(!startsRequest(p)||CHIT.test(f))return false
+  const classes=KIND_OF.filter(([rx])=>rx.test(f)).flatMap(([,ks])=>ks);if(!classes.length)return false
+  if(classes.some(k=>kinds.has(k)))return false
+  const pw=sigWords(p);return !names.some(n=>f.includes(plain(n))||[...sigWords(n)].some(w=>pw.has(w)))})}
+
 /** Turno col piano letto da Haiku: un passo → `step()` del v2 (con le sue conferme §7.25); più passi → domanda numerata, si fa tutto al «sì» (§1.17). */
 export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot):PlanResult{
  let steps=steps0
@@ -298,6 +329,13 @@ export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot
   if(!rest.length)return fixed(R3.PLAN_LEFT,prev,snap) // «sì ma lascia la caprese» letto come [yes]: niente da fare, il piano cade
   steps=rest}
  return withPlanOpen(state,snap.now,st=>{
+  const pieces=segment(text)
+  // cortesia letta «other» dal modello («ciao, come va? mandami il menu cena» → [other, pdf]): i passi `other` che corrispondono a pezzi senza richiesta
+  // né piatto si saltano, come i pezzi di sola cortesia delle regole; mai se non resta nessun passo
+  {const chatty=pieces.filter(p=>COURTESY.test(plain(p))).length
+   const others=steps.filter(s=>s.kind==='other').length;if(others&&others<steps.length&&others<=chatty)steps=steps.filter(s=>s.kind!=='other')}
+  // copertura: un pezzo-richiesta che nessun passo copre si nomina nella risposta (mai perso in silenzio, mai inventato)
+  const lost=uncovered(pieces,steps,snap),withLost=(r:PlanResult)=>lost.length?{...r,reply:R3.addNote(r.reply,R3.partLost(lost))}:r
   // «Vuoi svuotare o eliminare?» + frase libera che il modello non legge («non eliminarlo», «aspetta, prima elimina il merluzzo…»): il v2 deciderebbe
   // dalla sola presenza di «svuot»/«elimin» nel testo. Qui si richiede la risposta, mai una scelta per il titolare
   // il modello non ha letto (errore, timeout, risposta vuota: fiducia 0): meglio la lettura intera delle regole che «Prego!»/«Ciao!» su un comando
@@ -309,10 +347,12 @@ export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot
     const names=st.options.map(id=>snap.menus.find(m=>m.id===id)?.name).filter((n):n is string=>!!n);return fixed(R.notUnderstood(names[0]),st,snap)}
    // un comando chiaro letto dal modello («basta caprese da oggi»): si fa sotto la domanda, che torna dopo (mai buttato, mai una scelta per il titolare)
    if(long&&steps.length===1&&!ANSWERS.has(k)&&k!=='clear'&&k!=='delete_menu'){const r=fold(under(st),snap,1,()=>steps[0]!)!,inh=inherited(st,snap);return inh?{...r,pending:[...r.pending,inh]}:r}}
-  if(steps.length<=1)return fold(st,snap,1,()=>steps[0]??{kind:'other',text,confidence:0,source:'haiku'})
+  // il modello non ha letto (fiducia 0) e nel messaggio ci sono pezzi-richiesta scoperti: mai la risposta di cortesia del v2 («Prego!» a «…grazie»)
+  if(steps.length===1&&steps[0]!.kind==='other'&&lost.length)return withLost(fixed(R3.PLAN_UNCLEAR,st,snap)) // un solo «other» con pezzi-richiesta scoperti: il modello non ha letto le richieste (fallito o no)
+  if(steps.length<=1)return withLost(fold(st,snap,1,()=>steps[0]??{kind:'other',text,confidence:0,source:'haiku'})!)
   if(steps.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
   if(steps.some(s=>s.kind==='other'||!(s.confidence>=0.8)))return fixed(R3.PLAN_UNCLEAR,st,snap)
-  return plan(st,steps,snap)})!}
+  return withLost(plan(st,steps,snap))})!}
 
 /** Il bot è libero e ci sono domande in coda dai turni prima (le più vecchie prima): la prima torna subito, rigenerata sullo snapshot di adesso (§1.16);
  * se il bot non è libero, lo dice. `snap` = snapshot PRIMA del turno (le azioni di `r` vengono applicate qui). */
