@@ -351,7 +351,7 @@
       "same": true,
       "reply": [
        "Ho capito così, in ordine",
-       "Merluzzo in umido\\* finito",
+       "Segno finito: \\*Merluzzo in umido\\*",
        "Non sono sicuro di «quella cosa di ieri»"
       ]
      }
@@ -1543,7 +1543,7 @@
       "same": true,
       "reply": [
        "Ho capito così, in ordine",
-       "Svuoto \\*Contorni\\* del \\*Menu Cena\\*"
+       "Svuoto i \\*Contorni\\* del \\*Menu Cena\\*"
       ]
      }
     }
@@ -4068,7 +4068,7 @@
       "noModel": true,
       "pdf": true,
       "reply": [
-       "Riprendo: Svuoto \\*Secondi\\*",
+       "Riprendo: Svuoto i \\*Secondi\\*",
        "Nel \\*Menu Giorno\\* o nel \\*Menu Cena\\*"
       ]
      }
@@ -5079,7 +5079,7 @@
       "reply": [
        "Ho capito così, in ordine",
        "1\\. Tolgo \\*Caprese\\*",
-       "Su \\*Bruschetta\\* mi dici due cose diverse \\(7 € e 8 €\\)"
+       "Su \\*Bruschetta\\* mi dici due cose diverse \\(a 7 € e a 8 €\\)"
       ],
       "notReply": [
        "Non ho capito una parte",
@@ -5264,7 +5264,7 @@
        "Menu Giorno › Secondi › Merluzzo in umido": false
       },
       "reply": [
-       "Per «svuotare \\*Primi\\*»:",
+       "Per «svuotare i \\*Primi\\*»:",
        "Menu Giorno\\* o nel \\*Menu Cena"
       ]
      }
@@ -5403,7 +5403,7 @@
       "reply": [
        "1\\. Tolgo \\*Zucchine trifolate\\*",
        "2\\. \\*Margherita\\* a 8 €",
-       "3\\. \\*Siciliana\\* finito",
+       "3\\. Segno finito: \\*Siciliana\\*",
        "4\\. .*PDF"
       ],
       "notReply": [

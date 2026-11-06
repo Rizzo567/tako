@@ -1,4 +1,10 @@
-# Bot v3 — stato (aggiornato 06/11/2026 12:55 — v239 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 13:05 — v240 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 13:00 — v240 online (edge v238, sha `9e267005…`): lotto 2 della batteria di revisione
+- Chiusi tutti i 10 bloccanti e i 26 alti del report (`docs/bot-v3/REVISIONE-2026-11-06.md`, colonna «Esito»); dei 31 medi restano quelli di sola forma (elencati in coda al report).
+- Prove: 889/889, fuzz 0/600, 0/250, vocali 0/300, tsc, lazy-boot; casi del revisore 1: 32/33. Delta 151 righe solo v3. Ritorno `release-v239/`.
+- Da decidere con Manuel: «nascondi X» = togliere (v2 oggi) o segnare finito; cambi di prezzo relativi su un sottomenu («abbassa tutte le pinse di un euro»).
+
 
 ## 06/11 12:50 — v239 online (edge v237, sha `087d4668…`): lotto 1 della batteria di revisione
 - Batteria: 4 revisori Opus 5.5 (561 conversazioni) → 10 bloccanti, 26 alti, 31 medi; report e piano in `docs/bot-v3/REVISIONE-2026-11-06.md`, rapporti completi in
@@ -78,7 +84,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v239 (edge v237, sha `087d4668…`; prima v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v240 (edge v238, sha `9e267005…`; prima v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

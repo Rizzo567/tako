@@ -23,6 +23,10 @@ export const planUnclear=(what0:string[])=>{const what=[...new Set(what0)];retur
 /** 06/11 giro 5: i passi incerti del modello si chiedono a parte, il resto va avanti */
 export const planUnsure=(what:string[])=>'Non sono sicuro di '+andList([...new Set(what)].map(w=>'«'+w.slice(0,80)+'»'))+': questa parte non la faccio, riscrivimela da sola.'
 export const planConflict=(name:string,what:string[])=>'Su *'+name+'* mi dici due cose diverse ('+andList(what)+'): questa parte non la faccio, riscrivimela con quella giusta.'
+/** domanda in coda scaduta (A16) e piano scaduto (A23): si dice */
+export const expiredQuestion=(what:string)=>'La domanda su «'+what+'» che ti avevo promesso è scaduta (sono passati più di 10 minuti): se serve, riscrivimela.'
+export const PLAN_EXPIRED='*Non ho fatto niente*\n\nLe modifiche che ti avevo elencato sono scadute (più di 10 minuti): non ho scritto niente.\n\nSe servono ancora, rimandami il messaggio.'
+export const pdfOldPrice=(what:string)=>'Il PDF di adesso ha ancora il prezzo vecchio di '+what+': te lo rimando quando mi confermi.'
 export const PLAN_UNCLEAR='*Non ho capito una parte*\n\nNel messaggio c’è una parte che non ho capito, quindi non ho fatto niente.\n\nMandami le richieste una per messaggio, per esempio «togli la lasagna» e poi «mandami il menu».'
 export const PLAN_DROPPED='*Lascio stare*\n\nOk, lascio stare: non ho fatto niente.'
 export const PLAN_YES_OR_NO='Qui mi serve solo *sì* o *no*:'
@@ -34,16 +38,18 @@ export const UNDO_AFTER_PLAN='Se vuoi tornare indietro sull’ultima modifica sc
 /** 06/11 giro 2: una domanda che segue altre azioni (o torna dalla coda) dice DI COSA parla: «Per «svuotare i *Primi*»: nel Menu Giorno o nel Menu Cena?» */
 export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
  switch(i.kind){
-  case 'clear':return i.sections==='all'?'svuotare tutto il '+(menuOf(i.menu,snap)||'Menu'):'svuotare '+andList(i.sections.map(star))
+  case 'clear':return i.sections==='all'?'svuotare tutto il '+(menuOf(i.menu,snap)||'Menu'):'svuotare '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))
   case 'list':return 'mettere '+andList(i.lists.flatMap(l=>l.names).slice(0,4).map(star))+(i.lists[0]?.section?' nei '+star(i.lists[0].section):'')
   case 'remove':return 'togliere '+andList(i.names.map(n=>star(inCarta(n,snap))))
   case 'swap':return 'togliere '+andList(i.out.map(star))+' e mettere '+andList(i.in.map(star))
   case 'price':return star(inCarta(x.name,snap))+' a '+eur(x.price)
-  case 'availability':return star(inCarta(x.name,snap))+(x.available===false?' finito':' di nuovo disponibile')
+  case 'availability':return (x.available===false?'segnare finito ':'rimettere disponibile ')+star(inCarta(x.name,snap))
   case 'delete_menu':return 'eliminare il '+(menuOf(i.menu,snap)||'Menu')
   case 'pdf':return 'il PDF del menu'
   case 'formula_price':return 'il prezzo delle opzioni'
   default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
+/** articolo di un sottomenu: «i Primi», «gli Antipasti», «le Pizze», «la Caffetteria», «il Brunch» */
+export const artOf=(n:string)=>{const f=plain(n),w=f.split(' ')[0]??'';const vow=/^[aeiou]/.test(w),sImp=/^(?:s[^aeiou]|z|gn|ps|x|y)/.test(w);if(f.endsWith('i'))return (vow||sImp)?'gli':'i';if(f.endsWith('e'))return 'le';if(f.endsWith('a'))return vow?'l’':'la';return (vow||sImp)?'lo':'il'}
 export const about=(subject:string)=>'Per «'+subject+'»:'
 /** mette «Per «…»:» davanti al primo paragrafo-domanda di una risposta (se non c'è già) */
 export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply
@@ -70,10 +76,11 @@ export const restUnread=(part:string)=>'Il resto del messaggio («'+part.slice(0
 const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
 const star=(x:string)=>'*'+x+'*'
 function menuOf(pick:MenuPick|'all'|{ids:string[]}|undefined,snap:Snapshot):string{
- if(!pick){const r=resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId});return r.kind==='one'?menuLabel(r.menu.name)+' (non l’hai detto: è quello di cui parliamo)':r.kind==='ask'?'Menu da dirmi (ti chiedo quale)':''}
+ if(!pick){const r=resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId});return r.kind==='one'?menuLabel(r.menu.name)+' (quello di cui parliamo)':r.kind==='ask'?'Menu da dirmi (ti chiedo quale)':''}
  if(pick==='all')return 'tutti i Menu'
  if('ids' in pick)return andList(pick.ids.map(id=>menuLabel(snap.menus.find(m=>m.id===id)?.name??'Menu')))
  if('id' in pick){const m=snap.menus.find(x=>x.id===pick.id);return m?menuLabel(m.name):''}
+ const r=resolveMenu(pick,snap);if(r.kind==='one')return menuLabel(r.menu.name) // il nome vero del Menu, non l'alias (M5)
  const a=pick.alias;return a==='pranzo'?'Menu di pranzo':a==='giorno'?'Menu del giorno':a==='cena'?'Menu di cena':a==='sera'?'Menu di stasera':'Menu «'+a+'»'}
 /** «del Menu X» solo dove il Menu conta (svuota, elenchi, PDF, elimina): togli/prezzo/finito cercano il piatto per nome in tutta la carta */
 const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!need)return '';const m=menuOf(pick,snap);return m?' del '+m:''}
@@ -88,7 +95,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
  // elenco senza Menu: se il sottomenu nominato esiste in UN solo Menu, è quello (06/11: «Nei *Dolci* del Menu da dirmi» diventava «Alla carta» dopo il «sì»)
  if(i.kind==='list'&&!i.menu&&!snap.ctxMenuId){const secs=i.lists.map(l=>l.section).filter((x):x is string=>!!x);if(secs.length){const menus=new Set(snap.sections.filter(x=>secs.some(sc=>plain(x.name)===plain(sc))).map(x=>x.menu));if(menus.size===1){const m=snap.menus.find(x=>x.name===[...menus][0]);if(m)i={...i,menu:{id:m.id}} as Intent}}}
  switch(i.kind){
-  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(star))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
+  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
   case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
@@ -97,7 +104,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'pdf':{const ctx=!i.menu&&snap.ctxMenuId?resolveMenu(null,snap,{ctxMenuId:snap.ctxMenuId}):null;const mm=i.menu?menuOf(i.menu,snap):ctx&&ctx.kind==='one'?menuLabel(ctx.menu.name):'' // 06/11: il Menu del passo prima vale anche per il PDF
    return 'Ti mando il PDF'+(mm?' del '+mm:' del menu (ti chiedo quale)')}
   case 'price':return star(i.name)+' a '+eur(i.price)+inMenu(i.menu,snap)
-  case 'availability':return star(i.name)+(i.available?' di nuovo disponibile':' finito')+inMenu(i.menu,snap)
+  case 'availability':return (i.available?'Torna disponibile: ':'Segno finito: ')+star(i.name)+inMenu(i.menu,snap)
   case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')
   case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
   case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price):' (ti chiedo il prezzo)')

@@ -5,7 +5,7 @@ Metodo: quattro revisori indipendenti con perimetri disgiunti (segmentatore/test
 solo lettura dei sorgenti e prove scratch sul motore reale (menu Victoria, lettore Haiku finto; 6 prove col lettore vero e API finta). Ogni difetto è riprodotto
 con l'output copiato. I rapporti completi: `scratchpad/review-{1,2,3,4}-*.md` della sessione (copiati in `docs/bot-v3/revisione-2026-11-06/`).
 Stato: colonna «Esito» aggiornata man mano (FATTO = corretto, provato, online; PIANO = correzione decisa, da fare; SCELTA = comportamento documentato).
-**Lotto 1 (v239, 06/11 12:50)**: tutti i 10 bloccanti e 16 alti corretti; 889/889, fuzz 0/600, 0/250, 0/300; casi del revisore 1: 24/33 verdi (erano 0/33). Lotto 2 = alta restanti + medi.
+**Lotto 1 (v239, 06/11 12:50)**: tutti i 10 bloccanti e 16 alti corretti; 889/889, fuzz 0/600, 0/250, 0/300; casi del revisore 1: 24/33 verdi (erano 0/33). **Lotto 2 (v240, 06/11 13:00)**: tutti gli alti restanti + i medi che toccano il menu o le domande (grammatica «Segno finito: *X*», «Svuoto i *Primi*», nomi veri dei Menu, «tutti» col piano, >12 passi, passi identici, «in umido» a voce, «?!…» separano, elenco per riga, «basta così», «8 euro e 50»). Restano medi di sola forma: titoli multipli in una risposta, «Attenzione» senza piatti, «1 di N» senza la coda vecchia, «Sono i piatti che mi hai mandato prima» su uno svuota, nota «(ti chiederò conferma)» nel piano, piatto creato e toccato annunciato nel piano, nomi storpiati nel piano, «c'è X? togli Y» scritto.
 
 ## Bloccanti (scrittura sbagliata o richiesta persa in silenzio)
 | # | Dove | Difetto | Causa | Correzione | Esito |
@@ -30,25 +30,25 @@ Stato: colonna «Esito» aggiornata man mano (FATTO = corretto, provato, online;
 | A4 | segm. | «no, togli la caprese» / «sì, togli la caprese» senza niente aperto → testo contraddittorio | da stato libero «sì/no» iniziale si salta come cortesia | FATTO v239 |
 | A5 | modello | `impliedMenu`/`inCarta` prendono il primo omonimo: piano «PDF del Menu Giorno», al sì PDF Alla carta | nessun Menu implicito se il nome è in più Menu | FATTO v239 |
 | A6 | modello+piega | conflitti §1.18 inventati fra piatti diversi con una parola in comune («insalata mista»/«insalata verde», «bruschetta»/«bruschetta victoria») | conflitto solo su piatto risolto (esatto o unico); vicinanza di parole solo se il nome non è in carta | FATTO v239 |
-| A7 | modello | «togli X» + «metti X altrove» passa nel piano e al sì è rifiutato | conflitto rilevato nel piano anche per elenchi/swap.in | PIANO lotto 2 |
+| A7 | modello | «togli X» + «metti X altrove» passa nel piano e al sì è rifiutato | conflitto rilevato nel piano anche per elenchi/swap.in | FATTO v240 |
 | A8 | modello | in produzione `other.text` = messaggio intero → «Non sono sicuro di «<tutto il messaggio>»» | se il testo coincide col messaggio: «una parte del messaggio» | FATTO v239 |
 | A9 | modello | «fai tutto senza/meno la caprese» letto `[yes]` → caprese eliminata | `YES_HEDGED` + senza/meno/escluso/salvo/a parte/fuorché | FATTO v239 |
 | A10 | modello | «sì, e …» del modello porta un `other` nel piano esteso; al sì il v2 lo esegue | piano esteso solo coi passi sicuri + nota | FATTO v239 |
 | A11 | piega | proposta scavalcata da una domanda va in coda E resta sotto: al sì «Non ho fatto…», al no torna | non accodare la proposta se è già sotto la domanda | FATTO v239 |
-| A12 | piega | domanda ereditata chiusa da un pezzo non primo torna dalla coda («Quale Tagliata?» dopo averla già tolta) | valutare `closedNow` su ogni pezzo e togliere `inh0` dalla coda | PIANO lotto 2 |
-| A13 | piega | «svuota i dolci e svuota i primi del menu cena» → l'intero mette i Dolci nella Cena | `sectionsOk` anche per i pezzi `clear` | PIANO lotto 2 |
-| A14 | piega | «svuota i contorni del menu cena e togli l'insalata mista» → falso conflitto (altre Insalate miste esistono) | conflitto per nome solo se nessun piatto rimasto ha quel nome | PIANO lotto 2 |
+| A12 | piega | domanda ereditata chiusa da un pezzo non primo torna dalla coda («Quale Tagliata?» dopo averla già tolta) | valutare `closedNow` su ogni pezzo e togliere `inh0` dalla coda | FATTO v240 |
+| A13 | piega | «svuota i dolci e svuota i primi del menu cena» → l'intero mette i Dolci nella Cena | `sectionsOk` anche per i pezzi `clear` | FATTO v240 |
+| A14 | piega | «svuota i contorni del menu cena e togli l'insalata mista» → falso conflitto (altre Insalate miste esistono) | conflitto per nome solo se nessun piatto rimasto ha quel nome | FATTO v240 |
 | A15 | piega | «togli la caprese e togli la caprese» → «non ho capito» | pezzi/passi identici → uno solo (§1.18) | FATTO v239 |
-| A16 | piega | domanda promessa «te la faccio dopo» scade in silenzio | dirlo: «la domanda su «…» è scaduta: riscrivimela se serve» | PIANO lotto 2 |
+| A16 | piega | domanda promessa «te la faccio dopo» scade in silenzio | dirlo: «la domanda su «…» è scaduta: riscrivimela se serve» | FATTO v240 |
 | A17 | piega+testi | «Per «…»:» appeso in cima senza la sua domanda; «annulla» fra soggetto e domanda | il soggetto è parte della domanda in `stripQuestions`/`stripToQuestions`/`isQuestion`/`addNote` | FATTO v239 |
 | A18 | voce | «ok sì» / «ok si» / «ok fallo» col piano aperto → piano buttato | `answerPlan`: ripiego `readRules` per yes/no | FATTO v239 |
 | A19 | voce | «no togli la bruschetta…» / «sì ma togli anche X» a voce → passo finto «Lascio stare/Confermo quello che avevo proposto» nel piano | `answerPlan` taglia con `{voice}`; `plan()` scarta yes/no/number senza niente a cui rispondere | FATTO v239 |
-| A20 | voce | risposta alla domanda aperta + richiesta a voce («uno e mandami il menu cena») → «Rispondo «1» alla domanda di prima», al sì persa | a voce con domanda aperta: la risposta si applica subito, il resto va nel piano | PIANO lotto 2 |
-| A21 | voce | piano «Svuoto Primi del Menu da dirmi (ti chiedo quale)», al sì svuota la Cena senza chiedere (cronologia col vocale) | fissare nel piano il Menu descritto; al sì cronologia filtrata a prima del piano | PIANO lotto 2 |
-| A22 | coda | domanda in coda rigiocata con la cronologia nuova cambia senso | `activate`: `history` filtrata a prima di `q.at` | PIANO lotto 2 |
-| A23 | voce | piano scaduto → «Non c'è niente da confermare» senza dire che non è stato fatto | testo dedicato per `ask_plan` scaduto | PIANO lotto 2 |
+| A20 | voce | risposta alla domanda aperta + richiesta a voce («uno e mandami il menu cena») → «Rispondo «1» alla domanda di prima», al sì persa | a voce con domanda aperta: la risposta si applica subito, il resto va nel piano | FATTO v240 |
+| A21 | voce | piano «Svuoto Primi del Menu da dirmi (ti chiedo quale)», al sì svuota la Cena senza chiedere (cronologia col vocale) | fissare nel piano il Menu descritto; al sì cronologia filtrata a prima del piano | FATTO v240 |
+| A22 | coda | domanda in coda rigiocata con la cronologia nuova cambia senso | `activate`: `history` filtrata a prima di `q.at` | FATTO v240 |
+| A23 | voce | piano scaduto → «Non c'è niente da confermare» senza dire che non è stato fatto | testo dedicato per `ask_plan` scaduto | FATTO v240 |
 | A24 | piega | «…metti il tiramisù a 5 e mandamelo» → piatto «Tiramisù a 5 e mandamelo», PDF perso | un pezzo non letto che comincia una richiesta e non è un piatto in carta → l'intero non vince (decide il modello) | FATTO v239 |
-| A25 | piega | prezzo opzione + PDF: PDF col prezzo vecchio senza avviso | `missing` anche per `ask_confirm` su `formula_price`; riga nel piano «(ti chiederò conferma)» | PIANO lotto 2 |
+| A25 | piega | prezzo opzione + PDF: PDF col prezzo vecchio senza avviso | `missing` anche per `ask_confirm` su `formula_price`; riga nel piano «(ti chiederò conferma)» | FATTO v240 |
 | A26 | piega | «Quale Tagliata?» senza istruzioni, «2» non capito | = B8 | FATTO v239 |
 
 ## Media (testo, grammatica, falsi allarmi, limiti noti)

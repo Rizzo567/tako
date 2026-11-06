@@ -7,7 +7,7 @@ export type {Intent,Snapshot,State,StepResult,Reader,Recent,Saved} from '../bot-
 /** Tetto dei passi in un messaggio (§1.12): oltre → «Mandamelo in due messaggi», nessuna azione. */
 export const MAX_STEPS=6
 /** §1.17: piano letto dal modello con più passi → si mostra numerato e si scrive solo al «sì». `prev` = proposta / sottomenu appena svuotato da ripristinare. */
-export type AskPlan={kind:'ask_plan',steps:Intent[],question:string,prev?:State}
+export type AskPlan={kind:'ask_plan',steps:Intent[],question:string,prev?:State,/** quando è stato mostrato: al «sì» la cronologia vale solo fino a qui (A21) */at?:number}
 export type State3=State|AskPlan
 /** §1.16: domanda posta in questo turno e scavalcata da un comando successivo dello stesso messaggio: si ripropone appena il bot è libero. */
 export type Pending={/** la scheda che ha fatto la domanda: quando torna si rigioca A SECCO (solo per il testo fresco; se scriverebbe, vale lo stato salvato) */intent?:Intent,/** lo stato da rimettere (senza il contesto di allora) */state:State3,/** solo i paragrafi della domanda */question:string,/** Menu di contesto quando è stata posta: il rigioco usa quello, non quello creato dai passi dopo */ctxMenuId?:string,/** quando è stata posta: vale 10 minuti come le altre domande (§7.28) */at:number}

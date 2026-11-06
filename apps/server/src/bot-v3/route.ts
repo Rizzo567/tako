@@ -26,6 +26,9 @@ import type {Intent,Reader,Recent,Saved,Snapshot,State} from '../bot-v2/types.js
 import {HaikuPlanReader,adaptReader} from './haiku.js'
 import {rulesTurn,haikuTurn,resumePending} from './engine.js'
 import {tidy} from './segment.js'
+import * as R3 from './replies.js'
+import * as R from '../bot-v2/replies.js'
+import {plain as plainText} from '../lib/twilio-menu-ai.js'
 import type {Pending,PlanReader,PlanResult,Saved3,State3} from './types.js'
 
 type Tx=Pick<DB,'execute'>
@@ -95,6 +98,8 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   // la domanda sul piano scade a 10 minuti come le altre (expireState) e con lei anche ciò che teneva sotto: un «sì» tardivo non deve scrivere una proposta che il titolare non ha più davanti
   // domande scavalcate nei turni prima: ognuna vale 10 minuti da quando è stata posta (§7.28)
   older=(saved?.pending??[]).filter(p=>fresh(p.at,PENDING_MS,now))
+  const expiredQ=(saved?.pending??[]).filter(p=>!fresh(p.at,PENDING_MS,now)) // A16: una domanda promessa che scade si dice
+  const planExpired=!!saved&&saved.state.kind==='ask_plan'&&state.kind!=='ask_plan' // A23: un piano scaduto si dice (al «sì» tardivo)
   const expiredProposal=!!saved&&saved.state.kind==='propose'&&now-saved.at>STATE_TTL_MS
   let history:Snapshot['history']=[];try{history=(await sqlBrainStore(tx).readHistory(ctx.tenant,ctx.phone,now)).filter(h=>now-h.at<=HISTORY_MS).map(h=>({role:h.role==='bot'?'bot' as const:'owner' as const,text:h.text,at:h.at}))}catch{}
   // col piano aperto il «sì» riesegue elenchi e correzioni: il lessico serve come se il messaggio fosse scritto ora
@@ -108,6 +113,9 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   let r=rulesTurn(state,t,snap,{voice:deps.voice})
   if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap,{voice:deps.voice})}
   res=resumePending(r,older,snap)
+  {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
+   for(const q of expiredQ){const what=q.intent?R3.subjectOf(q.intent,snap):(q.question?.split('\n')[0]??'');if(what)notes.push(R3.expiredQuestion(what))}
+   if(notes.length)res={...res,reply:R.join(planExpired&&notes[0]===R3.PLAN_EXPIRED?[notes[0],res.reply,...notes.slice(1)]:[res.reply,...notes])}}
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v3: '+errText(error)});await flushLog(tx,log)
   return V3_FAILED}

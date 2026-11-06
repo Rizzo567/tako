@@ -34,7 +34,7 @@ export function planRequestBody(text:string,snap:Snapshot,state:State3,o:HaikuBo
 /** `{steps}` di Haiku → passi validi, oppure null se anche uno solo è incoerente. */
 export function parsePlan(raw:unknown,text:string,snap:Snapshot):Intent[]|null{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null
- const steps=(raw as any).steps;if(!Array.isArray(steps)||!steps.length||steps.length>12)return null // oltre MAX_STEPS decide il motore («mandamelo in due messaggi»)
+ const steps0=(raw as any).steps;if(!Array.isArray(steps0)||!steps0.length)return null;const steps=steps0.slice(0,MAX_STEPS+1) // oltre il tetto decide il motore («troppe cose in un messaggio»), anche con 13+ passi (R2-M2)
  const out:Intent[]=[];for(const s of steps){const i=parseHaikuIntent(s,text,snap);if(!i)return null;out.push(i)}
  return out}
 
