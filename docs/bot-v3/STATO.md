@@ -1,4 +1,10 @@
-# Bot v3 — stato (aggiornato 06/11/2026 17:50 — v247 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 18:05 — v248 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 18:00 — v248 online (edge v246, sha `3aaf2cb6…`): «nascondi X» di un piatto = toglierlo dal menu
+- Decisione Manuel («è giusto togliere, lo toglie dal menu», [[decisioni/2026-11-06-takomenu-nascondi-piatto-toglie-dal-menu]]): le regole lo facevano già (OUT_V);
+  il modello leggeva «finito». Ora: frase nel prompt del lettore (`bot-v2/haiku.ts`, vale anche per il piano v3) e rete in `parseHaikuIntent` (availability(false)
+  su «nascond…» senza «finito/esaurito/terminato/non c'è più» → remove). «Nascondi il menu X» resta la visibilità del Menu. Prove `tests/bot-v3/nascondi-toglie.test.ts`.
+- 994/994, 1101/1101, replay. Delta 6 righe. Ritorno `release-v247/`.
 
 ## 06/11 17:45 — v247 online (edge v245, sha `760ded33…`): dalla chat di Ale (16:57–16:59, su v245)
 - Vocali di Ale trascritti (Whisper via Groq, script scratch `tw-transcribe.mjs`): «mi riesci a modificare il prezzo degli rosticini a 6,50 euro, poi nascondimi i
