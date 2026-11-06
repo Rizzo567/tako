@@ -42,7 +42,8 @@ import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
 import {formulaSet,photoPricesIgnored} from './replies.js'
-import {photoMenuApplied,photoMenuNoPrices,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored} from './replies.js'
+import {photoMenuApplied,photoMenuNoPrices,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored,photoMenuNew,PHOTO_NEW_EXPIRED,PHOTO_NEW_NAME,photoNewConfirmLine,photoIntoNewMenu} from './replies.js'
+import {createMenuName,readCreateMenu} from './reader.js'
 
 type Tx=Pick<DB,'execute'>
 export type V2Ctx={phone:string,tenant:string,actor:string}
@@ -188,7 +189,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   w=workspaceSchema.parse(row.draft);({refs,sections}=catalogOf(w))
   if(settings===undefined){try{settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`) as any[])[0]?.settings??null}catch{settings=null}}
   saved=await readSaved(tx,ctx);state=saved?expireState(saved,now):{kind:'idle'}
-  if(saved?.photo&&fresh(saved.photo.at,PHOTO_MS,now)){const id=photoAnswerMenu(text,w);if(id)photoJob={menuId:id,photo:saved.photo}}
+  // 06/11 (Manuel): col titolo nuovo sul foglio anche «nuovo» / il nome del titolo = crea il Menu (dialogo del motore, i piatti del foglio al «sì»)
+  let forced:Intent|null=null
+  if(saved?.photo){const f=photoFollowUp(text,saved.photo,w,state,now);if(f?.kind==='sheet')photoJob={menuId:f.menuId,photo:saved.photo};else if(f?.kind==='new'){forced=f.intent;saved={...saved,photo:f.photo}}else if(f?.kind==='expired')return PHOTO_NEW_EXPIRED;else if(f?.kind==='name')return PHOTO_NEW_NAME}
   // 04/11: «ripristina il menu di prima» (dopo una foto o un menu intero): copia di sicurezza, come v1, senza passare dal motore
   if(!photoJob&&wantsRestore(text))restoreJob=true
   if(!photoJob&&!restoreJob){
@@ -202,7 +205,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
-  const intent0=await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
+  const intent0=forced??await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   // 04/11: una scheda di Haiku sotto 0,8 vale «altro» (come fa il motore), ma col TESTO del messaggio: così le risposte alle domande
   // («completo» a «quale opzione?») si abbinano per nome invece di finire in «Non ho capito»
   // (solo con una DOMANDA aperta del bot: con una proposta o a riposo il comportamento resta quello di prima)
@@ -211,6 +214,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   const intent:Intent=ASKING&&intent0.source==='haiku'&&!(intent0.confidence>=0.8)&&(intent0.kind!=='other'||!(intent0 as any).text)?{kind:'other',text:text||'[messaggio vuoto]',confidence:0,source:'haiku'}:withProposalAdd(intent0,text,state)
   await flushLog(tx,log) // consumi/errori della lettura, sulla stessa connessione e prima del commit
   res=step(state,intent,snap)
+  if(saved?.photo)res={...res,reply:photoConfirmNote(res.reply,res.state,saved.photo,now)}
   }
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: '+errText(error)});await flushLog(tx,log)
@@ -223,7 +227,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  // ripristinare / già ripristinato) lo stato salvato non si tocca e la proposta resta viva
  if(restoreJob){let wrote=false;const r=await restoreBeforeSheet(ctx,tx,row,w,()=>{wrote=true})
   return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
- let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
+ let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt,photoUsed=false
  if(res.undo){const rec=undoRec
   // il testo di «annulla» lo compone il route (come v1); `res.reply` (es. la proposta aperta ripetuta) resta in coda
   const tail=(head:string)=>[head,res.reply.trim()].filter(Boolean).join('\n\n')
@@ -236,7 +240,10 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
     reply=tail(fill(copy.undoDone,{righe:lines}).trim())}}}
  if(res.actions.length){
   const ws=structuredClone(w) as any,beforeW=structuredClone(w)
-  applyActions(ws,res.actions,{uploads:new Map(),timezone:String(settings?.timezone??'Europe/Rome')});const next=workspaceSchema.parse(ws)
+  applyActions(ws,res.actions,{uploads:new Map(),timezone:String(settings?.timezone??'Europe/Rome')})
+  // 06/11 (Manuel): Menu creato dal titolo del foglio → i piatti letti entrano nella STESSA scrittura
+  const fromSheet=saved?.photo?photoIntoCreated(ws,res.actions,saved.photo,ctx.tenant,now):null;if(fromSheet){photoUsed=true;reply=reply.replace(/\n\nOra scrivimi i piatti[\s\S]*$/,'')+'\n\n'+fromSheet}
+  const next=workspaceSchema.parse(ws)
   const inh=inheritPhotos(beforeW,next),saved2=await applyBotChange(ctx.tenant,ctx.actor,WRITE_LABELS,{expectedPublishedRevision:revision,next},tx as unknown as DB)
   const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
   // come v1: i piatti eliminati restano 30 minuti tra i «ripristinabili» (nome, prezzo, sottomenu di prima)
@@ -263,7 +270,8 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
  // 04/11: un solo prezzo scritto in QUESTO turno (piatto o opzione) → «no, 14» / «anzi 14» al messaggio SUBITO dopo lo corregge; qualunque
  // altro turno in mezzo (PDF, «ciao», un'altra proposta…) lo dimentica (revisione: non si porta avanti)
  const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)
- await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{})})
+ const photoKeep=photoCarry(saved,res.state,now,photoUsed) // 06/11: il foglio col titolo nuovo resta finché il motore chiede com'è fatto il Menu / la conferma
+ await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{}),...(photoKeep?{photo:photoKeep}:{})})
  // cronologia: con `botBrain` acceso la scrive già il webhook (rememberTurn); senza, v2 la scrive qui (le serve per «il Menu di cui si parla»)
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{/* la cronologia non deve mai rompere la risposta */}}
  await flushLog(tx,log) // eventuali errori della scrittura/PDF, prima del commit
@@ -320,11 +328,14 @@ export async function v2PhotoTurn(ctx:V2Ctx,photo:{bytes:Uint8Array,type:string,
    // il foglio non si scrive: la proposta (se c'è) resta viva, nessuna frase (revisione 04/11)
    // la lettura resta in sospeso 10 minuti e la risposta «giorno»/«cena» basta: foglio senza titolo né Menu in didascalia, e (revisione 3
    // 04/11, Manuel) anche titolo che non è un Menu del locale o Menu ambiguo (col titolo la risposta riscrive il Menu intero, come la foto)
-   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode,...(r.menuPrices?.length?{menuPrices:r.menuPrices}:{})}
+   // 06/11 (Manuel): titolo che non è un Menu del locale (o «menu di natale» in didascalia senza titolo) → si offre di crearlo nuovo
+   const nt=photoNewTitle(r.title,caption,{byTitle:byTitle.length,byCaption:byCaption.length,partial:partialCaption||add})
+   const pend:PendingPhoto={at:now,sections:r.sections.map(s=>({name:s.name,dishes:s.dishes.map(d=>({name:d.name,price:d.price}))})),doubts:r.doubts,mode:nt?'whole':mode,...(r.menuPrices?.length?{menuPrices:r.menuPrices}:{}),...(nt?{title:nt.name,...(nt.price!==null?{titlePrice:nt.price}:{})}:{})}
    // la domanda non scrive: lo stato di prima (anche una proposta) resta com'era; se poi la risposta scrive il foglio, la proposta decade e lo si dice
    const keepCtx=saved?{state:saved.state,...(saved.lastWriteAt!==undefined?{lastWriteAt:saved.lastWriteAt}:{}),...(saved.ctxMenuId?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}),...(saved.recent?{recent:saved.recent}:{})}:{state:{kind:'idle'} as State}
    await writeSaved(tx,ctx,row.revision,{...keepCtx,at:saved?saved.at:now,photo:pend})
    const words=names.map(photoMenuWord)
+   if(nt)return photoMenuNew(nt.name,words,r.sections.reduce((a,s)=>a+s.dishes.length,0))
    return r.title&&!byTitle.length&&!byCaption.length?photoMenuNotFound(r.title,words):r.title||byCaption.length?photoMenuWhich(words):photoAskMenu(words)}
   const reply=await applyPhotoSheet(ctx,deps,row,w,pick.id,r.sections,r.doubts,mode,()=>{writing=true},r.menuPrices??[])
   // la frase solo se il foglio è stato SCRITTO (la scrittura rimette lo stato a riposo); piatti senza prezzo / foglio vuoto: la proposta resta
@@ -348,7 +359,7 @@ const photoMenuWord=(name:string)=>{const p=plainT(name).replace(/^menu\s+(?:del
 const sheetCase=(n:string)=>{const t=n.trim();return /\p{Ll}/u.test(t)||!/\p{Lu}/u.test(t)?t:t.charAt(0)+t.slice(1).toLocaleLowerCase('it')}
 
 /** Scrive il foglio letto sul Menu `menuId` (intero: svuota e riscrive; parziale: solo i sottomenu scritti; add: aggiunge) e risponde. */
-async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void,menuPrices:SheetPrice[]=[]):Promise<string>{
+export async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void,menuPrices:SheetPrice[]=[]):Promise<string>{
  const {tx}=deps,now=Date.now()
  const target=w.menus.find(m=>m.id===menuId);if(!target)return photoMenuWhich(contentMenus(w).map(m=>photoMenuWord(m.name)))
  const fixed=(target as any).pricing==='fisso'
@@ -420,7 +431,7 @@ export function photoAnswerMenu(text:string,w:Workspace):string|null{
 
 /** 04/11: «ripristina / rimetti il menu di prima» nel v2 = la copia di sicurezza salvata prima dell'ultima foto o dell'ultimo «menu intero»
  * (stessa versione `snapshotLabel` e stessi testi di v1), solo per quel Menu; con «annulla» per 10 minuti (pila v1/v2). */
-async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Workspace,onWrite:()=>void):Promise<string>{
+export async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Workspace,onWrite:()=>void):Promise<string>{
  const now=Date.now(),rows=await tx.execute(sql`SELECT revision,label,snapshot FROM menu_workspace_versions WHERE restaurant_id=${ctx.tenant} AND (label LIKE ${snapshotLabel+'%'} OR label LIKE ${restoredLabel+'%'}) ORDER BY revision DESC LIMIT 1`) as any[]
  const last=rows?.[0];if(!last)return fullMenuCopy.restoreNone
  const label=String(last.label);if(label.startsWith(restoredLabel))return fullMenuCopy.restoreDone
@@ -433,3 +444,72 @@ async function restoreBeforeSheet(ctx:V2Ctx,tx:Tx,row:{revision:number},w:Worksp
  const rec=undoRecordFor(w,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
  await writeSaved(tx,ctx,saved2.publishedRevision,{state:{kind:'idle'},at:now,lastWriteAt:now,ctxMenuId:menuId,ctxAt:now})
  return menuRestored(name)}
+
+// ---------- 06/11 (Manuel): titolo nuovo sul foglio → Menu nuovo coi piatti letti ----------
+/** Nome (e prezzo) del Menu nuovo dal titolo del foglio o dalla didascalia («menu di natale»): `null` se il titolo è un Menu del locale, manca,
+ * non è un nome pulito (cifre che restano, più di 6 parole, solo «menu») o il foglio è dichiarato parziale/aggiunta. Anno e prezzo in coda tolti. */
+export function photoNewTitle(title:string|null,caption:string,o:{byTitle:number,byCaption:number,partial:boolean}):{name:string,price:number|null}|null{
+ if(o.partial)return null
+ let t=title?(o.byTitle?'':title):(!o.byCaption?(caption.match(/\bmen[uù]\b[^,.;:!?]*/i)?.[0]??''):'')
+ t=t.replace(/[«»"“”']/g,'').replace(/\s+/g,' ').trim();let price:number|null=null
+ for(;;){const m=t.match(/\s*(?:[-–—:,]\s*)?(?:(20\d\d)|(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)?)\s*$/i);if(!m||m.index===undefined)break
+  if(m[2]){const p=Number(m[2].replace(',','.'));if(p>=4&&p<=200&&price===null)price=p}
+  t=t.slice(0,m.index).trim()}
+ t=t.replace(/\s*(?:€|euro|eur)\s*$/i,'').replace(/^(?:il|lo|la|l[’'])\s+/i,'').trim()
+ if(!t||/\d/.test(t)||t.split(' ').length>6||/^men[uù]$/i.test(t)||!/\p{L}/u.test(t))return null
+ // «Menù di oggi», «Menu del giorno», «Menù fisso»: titoli generici del Menu di sempre, non un Menu nuovo (si chiede quale, come prima)
+ if(/^(?:oggi|stasera|domani|di oggi|del giorno|di giorno|giornaliero|pranzo|di pranzo|cena|di cena|sera|di sera|serale|fisso|a prezzo fisso|turistico|completo|della casa|dello chef|degustazione|settimanale|della settimana)$/i.test(plainT(t).replace(/^menu\s+/,'')))return null
+ if(!/\p{Ll}/u.test(t))t=t.toLocaleLowerCase('it') // foglio in maiuscolo
+ const name=createMenuName(t);if(!/^Menu\s+\S/.test(name)&&!/^(?:Drinks?|Bevande|Carta|Alla carta)$/i.test(name))return null
+ return{name,price}}
+const NEW_ANSWER=/^(?:(?:si|ok|va bene|certo|dai|esatto)[,\s]+)?(?:(?:e|è)\s+)?(?:un[oa]?\s+)?(?:menu\s+)?(?:nuov[oa]|creal[oa]|crea(?:ne)?(?:\s+uno)?(?:\s+nuovo)?|nuovo\s+menu|menu\s+nuovo|aggiungil[oa]|un\s+altro)(?:[,\s]+(?:menu|grazie|per favore|pure|dai|nuovo))*$/
+const TITLE_FILL=/^(?:il|lo|la|l|del|della|di|per|quello|quella|quel|menu|si|ok|va|bene|grazie|allora|e|un|uno|una|nuovo|nuova|crea|crealo|creala|fai|fallo|falla|al)$/
+const titleWords=(s:string)=>plainT(s).split(' ').filter(x=>x&&!TITLE_FILL.test(x)).join(' ')
+export type PhotoFollowUp={kind:'sheet',menuId:string}|{kind:'new',intent:Extract<Intent,{kind:'create_menu'}>,/** il foglio col titolo (dato o detto ora): da portare avanti nel dialogo */photo:PendingPhoto}|{kind:'expired'}|{kind:'name'}
+/** Risposta al foglio in sospeso: «giorno»/«cena» = si scrive quel Menu (come prima); «nuovo» / il nome del titolo («natale», «crea il menu di natale») =
+ * si crea il Menu nuovo (dialogo del motore); «nuovo» a foto scaduta = si dice. Mentre il motore chiede com'è fatto il Menu nuovo (o la conferma)
+ * le risposte sono sue: «come il menu giorno» NON riscrive il Menu Giorno col foglio. */
+export function photoFollowUp(text:string,photo:PendingPhoto,w:Workspace,state:State,now:number):PhotoFollowUp|null{
+ const p=plainT(text);if(!p||p.split(' ').length>16)return null
+ if(!fresh(photo.at,PHOTO_MS,now))return photo.title&&NEW_ANSWER.test(p)?{kind:'expired'}:null
+ if(photo.title&&(state.kind==='ask_create'||(state.kind==='ask_confirm'&&state.intent.kind==='create_menu')))return null
+ const id=photoAnswerMenu(text,w);if(id)return{kind:'sheet',menuId:id}
+ // «crea il menu delle feste» col foglio in sospeso (con o senza titolo): il foglio è per QUEL Menu nuovo, col nome detto ora
+ const ci=readCreateMenu(text,{menus:ruleMenusOf(w)} as unknown as Snapshot)
+ if(ci){const ph={...photo,title:ci.name,...(ci.price!==null?{titlePrice:ci.price}:{})},base=sheetIntent(ph)
+  return{kind:'new',photo:ph,intent:{...base,...(ci.sections.length?{sections:ci.sections}:{}),...(ci.like?{like:ci.like,price:ci.price,formulas:undefined,carta:undefined,fixed:undefined}:{}),...(ci.carta?{carta:true,fixed:undefined,formulas:undefined,price:null}:{}),...(ci.fixed&&!ci.like?{fixed:true,carta:undefined}:{})} as Extract<Intent,{kind:'create_menu'}>}}
+ if(!photo.title)return NEW_ANSWER.test(p)?{kind:'name'}:null
+ if(NEW_ANSWER.test(p)||(titleWords(p)&&titleWords(p)===titleWords(photo.title)))return{kind:'new',intent:sheetIntent(photo),photo}
+ return null}
+/** Intento «crea menu» dal foglio: sottomenu letti; prezzi del menu sul foglio («Completo 45») → opzioni a prezzo fisso; prezzo nel titolo → prezzo unico;
+ * prezzi sotto ai piatti → alla carta; niente prezzi → il motore chiede com'è fatto (prezzo unico / come il Menu fisso / alla carta). */
+function sheetIntent(photo:PendingPhoto):Extract<Intent,{kind:'create_menu'}>{
+ const sections=photo.sections.map(s=>s.name.trim()).filter(Boolean).filter((s,i,a)=>a.findIndex(x=>plainT(x)===plainT(s))===i)
+ const priced=photo.sections.some(s=>s.dishes.some(d=>d.price!==null)),formulas:{name:string,price:number}[]=[],seen=new Set<string>()
+ for(const x of photo.menuPrices??[]){const name=x.label?sheetCase(x.label):'Completo',k=plainT(name);if(!k||seen.has(k)||!(x.price>=4&&x.price<=200))continue;seen.add(k);formulas.push({name,price:x.price})}
+ const price=formulas.length?null:photo.titlePrice??null
+ return{kind:'create_menu',name:photo.title!,sections,price,like:null,...(formulas.length?{formulas}:{}),...(!formulas.length&&price===null&&priced?{carta:true}:{}),...(!formulas.length&&price!==null?{fixed:true}:{}),confidence:1,source:'rules'}}
+const sheetCount=(photo:PendingPhoto)=>photo.sections.reduce((a,s)=>a+s.dishes.length,0)
+const sameMenuName=(a:string,b:string)=>plainT(a).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')===plainT(b).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')
+/** Nella conferma di creazione del Menu col titolo del foglio: «Ci metto subito i N piatti letti dal foglio.» prima di «Va bene?» */
+export function photoConfirmNote(reply:string,state:State,photo:PendingPhoto,now:number):string{
+ if(!photo.title||!fresh(photo.at,PHOTO_MS,now)||state.kind!=='ask_confirm'||state.intent.kind!=='create_menu'||!sameMenuName(state.intent.name,photo.title))return reply
+ const line=photoNewConfirmLine(sheetCount(photo));if(reply.includes(line))return reply
+ return reply.includes('\n\nVa bene?')?reply.replace('\n\nVa bene?','\n\n'+line+'\n\nVa bene?'):reply+'\n\n'+line}
+/** Foglio da portare al turno dopo: solo col titolo nuovo e solo mentre il motore chiede com'è fatto il Menu o la conferma (ogni altro messaggio lo fa decadere, come prima). */
+export function photoCarry(saved:{photo?:PendingPhoto}|null,state:State,now:number,used:boolean):PendingPhoto|undefined{
+ const p=saved?.photo;if(!p?.title||used||!fresh(p.at,PHOTO_MS,now))return undefined
+ return state.kind==='ask_create'||(state.kind==='ask_confirm'&&state.intent.kind==='create_menu')?p:undefined}
+/** Menu appena creato (azione `create_menu` con il nome del titolo) → i piatti del foglio dentro `ws` (stessa scrittura). Torna la coda della risposta, o null. */
+export function photoIntoCreated(ws:any,actions:MenuAction[],photo:PendingPhoto,tenant:string,now:number):string|null{
+ if(!photo.title||!fresh(photo.at,PHOTO_MS,now))return null
+ const a=actions.find(x=>x.kind==='create_menu'&&sameMenuName(String((x as any).name??''),photo.title!)) as any;if(!a)return null
+ const menu=ws.menus.find((m:any)=>m.id===a.newMenuId||m.name===a.name);if(!menu)return null
+ const fixed=menu.pricing==='fisso',rows:FullMenuRow[]=[],missing:string[]=[]
+ for(const s of photo.sections)for(const d of s.dishes){const name=sheetCase(d.name);if(!fixed&&d.price===null){missing.push(name);continue}rows.push({section:s.name,name,price:fixed?0:d.price!,description:'',evidence:''})}
+ if(!rows.length)return null
+ const {workspace:changed,summary}=replaceMenuContent(workspaceSchema.parse(ws),menu.id,rows)
+ ws.menus=changed.menus
+ void enqueueNewTextTranslations(tenant,summary.newTexts).catch(()=>{})
+ const blocks=summary.sections.map(s=>({sec:s.name,rows:s.items.map(i=>({name:i.name,price:fixed?null:i.price}))}))
+ return photoIntoNewMenu(menu.name,blocks,{fixed,doubts:photo.doubts,missing})}

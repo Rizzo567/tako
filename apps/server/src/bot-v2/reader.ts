@@ -532,6 +532,8 @@ const PRICE_TAILD=/\s*(?:,\s*)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)(?:\s
 const WITH=/\s*(?:,\s*)?\bcon\s+(?:i\s+|gli\s+|le\s+|questi\s+|queste\s+)?(?:sottomenu|sezioni|portate|categorie)?\s*[:]?\s*(.+)$/i
 const capName=(s:string)=>{const ws=s.replace(/\s+/g,' ').trim().split(' ');return ws.map((w,i)=>ws.length>1&&/^(?:di|del|della|dello|dei|degli|delle|e|ed|con|per|da|a|al|alla|in|il|lo|la|i|gli|le|l|un|una|the|of)$/i.test(w)?w.toLocaleLowerCase('it'):cap(w)).join(' ')}
 /** «crea il menu di Natale con antipasti, primi, secondi e dolci a 45 euro» → {kind:'create_menu'}; null se non è una creazione. */
+/** Nome del Menu nuovo da ciò che ha scritto il titolare (o dal titolo del foglio, 06/11): sempre «Menu …», «menù» → «Menu». */
+export const createMenuName=(rest:string)=>{const r=rest.replace(/^men[uù](?=\s|$)/i,'Menu');return /^(?:drinks?|bevande|carta|alla carta)$/i.test(r)||/^menu\b/i.test(r)?capName(r):'Menu '+capName(r)}
 export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'create_menu'}>|null{
  const raw=text.replace(/[«»"“”']/g,'').trim();const explicit=raw.match(CREATE_A);let m=explicit??raw.match(CREATE_B)??raw.match(CREATE_C);if(!m)return null
  let rest=m[1]!.trim(),named=false
@@ -549,7 +551,7 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  if(!rest||/\d/.test(rest))return null
  // «nuovo menu cena», «fammi un nuovo menu giorno»: il Menu esiste → non è una creazione (frase lasciata com'era prima: Haiku/altre regole); solo «crea…» risponde «c'è già»
  if(!explicit&&menusIn(rest,snap.menus).length)return null
- const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(rest)||/^men[uù]\b/i.test(rest)?capName(rest):'Menu '+capName(rest) // sempre «Menu …»: così valgono le frasi di sempre («nei primi del menu X», «metti il menu X a 60»); `named` resta per il futuro
+ const name=createMenuName(rest) // sempre «Menu …»: così valgono le frasi di sempre («nei primi del menu X», «metti il menu X a 60»); `named` resta per il futuro
  void named
  return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,...(carta?{carta:true}:{}),...(fixedSaid?{fixed:true}:{}),confidence:1,source:'rules'}}
 const SHOW=/^(?:pubblica(?:lo|la|mi)?|metti\s+on\s*line|attiva(?:mi|lo)?|rendi\s+visibile|fai\s+vedere|fa\s+vedere|mostra(?:mi|lo)?)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|on\s*line|sul\s+sito|sul\s+menu\s+digitale))?$/i

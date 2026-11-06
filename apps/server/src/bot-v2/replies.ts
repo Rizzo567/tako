@@ -286,6 +286,18 @@ export const photoPartialLine=(menu:string,done:string[],untouched:string[],add:
  (add?'Ho aggiunto i piatti del foglio a quelli che c’erano già '+andList(done.map(s=>withArticle(s,'in',true)))+' del '+menuLabel(menu)+'.':'Ho aggiornato solo '+andList(done.map(s=>withArticle(s,undefined,true)))+' del '+menuLabel(menu)+'.')+
  (untouched.length?(untouched.length>2?'\nNon ho toccato:\n'+bullets(untouched):'\nNon ho toccato '+andList(untouched.map(star))+'.'):'')
 /** foglio senza titolo e senza didascalia col nome del Menu: la risposta col nome basta (niente seconda foto) */
+// 06/11 (Manuel): titolo del foglio che non è un Menu del locale → si offre di crearlo nuovo coi piatti letti («nuovo»), oppure il Menu che c'è già
+export const photoMenuNew=(title:string,words:string[],n:number)=>'*Ho letto il foglio*\n\nIl titolo è «'+title+'», ma qui non c\'è un Menu con quel nome.\n\nLo creo nuovo con '+(n===1?'l’unico piatto':(/^(?:8|11)/.test(String(n))?'gli ':'i ')+n+' piatti')+' del foglio? Rispondi *nuovo*.\n\nSe invece è per un Menu che c’è già, rispondi '+orList(words.map(w=>'«'+w+'»'))+'.'
+export const PHOTO_NEW_NAME='*Il foglio non ha un titolo*\n\nCome si chiama il Menu nuovo? Scrivimi per esempio «crea il menu di Natale» e ci metto i piatti letti.'
+export const PHOTO_NEW_EXPIRED='*La foto di prima è scaduta*\n\nPassati 10 minuti non la tengo più: rimandamela e rispondi *nuovo*.'
+/** riga nella conferma di creazione: i piatti del foglio entrano al «sì» */
+export const photoNewConfirmLine=(n:number)=>'Ci metto subito '+(n===1?'l’unico piatto letto':(/^(?:8|11)/.test(String(n))?'gli ':'i ')+n+' piatti letti')+' dal foglio.'
+/** coda alla creazione dalla foto: i piatti del foglio scritti nel Menu nuovo (prezzi solo alla carta), dubbi e piatti senza prezzo */
+export const photoIntoNewMenu=(menu:string,blocks:{sec:string,rows:{name:string,price:number|null}[]}[],o:{fixed:boolean,doubts:string[],missing:string[]})=>
+ '*Dal foglio ho messo:*\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.rows.map(r=>'• '+r.name+(!o.fixed&&r.price!==null?' '+eurC(r.price):'')).join('\n')).join('\n\n')+
+ (o.doubts.length?'\n\n*Non ero sicuro di:*\n'+bullets(o.doubts)+'\n\nSe ho sbagliato scrivimi la correzione, per esempio «tagliere a 12,50» o «togli le patate».':'')+
+ (o.missing.length?'\n\n*Senza prezzo, non messi:*\n'+bullets(o.missing)+'\n\nScrivimi «'+(o.missing[0]??'piatto')+' a 9» e l'+(o.missing.length>1?'i':'o')+' aggiungo.':'')+
+ '\n\nPer toglierlo tutto scrivi «elimina il '+menuTitle(menu)+'».'
 export const photoAskMenu=(words:string[])=>'*Ho letto il foglio*\n\nPer quale Menu è?\n\n'+answerWords(words)
 /** 04/11 (Manuel): prezzi del menu sul foglio NON scritti, una riga per voce (Menu senza opzioni: una riga sola) */
 export function photoPricesIgnored(menu:string,xs:{label:string|null,price:number,why:'none'|'unknown'|'twice'|'range'}[]):string[]{

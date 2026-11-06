@@ -20,8 +20,10 @@ import {nextMessage,withMedia,withoutMedia} from '../lib/twilio-menu-command.js'
 import {copy,fill} from '../lib/twilio-menu-copy.js'
 import type {GroqOptions} from '../lib/twilio-menu-ai.js'
 import type {Lexicon} from '../lib/dish-split.js'
-import {expireState,STATE_TTL_MS} from '../bot-v2/engine.js'
-import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
+import {expireState,STATE_TTL_MS,step} from '../bot-v2/engine.js'
+import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,applyPhotoSheet,restoreBeforeSheet,photoFollowUp,photoConfirmNote,photoCarry,photoIntoCreated,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
+import {wantsRestore} from '../lib/twilio-menu-fullmenu.js'
+import {pendingMode,type PendingPhoto} from '../bot-v2/types.js'
 import type {Intent,Reader,Recent,Saved,Snapshot,State} from '../bot-v2/types.js'
 import {HaikuPlanReader,adaptReader} from './haiku.js'
 import {rulesTurn,haikuTurn,resumePending} from './engine.js'
@@ -70,8 +72,9 @@ async function readSaved(tx:Tx,ctx:V3Ctx):Promise<Saved3|null>{
  const row=(await tx.execute(sql`SELECT command,revision FROM tako_whatsapp_proposals WHERE phone=${ctx.phone} AND actor_id=${ctx.actor} AND restaurant_id=${ctx.tenant} AND expires_at>now() FOR UPDATE`) as any[])[0]
  const c=row?.command as any;return c&&(c.kind==='v3'||c.kind==='v2')&&c.saved&&typeof c.saved.at==='number'&&c.saved.state&&typeof c.saved.state.kind==='string'?c.saved as Saved3:null}
 const fresh=(at:number|undefined,ms:number,now:number)=>typeof at==='number'&&now-at<=ms
+const PHOTO_MS=10*60*1000
 async function writeSaved(tx:Tx,ctx:V3Ctx,revision:number,saved:Saved3){
- const now=Date.now(),keep=saved.state.kind!=='idle'||!!saved.pending?.length||fresh(saved.lastWriteAt,undoWindowMs,now)||fresh(saved.ctxAt,CTX_MS,now)||fresh(saved.recent?.at,RECENT_MS,now)
+ const now=Date.now(),keep=saved.state.kind!=='idle'||!!saved.pending?.length||fresh(saved.lastWriteAt,undoWindowMs,now)||fresh(saved.ctxAt,CTX_MS,now)||fresh(saved.recent?.at,RECENT_MS,now)||fresh(saved.photo?.at,PHOTO_MS,now)
  if(!keep){await tx.execute(sql`DELETE FROM tako_whatsapp_proposals WHERE phone=${ctx.phone}`);return}
  // stato leggibile anche dal v2 (`kind:'v2'`) quando non c'è niente di solo-v3: tornando al v2 proposta, contesto e piatti recenti restano
  const command=JSON.stringify({kind:saved.state.kind==='ask_plan'||saved.pending?.length?'v3':'v2',saved})
@@ -87,7 +90,9 @@ async function readWithAck(reader:PlanReader,text:string,snap:Snapshot,state:Sta
 /** Un turno del titolare col motore v3. Stessa forma e stesse garanzie di `v2Turn`. */
 export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>{
  const {tx}=deps,text=text0.trim(),now=Date.now(),log=turnLog()
- let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved3|null,state:State3,snap:Snapshot,res:PlanResult,undoRec:UndoRecord|null,settings:any=deps.settings,older:Pending[]=[]
+ let row:Awaited<ReturnType<typeof readBotWorkspace>>,w:Workspace,refs:MenuRef[],sections:SectionRef[],saved:Saved3|null,state:State3,snap:Snapshot,res!:PlanResult,undoRec!:UndoRecord|null,settings:any=deps.settings,older:Pending[]=[]
+ // 06/11: risposte al foglio in sospeso («giorno»/«cena», «nuovo», «ripristina il menu di prima») come nel v2 (prima il v3 le perdeva)
+ let photoJob:{menuId:string,photo:PendingPhoto}|null=null,restoreJob=false,forced:Intent|null=null
  try{
   row=await readBotWorkspace(ctx.tenant,tx);if(!row)throw new Error('Workspace missing')
   if(!row.published)return copy.notPublished
@@ -95,6 +100,9 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   w=workspaceSchema.parse(row.draft);({refs,sections}=catalogOf(w))
   if(settings===undefined){try{settings=(await tx.execute(sql`SELECT settings FROM restaurants WHERE id=${ctx.tenant}`) as any[])[0]?.settings??null}catch{settings=null}}
   saved=await readSaved(tx,ctx);state=saved?expireState(saved as unknown as Saved,now) as State3:{kind:'idle'}
+  if(saved?.photo){const f=photoFollowUp(text,saved.photo,w,state as State,now);if(f?.kind==='sheet')photoJob={menuId:f.menuId,photo:saved.photo};else if(f?.kind==='new'){forced=f.intent;saved={...saved,photo:f.photo}}else if(f?.kind==='expired')return R.PHOTO_NEW_EXPIRED;else if(f?.kind==='name')return R.PHOTO_NEW_NAME}
+  if(!photoJob&&wantsRestore(text))restoreJob=true
+  if(!photoJob&&!restoreJob){
   // la domanda sul piano scade a 10 minuti come le altre (expireState) e con lei anche ciò che teneva sotto: un «sì» tardivo non deve scrivere una proposta che il titolare non ha più davanti
   // domande scavalcate nei turni prima: ognuna vale 10 minuti da quando è stata posta (§7.28)
   older=(saved?.pending??[]).filter(p=>fresh(p.at,PENDING_MS,now))
@@ -110,19 +118,26 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
   const t=tidy(text,{voice:deps.voice})||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
-  let r=rulesTurn(state,t,snap,{voice:deps.voice})
+  // 06/11: «nuovo» al foglio col titolo nuovo = intento «crea menu» pronto, un passo del v2 (il piano eventualmente aperto decade)
+  let r=forced?{...step(state.kind==='ask_plan'?{kind:'idle'}:state as State,forced,snap),pending:[],steps:1} as PlanResult:rulesTurn(state,t,snap,{voice:deps.voice})
   if(!r){const steps=await readWithAck(readerFor(ctx,deps,log),raw,snap,state,deps.working);await flushLog(tx,log);r=haikuTurn(state,t,steps,snap,{voice:deps.voice})}
   res=resumePending(r,older,snap)
+  if(saved?.photo)res={...res,reply:photoConfirmNote(res.reply,res.state as State,saved.photo,now)}
   if(deps.voice&&/^\*Non ho capito(?: una parte)?\*|^\*Non trovo il piatto\*/.test(res.reply))res={...res,reply:R.join([R3.heard(raw),res.reply])} // P4: un vocale non capito mostra la trascrizione
   {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
    for(const q of expiredQ){const what=q.intent?R3.subjectOf(q.intent,snap):(q.question?.split('\n')[0]??'');if(what)notes.push(R3.expiredQuestion(what))}
    if(notes.length)res={...res,reply:R.join(planExpired&&notes[0]===R3.PLAN_EXPIRED?[notes[0],res.reply,...notes.slice(1)]:[res.reply,...notes])}}
+  }
  }catch(error){
   log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v3: '+errText(error)});await flushLog(tx,log)
   return V3_FAILED}
 
  // ---- da qui si scrive: identico al v2 ----
- let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt
+ if(photoJob){let wrote=false;const r=await applyPhotoSheet(ctx,{tx},row,w,photoJob.menuId,photoJob.photo.sections,photoJob.photo.doubts,pendingMode(photoJob.photo),()=>{wrote=true},photoJob.photo.menuPrices??[])
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
+ if(restoreJob){let wrote=false;const r=await restoreBeforeSheet(ctx,tx,row,w,()=>{wrote=true})
+  return wrote&&(state.kind==='propose'||state.kind==='ask_confirm')?R.PHOTO_PROPOSAL_DROPPED+'\n\n'+r:r}
+ let reply=res.reply,revision=row.revision,lastWriteAt=saved?.lastWriteAt,photoUsed=false
  if(res.undo){const rec=undoRec
   const tail=(head:string)=>[head,res.reply.trim()].filter(Boolean).join('\n\n')
   if(!rec||now-Number(rec.at)>undoWindowMs){if(rec)await writeUndo(tx,ctx.phone,null);reply=tail(copy.undoExpired);lastWriteAt=undefined}
@@ -134,7 +149,9 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
     reply=tail(fill(copy.undoDone,{righe:lines}).trim())}}}
  if(res.actions.length){
   const ws=structuredClone(w) as any,beforeW=structuredClone(w)
-  applyActions(ws,res.actions,{uploads:new Map(),timezone:String(settings?.timezone??'Europe/Rome')});const next=workspaceSchema.parse(ws)
+  applyActions(ws,res.actions,{uploads:new Map(),timezone:String(settings?.timezone??'Europe/Rome')})
+  const fromSheet=saved?.photo?photoIntoCreated(ws,res.actions,saved.photo,ctx.tenant,now):null;if(fromSheet){photoUsed=true;reply=reply.replace(/\n\nOra scrivimi i piatti[\s\S]*$/,'')+'\n\n'+fromSheet}
+  const next=workspaceSchema.parse(ws)
   const inh=inheritPhotos(beforeW,next),saved2=await applyBotChange(ctx.tenant,ctx.actor,WRITE_LABELS,{expectedPublishedRevision:revision,next},tx as unknown as DB)
   const rec=undoRecordFor(beforeW,next);await pushUndo(tx,ctx.phone,rec,undoRec);await trackChange(tx,ctx.phone,rec)
   {const items=new Map(beforeW.menus.flatMap((m:any)=>m.sections.flatMap((sec:any)=>sec.items.map((i:any)=>[i.id,structuredClone(i)] as const))))
@@ -157,7 +174,8 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
      reply=head+nextMessage+withMedia('',url)}}}}
  const ctxNew=res.ctxMenuId?{ctxMenuId:res.ctxMenuId,ctxAt:now}:saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?{ctxMenuId:saved.ctxMenuId,ctxAt:saved.ctxAt}:{}
  const recentNew:Recent|undefined=res.recent?{...res.recent,at:now}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined // P3: dopo un prezzo/finito/togli un «sì» non riparla di un elenco vecchio
- await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(res.pending.length?{pending:res.pending}:{})})
+ const photoKeep=photoCarry(saved,res.state as State,now,photoUsed)
+ await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(res.pending.length?{pending:res.pending}:{}),...(photoKeep?{photo:photoKeep}:{})})
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{}}
  await flushLog(tx,log)
  return reply}

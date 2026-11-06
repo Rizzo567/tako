@@ -58,7 +58,7 @@ export type Saved={state:State,at:number,lastWriteAt?:number,recent?:Recent,/** 
  photo?:PendingPhoto,
  /** 04/11: ultimo prezzo scritto (un piatto o un'opzione), per «no, 14» / «anzi 14» entro 10 minuti */lastPrice?:LastPrice}
 export type LastPrice={at:number,menuId:string,dish?:string,formula?:string}
-export type PendingPhoto={at:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],/** come scrivere il foglio alla risposta: titolo non trovato/ambiguo → 'whole', senza titolo → 'partial', didascalia di aggiunta → 'add' */mode?:PhotoMode,
+export type PendingPhoto={at:number,/** 06/11 (Manuel): titolo del foglio (o Menu in didascalia) che NON è un Menu del locale, già in forma «Menu …»: «nuovo» lo crea coi piatti del foglio; `titlePrice` = prezzo scritto nel titolo («Menu di Natale 45 €») */title?:string,titlePrice?:number,sections:{name:string,dishes:{name:string,price:number|null}[]}[],doubts:string[],/** come scrivere il foglio alla risposta: titolo non trovato/ambiguo → 'whole', senza titolo → 'partial', didascalia di aggiunta → 'add' */mode?:PhotoMode,
  /** 04/11: prezzi del menu scritti sul foglio («Completo 16,90»): alla risposta vanno sulle opzioni del Menu */menuPrices?:{label:string|null,price:number}[],
  /** righe salvate prima della revisione 3 04/11: `add:true` = 'add', niente = 'partial' (si leggono con `pendingMode`) */add?:boolean}
 export type PhotoMode='whole'|'partial'|'add'
