@@ -8,7 +8,7 @@ const PF='/private/tmp/claude-501/-Users-manuel-Documents-brain/9f7b8be9-79ce-4d
 const items=(w:any)=>{const o:Record<string,string>={};for(const m of w?.menus??[])for(const s of m.sections??[])for(const i of s.items){let k=m.name+' / '+s.name+' / '+i.name;while(k in o)k+='+';o[k]=`${i.price}${i.available===false?' FINITO':''}${i.hidden?' NASCOSTO':''}`};return o}
 const diff=(a:any,b:any)=>{const x=items(a),y=items(b),out:string[]=[];for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(x[k]!==y[k])out.push(`${k}: ${x[k]??'—'} → ${y[k]??'—'}`);return out}
 const S=(o:any)=>({confidence:0.9,source:'haiku',menu:null,...o})
-it('rev5 conv',async()=>{
+it.skipIf(!process.env.REV5_CASES)('rev5 conv (REV5_CASES=file.json)',async()=>{
  const {runConversation}=await import('../../apps/server/src/bot-v3/harness.ts')
  const cases:any[]=JSON.parse(readFileSync(process.env.REV5_CASES!,'utf8'))
  const pf=JSON.parse(readFileSync(PF,'utf8'))

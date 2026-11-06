@@ -533,8 +533,16 @@ function cmdCreateMenu(intent:Extract<Intent,{kind:'create_menu'}>,snap:Snapshot
  if(intent.like){const mr=resolveMenu(intent.like,snap,{ctxMenuId:ctxMenu(keep)});if(mr.kind==='one')like=mr.menu;else if(mr.kind==='ask')return res(R.whichMenuLike(mr.options.map(m=>m.name)));else return menuNotFound(snap)}
  let sections=intent.sections.map(s=>R.cap(s.replace(/\s+/g,' ').trim())).filter(Boolean).filter((s,i,a)=>a.findIndex(x=>plain(x)===plain(s))===i)
  if(!sections.length&&like)sections=secsOf(snap,like).map(s=>s.name).filter((s,i,a)=>a.findIndex(x=>plain(x)===plain(s))===i)
- if(!sections.length){const st:State={kind:'ask_create',intent:{...intent,name}};if(keep)st.prev=keep;return res(R.askCreateSections(name),st)}
- const fixed=intent.price!==null||!!(like&&isFixed(like))
+ // 06/11 flusso a domande (decisione Manuel): se non ha detto com'è fatto si chiede (prezzo unico / come il Menu fisso del locale / alla carta), poi il prezzo
+ // o i prezzi copiati, poi i sottomenu; ogni cosa già detta nella frase si salta. Tutto a regole.
+ const carta=!!intent.carta||!!(like&&!isFixed(like))
+ const fixed=intent.price!==null||!!intent.fixed||!!(like&&isFixed(like))||!!intent.formulas?.length
+ const ask=(stage:'kind'|'price',text:string):Cmd=>{const st:State={kind:'ask_create',intent:{...intent,name,...(like?{like:{id:like.id}}:{}),...(sections.length?{sections}:{})},stage};if(keep)st.prev=keep;return res(text,st)}
+ if(!confirmed(intent)){
+  const fixedMenus=snap.menus.filter(isFixed)
+  if(!carta&&!fixed){const ex=fixedMenus[0];return ask('kind',R.askCreateKind(name,ex?{name:ex.name,formulas:likeFormulas(ex,snap)}:null))}
+  if(fixed&&!(like&&isFixed(like))&&intent.price===null&&!intent.formulas?.length)return ask('price',R.askCreatePrice(name))}
+ if(!sections.length){const st:State={kind:'ask_create',intent:{...intent,name,...(like?{like:{id:like.id}}:{})},stage:'sections'};if(keep)st.prev=keep;return res(R.askCreateSections(name),st)}
  // 04/11 (prova avversaria): «come il menu cena» copia le opzioni CON nota e sottomenu (per nome, rimappati sui sottomenu nuovi); un prezzo
  // detto («… a 40») vale per il Completo (o la prima opzione), le altre restano copiate
  const copied=like&&isFixed(like)?likeFormulas(like,snap):[]
@@ -868,7 +876,7 @@ function cmdFormula(intent:Extract<Intent,{kind:'formula_price'}>,snap:Snapshot,
  return res(R.join([R.formulasTitle(1),R.formulaSet(f.name,m.name,Number(f.price),intent.price),R.UNDO_TAIL]),IDLE,{actions:[{kind:'set_formula',menuId:m.id,menuName:m.name,formulaId:f.id??f.name,isNew:false,name:f.name,price:intent.price,before:Number(f.price)} as MenuAction],ctxMenuId:m.id})}
 /** Testo della domanda aperta (per ripeterla). */
 function askText(st:Ask,snap:Snapshot):string{
- if(st.kind==='ask_create')return R.askCreateSections(st.intent.name)
+ if(st.kind==='ask_create'){const ex=snap.menus.filter(isFixed)[0];return st.stage==='kind'?R.askCreateKind(st.intent.name,ex?{name:ex.name,formulas:likeFormulas(ex,snap)}:null):st.stage==='price'?R.askCreatePrice(st.intent.name):R.askCreateSections(st.intent.name)}
  if(st.kind==='ask_pdf')return R.askPdf(st.options.map(id=>menuById(snap,id)?.name??''))
  if(st.kind==='ask_section'){const secs=st.options.map(id=>secName(snap,id));return R.askSection(st.names,secs)}
  if(st.kind==='ask_price')return R.askPrice(st.name,secName(snap,st.secId))

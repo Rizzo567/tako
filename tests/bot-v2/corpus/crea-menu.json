@@ -182,7 +182,8 @@
       ]
      }
     }
-   ]
+   ],
+   "note": "06/11 flusso a domande: «come il menu giorno» → si chiede se tenere i prezzi copiati («uguali»), poi la conferma."
   },
   {
    "id": "CM-3",
@@ -195,7 +196,20 @@
       "noModel": true,
       "same": true,
       "reply": [
-       "Con quali sottomenu creo il \\*Menu della Festa\\*"
+       "Come lo facciamo\\?",
+       "1\\. Un prezzo unico",
+       "2\\. Come il \\*Menu Giorno\\*",
+       "3\\. Alla carta"
+      ]
+     }
+    },
+    {
+     "m": "alla carta",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Con quali sottomenu"
       ]
      }
     },
@@ -235,7 +249,8 @@
       }
      }
     }
-   ]
+   ],
+   "note": "06/11 flusso a domande: prima «come lo facciamo?» (qui «alla carta»), poi i sottomenu."
   },
   {
    "id": "CM-4",
@@ -360,6 +375,284 @@
       "reply": [
        "\\*Menu Cena pubblicato\\*"
       ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-6",
+   "source": "06/11 flusso a domande: «crea il menu di Natale» → 2 (come il Menu Giorno) → conferma con le opzioni copiate → sì; poi «metti il menu di Natale a 60» cambia il Completo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu di Natale",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Come lo facciamo",
+       "2\\. Come il \\*Menu Giorno\\*: Completo 12 € / Solo primo 9 € / Solo secondo 10 €"
+      ]
+     }
+    },
+    {
+     "m": "2",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Creo il Menu di Natale\\*",
+       "\\*Completo\\* 12 €",
+       "\\*Solo primo\\* 9 €",
+       "Primi",
+       "Secondi",
+       "Contorni"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu di Natale"
+      ],
+      "reply": [
+       "creato"
+      ]
+     }
+    },
+    {
+     "m": "metti il menu di Natale a 60",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "(?i)quale opzione|Completo"
+      ]
+     }
+    },
+    {
+     "m": "completo",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "60"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "60"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-7",
+   "source": "06/11 flusso a domande: 1 (prezzo unico) → cifra → sottomenu → sì",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu di Capodanno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Come lo facciamo"
+      ]
+     }
+    },
+    {
+     "m": "1",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quanto costa il \\*Menu di Capodanno\\* completo"
+      ]
+     }
+    },
+    {
+     "m": "70 euro",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Con quali sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "antipasti, primi, secondi, dolci",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Creo il Menu di Capodanno\\*",
+       "\\*Completo\\* 70 €",
+       "Antipasti",
+       "Dolci"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu di Capodanno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-8",
+   "source": "06/11 flusso a domande: risposta libera «un prezzo unico 45» e sottomenu già detti → nessuna domanda in più",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu di Pasqua con antipasti, primi e dolci",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Come lo facciamo"
+      ]
+     }
+    },
+    {
+     "m": "un prezzo unico 45",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Creo il Menu di Pasqua\\*",
+       "\\*Completo\\* 45 €",
+       "Antipasti",
+       "Dolci"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu di Pasqua"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-9",
+   "source": "06/11 flusso a domande: «come il menu giorno» detto alla domanda → conferma subito con le opzioni copiate; «alla carta» detto nella frase salta la domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu di San Valentino",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Come lo facciamo"
+      ]
+     }
+    },
+    {
+     "m": "come il menu giorno",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Creo il Menu di San Valentino\\*",
+       "\\*Completo\\* 12 €"
+      ]
+     }
+    },
+    {
+     "m": "no",
+     "expect": {
+      "noModel": true,
+      "same": true
+     }
+    },
+    {
+     "m": "crea il menu aperitivo alla carta",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Con quali sottomenu"
+      ],
+      "notReply": [
+       "Come lo facciamo"
+      ]
+     }
+    },
+    {
+     "m": "stuzzichini, taglieri",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "\\*Creo il Menu Aperitivo\\*",
+       "Alla carta"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "menuPresent": [
+       "Menu Aperitivo"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "CM-10",
+   "source": "06/11 flusso a domande: «a prezzo fisso» senza cifra → chiede la cifra; a una domanda si può rispondere con una frase di creazione completa o con un comando (la domanda decade)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "crea il menu della vigilia a prezzo fisso",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Quanto costa il \\*Menu della Vigilia\\* completo"
+      ]
+     }
+    },
+    {
+     "m": "55",
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "reply": [
+       "Con quali sottomenu"
+      ]
+     }
+    },
+    {
+     "m": "togli la caprese",
+     "expect": {
+      "noModel": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
      }
     }
    ]

@@ -41,12 +41,13 @@ describe('«imposta/prepara/apri/fammi … menu …» non creano Menu',()=>{
 
 describe('«Con quali sottomenu creo…?» accetta solo portate',()=>{
  it('annulla / sì / mandami il menu cena / togli la gricia non diventano sottomenu; «come il menu giorno» copia la struttura; «antipasti, primi e dolci» risponde',async()=>{
-  const r=await runConversation(['crea il menu di pasqua','annulla','crea il menu di pasqua','mandami il menu cena','crea il menu di pasqua','come il menu giorno','no','crea il menu di pasqua','antipasti, primi e dolci','no'],'victoria')
-  expect(r.replies[0]).toContain('Con quali sottomenu');expect(r.replies[1]).not.toMatch(/Annulla\b.*sottomenu|Creo/);expect(r.states[1]!.kind).not.toBe('ask_create')
+  // 06/11 flusso a domande: «crea il menu di pasqua» nudo → prima «Come lo facciamo?»; le risposte a quella domanda seguono le stesse regole (annulla/PDF la fanno decadere)
+  const r=await runConversation(['crea il menu di pasqua','annulla','crea il menu di pasqua','mandami il menu cena','crea il menu di pasqua','come il menu giorno','no','crea il menu di pasqua','alla carta','antipasti, primi e dolci','no'],'victoria')
+  expect(r.replies[0]).toContain('Come lo facciamo');expect(r.replies[1]).not.toMatch(/Annulla\b.*sottomenu|Creo/);expect(r.states[1]!.kind).not.toBe('ask_create')
   expect(r.replies[3]).toContain('PDF');expect(r.states[3]!.kind).not.toBe('ask_create')
   expect(r.replies[5]).toMatch(/\*Creo il Menu di Pasqua\*\n\nSottomenu:\n• Primi\n• Secondi\n• Contorni/)
-  expect(r.replies[8]).toMatch(/\*Creo il Menu di Pasqua\*\n\nSottomenu:\n• Antipasti\n• Primi\n• Dolci/)
-  expect(r.menus[10].menus.length).toBe(r.menus[0].menus.length)})
+  expect(r.replies[8]).toContain('Con quali sottomenu');expect(r.replies[9]).toMatch(/\*Creo il Menu di Pasqua\*\n\nSottomenu:\n• Antipasti\n• Primi\n• Dolci/)
+  expect(r.menus[11].menus.length).toBe(r.menus[0].menus.length)})
 })
 
 describe('«12 e 14» scritto non diventa 12,14',()=>{

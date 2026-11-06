@@ -8,7 +8,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 const items=(w:any)=>{const o:Record<string,string>={};for(const m of w?.menus??[])for(const s of m.sections??[])for(const i of s.items)o[m.name+' / '+s.name+' / '+i.name]=`${i.price}${i.available===false?' FINITO':''}${i.hidden?' NASCOSTO':''}`;return o}
 const diff=(a:any,b:any)=>{const x=items(a),y=items(b),out:string[]=[];for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(x[k]!==y[k])out.push(`${k}: ${x[k]??'—'} → ${y[k]??'—'}`);const mn=(w:any)=>(w?.menus??[]).map((m:any)=>m.name).join(',');if(mn(a)!==mn(b))out.push('MENU: '+mn(a)+' → '+mn(b));return out}
 
-describe('rev4 explore',()=>{it('casi',async()=>{
+describe('rev4 explore',()=>{it.skipIf(!process.env.REV4_CASES)('casi (REV4_CASES=file.json)',async()=>{
  const {runConversation}=await import('../../apps/server/src/bot-v3/harness.ts')
  const {segment,tidy}=await import('../../apps/server/src/bot-v3/segment.ts')
  const cases:any[]=JSON.parse(readFileSync(process.env.REV4_CASES!,'utf8'))

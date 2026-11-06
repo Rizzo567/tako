@@ -15,7 +15,7 @@ export type Intent=(
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)
- |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,formulas?:{name:string,price:number,/** 04/11 «come il menu X»: nota e sottomenu (per nome) dell'opzione copiata */note?:string|null,secs?:string[]}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
+ |{kind:'create_menu',name:string,sections:string[],price:number|null,like:MenuPick|null,/** 06/11 flusso a domande: «a prezzo fisso» senza cifra, «alla carta» */fixed?:boolean,carta?:boolean,formulas?:{name:string,price:number,/** 04/11 «come il menu X»: nota e sottomenu (per nome) dell'opzione copiata */note?:string|null,secs?:string[]}[]} // 04/11 «crea il menu di Natale con antipasti, primi… a 45 euro» / «come il menu giorno» (sempre con conferma; nasce nascosto)
  |{kind:'menu_visible',menu:MenuPick,value:boolean}                            // 04/11 «pubblica / nascondi il menu di Natale»
  |{kind:'pdf',menu:MenuPick|'all'|{ids:string[]}}                             // {ids} = più Menu detti («menu giorno e menu cena»)
  |{kind:'undo'}|{kind:'yes'}|{kind:'no'}|{kind:'number',n:number}|{kind:'join'}|{kind:'split'}
@@ -48,7 +48,7 @@ export type State=
  /** §7.25 (engine): scheda di Haiku che scriverebbe → si chiede conferma; «sì» esegue `intent`, «no» lo scarta */
  |{kind:'ask_confirm',intent:Intent,question:string,prev?:State}
  /** 04/11 «Con quali sottomenu creo il Menu X?» */
- |{kind:'ask_create',intent:Extract<Intent,{kind:'create_menu'}>,prev?:State}
+ |{kind:'ask_create',intent:Extract<Intent,{kind:'create_menu'}>,/** 06/11: a che punto è il dialogo guidato (senza = sottomenu, com'era) */stage?:'kind'|'price'|'sections',prev?:State}
  |{kind:'names_ctx',menuId:string,secId:string}
 /** Stato salvato per telefono: `at` = ultimo aggiornamento (scade in 30 min); `lastWriteAt` per la finestra di «annulla». */
 /** Piatti toccati dalle ultime scritture (per «rimettilo», «separati» da solo…): mai riletti dal testo delle risposte. */

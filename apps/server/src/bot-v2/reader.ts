@@ -156,6 +156,24 @@ function stateAnswer(t:string,p:string,snap:Snapshot,state:State):Intent|null{
   if(m){let nm=m[1]!.replace(/[«»"“”']/g,'').replace(/^(?:il\s+|lo\s+)?/i,'').trim();if(nm&&!/\d/.test(nm)){const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(nm)||/^men[uù]\b/i.test(nm)?capName(nm):'Menu '+capName(nm);const {confirmed:_c,...base}=state.intent as any;return rule({...base,name,confidence:1,source:'rules'} as any)}}} // nome nuovo = proposta nuova, da confermare
  // 04/11 «Con quali sottomenu creo il Menu X?» → elenco di parole separate da virgola/«e» → scheda completa; «no» lascia stare
  if(state.kind==='ask_create'){if(NO.test(p))return rule({kind:'no'})
+  // 06/11 flusso a domande (decisione Manuel): ogni risposta è letta nel suo contesto, con numero, parola o frase intera; una frase di creazione completa ricomincia
+  if(state.stage&&state.stage!=='sections'){const again=readCreateMenu(t,snap);if(again)return again
+   const fixedMenus=snap.menus.filter(m=>(m as any).pricing==='fisso'),num=(x:string)=>Number(x.replace(',','.')),NUM=/^\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?\s*$/
+   if(state.stage==='kind'){
+    {const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}}
+    const n1=/^(?:1|uno|un\s+prezzo(?:\s+unico)?|prezzo\s+unico|unico|tutto\s+compreso|(?:a\s+)?prezzo\s+fisso|fisso)(?:\s*[,:]?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?)?$/i.exec(t.trim())
+    if(n1)return rule({...state.intent,fixed:true,...(n1[1]?{price:num(n1[1])}:{})})
+    const nLike=fixedMenus.length?/^(?:2|due|second[oa]|come\s+(?:il\s+|quello\s+del\s+)?(?:menu\s+)?(?:del\s+)?giorno|come\s+gli\s+altri|completo|con\s+le\s+opzioni|opzioni|divis[oa](?:\s+.*)?|come\s+il\s+menu\s+fisso)$/i:null
+    if(nLike&&nLike.test(p))return rule({...state.intent,like:{id:fixedMenus[0]!.id}})
+    const nCarta=fixedMenus.length?/^(?:3|tre|terz[oa]|alla\s+carta|carta|a\s+la\s+carta|ogni\s+piatto(?:\s+col\s+suo\s+prezzo)?|prezzi\s+singoli|senza\s+prezzo\s+fisso|singoli)$/i:/^(?:2|due|second[oa]|alla\s+carta|carta|a\s+la\s+carta|ogni\s+piatto(?:\s+col\s+suo\s+prezzo)?|prezzi\s+singoli|senza\s+prezzo\s+fisso|singoli)$/i
+    if(nCarta.test(p))return rule({...state.intent,carta:true})
+    const bare=NUM.exec(t);if(bare&&num(bare[1]!)>=4)return rule({...state.intent,fixed:true,price:num(bare[1]!)}) // «45» = prezzo unico
+    // un elenco di sottomenu risponde intanto a quella domanda (la struttura si richiede dopo)
+   }
+   if(state.stage==='price'){const bare=NUM.exec(t);if(bare&&num(bare[1]!)>0)return rule({...state.intent,fixed:true,price:num(bare[1]!)})
+    const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}
+    if(/^(?:come\s+(?:il\s+)?(?:menu\s+)?giorno|come\s+gli\s+altri)$/i.test(p)&&fixedMenus.length)return rule({...state.intent,like:{id:fixedMenus[0]!.id}})}
+  }
   // 04/11 revisione: solo un elenco di portate plausibili è la risposta («antipasti, primi, dolci»); «annulla», «sì», «mandami il menu cena»,
   // «togli la gricia» NON sono sottomenu: la domanda decade e il messaggio segue le regole di sempre. «come il menu giorno» = copia la struttura.
   {const lk=t.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)return rule({...state.intent,like:{id:ms[0]!.id}})}}
@@ -523,6 +541,8 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  const pr=rest.match(PRICE_ANY)??rest.match(PRICE_TAILD);if(pr){price=Number(pr[1]!.replace(',','.'));rest=(rest.slice(0,pr.index)+' '+rest.slice(pr.index!+pr[0].length)).replace(/\s+/g,' ').trim()}
  const lk=rest.match(LIKE);if(lk){const ms=menusIn(lk[1]!,snap.menus);if(ms.length===1)like={id:ms[0]!.id};else if(ms.length>1)like={alias:'giorno'};rest=rest.slice(0,lk.index).trim()}
  const wi=rest.match(WITH);if(wi){sections=sectionWords(wi[1]!);rest=rest.slice(0,wi.index).trim()}
+ // 06/11: «crea il menu natale alla carta» / «… a prezzo fisso» (senza cifra): com'è fatto, detto subito
+ let carta=false,fixedSaid=false;{const ca=rest.match(/\s+(?:alla\s+carta|a\s+la\s+carta)\s*$/i);if(ca&&rest.slice(0,ca.index).trim()){carta=true;rest=rest.slice(0,ca.index).trim()}const fx=rest.match(/\s+(?:a\s+)?prezzo\s+fisso\s*$/i);if(fx&&rest.slice(0,fx.index).trim()){fixedSaid=true;rest=rest.slice(0,fx.index).trim()}}
  // «crea menu festa mettilo come menu del giorno»: il verbo appoggiato al «come…» non fa parte del nome
  rest=rest.replace(/\s+(?:mettil[oa]|fall[oa]|impostal[oa]|configural[oa]|fatt[oa]|strutturat[oa]|uguale|identic[oa]|e)$/i,'')
  rest=rest.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').replace(/\s+(?:per|di)\s*$/i,'').trim()
@@ -531,7 +551,7 @@ export function readCreateMenu(text:string,snap:Snapshot):Extract<Intent,{kind:'
  if(!explicit&&menusIn(rest,snap.menus).length)return null
  const name=/^(?:drinks?|bevande|carta|alla carta)$/i.test(rest)||/^men[uù]\b/i.test(rest)?capName(rest):'Menu '+capName(rest) // sempre «Menu …»: così valgono le frasi di sempre («nei primi del menu X», «metti il menu X a 60»); `named` resta per il futuro
  void named
- return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,confidence:1,source:'rules'}}
+ return{kind:'create_menu',name,sections,price:price!==null&&Number.isFinite(price)&&price>0?price:null,like,...(carta?{carta:true}:{}),...(fixedSaid?{fixed:true}:{}),confidence:1,source:'rules'}}
 const SHOW=/^(?:pubblica(?:lo|la|mi)?|metti\s+on\s*line|attiva(?:mi|lo)?|rendi\s+visibile|fai\s+vedere|fa\s+vedere|mostra(?:mi|lo)?)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|on\s*line|sul\s+sito|sul\s+menu\s+digitale))?$/i
 const HIDE=/^(?:nascondi(?:lo|mi)?|metti\s+off\s*line|disattiva(?:lo)?|togli\s+dal\s+sito|togli\s+on\s*line|non\s+far\s+vedere|spegni)\s+(?:ai\s+clienti\s+)?(?:il\s+|lo\s+)?(.+?)(?:\s+(?:ai\s+clienti|dal\s+sito|on\s*line|sul\s+sito))?$/i
 /** «pubblica il menu di Natale» / «nascondi il menu cena» → {kind:'menu_visible'}. «mostra il menu X» vale solo se X è un Menu nascosto (altrimenti è un PDF o un piatto). */
