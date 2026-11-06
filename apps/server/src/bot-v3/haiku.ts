@@ -19,7 +19,7 @@ Più richieste nello stesso messaggio (steps):
 - Un elenco di piatti è SEMPRE un solo passo "list" (con più lists se nomina più sottomenu): mai spezzare un elenco in più passi, mai un passo per piatto.
 - «togli X e metti Y» / «al posto di X metti Y» è UN passo "swap", non remove + list.
 - «svuota i primi e inserisci A, B» è UN passo "list" con replace=true.
-- Saluti e commenti non sono passi. Un messaggio SENZA richieste sul menu → un solo passo "other". Una parte che sembra una richiesta ma non capisci → un passo "other" con confidence bassa.
+- Saluti e commenti non sono passi. Un messaggio SENZA richieste sul menu → un solo passo "other". Una parte che sembra una richiesta ma non capisci → un passo "other" con confidence bassa e, in text, SOLO quella parte del messaggio (mai tutto il messaggio).
 - Una conferma seguita da altre richieste («sì, e mandami il menu») → passo "yes" e poi gli altri passi (qui «sì però…» NON vale: è solo il passo "yes" se conferma davvero, altrimenti solo le richieste).
 - Massimo ${MAX_STEPS} passi. confidence in alto = quanto sei sicuro di aver separato bene le richieste; ogni passo ha la sua confidence.`
 

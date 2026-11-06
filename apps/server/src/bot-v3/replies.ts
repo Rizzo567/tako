@@ -11,9 +11,9 @@ export const AFTER_DELETE_MENU='Ho eliminato il Menu e mi sono fermato lì: il r
 export const PART_SEPARATE='Un piatto appena messo lo cambio solo dal messaggio dopo: da qui in avanti non ho fatto niente. Riscrivimi quella parte da sola.'
 export const conflict=(names:string[])=>'*Non ho cambiato nulla*\n\nNello stesso messaggio mi dici due cose diverse su '+andList(names.map(n=>'*'+n+'*'))+'.\n\nScrivimi solo quella giusta.'
 /** tiene SOLO i paragrafi-domanda di una risposta (per la coda: mai ripetere una scrittura come se fosse nuova) */
-export const stripToQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. /m.test(p)).join('\n\n')
+export const stripToQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. |^Per «[^\n]*»:$/m.test(p)).join('\n\n')
 /** toglie dal testo di un passo le domande (quando la domanda viva è un’altra, §1.16) */
-export const stripQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>!/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. /m.test(p)).join('\n\n')
+export const stripQuestions=(t:string)=>t.split(/\n{2,}/).filter(p=>!/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|^\d+\. |^Per «[^\n]*»:$/m.test(p)).join('\n\n')
 export const PLAN_HEAD='*Ho capito così, in ordine*'
 export const PLAN_TAIL='*Non ho ancora fatto niente*: rispondi *sì* e faccio tutto, oppure *no* e rimandami tutto corretto.'
 export const planQuestion=(lines:string[])=>join([PLAN_HEAD,lines.map((l,i)=>(i+1)+'. '+l).join('\n'),PLAN_TAIL])
@@ -46,14 +46,25 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
 export const about=(subject:string)=>'Per «'+subject+'»:'
 /** mette «Per «…»:» davanti al primo paragrafo-domanda di una risposta (se non c'è già) */
-export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply;ps.splice(k,0,about(subject));return ps.join('\n\n')}
+export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply
+ const bold=[...subject.matchAll(/\*([^*]+)\*/g)].map(m=>m[1]!);if(bold.length&&bold.every(b=>ps[k]!.includes('*'+b+'*')))return reply // la domanda nomina già il piatto: niente ridondanza (M9)
+ ps.splice(k,0,about(subject));return ps.join('\n\n')}
 export const pendingIntro=(i:number,n:number)=>'Una domanda'+(n>1?' ('+i+' di '+n+')':'')+':'
 export const queued=(n:number)=>'(Ho '+(n===1?'un’altra domanda':'altre '+n+' domande')+' in sospeso: te '+(n===1?'la':'le')+' faccio dopo.)'
 export const pdfWithout=(names:string[])=>'Il PDF di adesso non contiene ancora '+andList(names.map(n=>'*'+n+'*'))+': te lo rimando quando mi rispondi.'
 /** copertura (06/11): un pezzo del messaggio che comincia una richiesta e che nessun passo letto dal modello copre: si dice, mai perso in silenzio */
 export const partLost=(parts:string[])=>parts.length===1?'La parte «'+parts[0]!.slice(0,80)+'» non l’ho capita: riscrivimela da sola.':'Le parti '+andList(parts.map(p=>'«'+p.slice(0,80)+'»'))+' non le ho capite: riscrivimele da sole, una per messaggio.'
 /** aggiunge una nota in coda alla risposta, ma prima dell’ultima riga se quella è l’azione (layout v231: l’azione resta ultima) */
-export const addNote=(reply:string,note:string)=>{const ps=reply.split(/\n{2,}/).filter(p=>p.trim());const last=ps[ps.length-1]??'';if(ps.length>1&&/^(?:Rispondi|Per tornare|Scrivimi|Per averli)\b|^Rispondi \*/.test(last.trim()))return [...ps.slice(0,-1),note,last].join('\n\n');return [...ps,note].join('\n\n')}
+export const addNote=(reply:string,note:string)=>{const ps=reply.split(/\n{2,}/).filter(p=>p.trim());const last=ps[ps.length-1]??'';if(ps.length>1&&/^(?:Rispondi|Per tornare|Scrivimi|Per averli)\b|^Rispondi \*|^\*Non ho ancora fatto niente\*|^\(Ho un’altra domanda|^\(Ho altre /.test(last.trim()))return [...ps.slice(0,-1),note,last].join('\n\n');return [...ps,note].join('\n\n')}
+/** B8 (revisione 06/11): la risposta informativa del v2 («Quale *X*? 1… 2… Non ho cambiato niente: riscrivimi il nome intero») dentro una risposta a più passi
+ * diventa un paragrafo a puntini, senza «?» e senza numeri (un numero risponderebbe alla domanda viva), con l'istruzione e il soggetto */
+export function infoNote(v2reply:string,subject:string):string{
+ const ps=v2reply.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean)
+ const head=ps[0]!.split('\n'),q=head[0]!,opts=head.slice(1).map(l=>l.replace(/^\d+\.\s*/,'• '))
+ const name=q.match(/\*([^*]+)\*/)?.[1],intro=name?'ci sono più *'+name+'* in carta':q.replace(/\?$/,'')
+ const tail=ps.slice(1).join(' ').replace(/^Non ho cambiato niente:\s*/i,'').replace(/^riscrivimi/,'Riscrivimi').trim()
+ return about(subject)+' '+intro+':\n'+opts.join('\n')+(tail?'\n'+tail:'')}
+export const afterDeleteMenu=(rest:string)=>'Ho eliminato il Menu e mi sono fermato lì: «'+rest.slice(0,80)+'» non l’ho fatto, riscrivimelo da solo.'
 export const restUnread=(part:string)=>'Il resto del messaggio («'+part.slice(0,80)+'») non l’ho capito: riscrivimelo da solo.'
 
 const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
@@ -113,7 +124,7 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  const paras=(t:string|undefined)=>(t??'').split(/\n{2,}/).map(p=>p.replace(UNDO,'').trim()).filter(Boolean)
  const isTitle=(p:string)=>/^(?:\*[^*\n]+ (?:aggiornato|svuotato|eliminato)\*|Menu \*[^*\n]+\* (?:aggiornato|svuotato|eliminato))$/.test(p)
  const blockHead=(p:string)=>{const m=p.match(/^(\*[^*\n]+\*(?: del [^\n]+)?)\n• /);return m?m[1]:null}
- const isQuestion=(p:string)=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|Non ho ancora (?:fatto|cambiato|scritto)|^\d+\. /m.test(p)
+ const isQuestion=(p:string)=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|Non ho ancora (?:fatto|cambiato|scritto)|^\d+\. |^Per «[^\n]*»:$/m.test(p) // «Per «…»:» (soggetto) è parte della domanda (revisione 06/11 A17)
  const all=texts.map(paras),last=all[all.length-1]??[],tailP=paras(tail)
  const lastSet=new Set([...last,...tailP])
  const seen=new Set<string>(),out:string[]=[]

@@ -1,4 +1,13 @@
-# Bot v3 — stato (aggiornato 06/11/2026 12:55 — v238 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 12:55 — v239 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 12:50 — v239 online (edge v237, sha `087d4668…`): lotto 1 della batteria di revisione
+- Batteria: 4 revisori Opus 5.5 (561 conversazioni) → 10 bloccanti, 26 alti, 31 medi; report e piano in `docs/bot-v3/REVISIONE-2026-11-06.md`, rapporti completi in
+  `docs/bot-v3/revisione-2026-11-06/`, prove dei revisori in `tests/bot-v3/_rev{1,2,3,4}-*.test.ts` (da tenere come banco; `_rev1-difetti` 24/33 verdi, i 9 rossi sono medi).
+- Lotto 1 (tutti i bloccanti + 16 alti): vedi README di `release-v239/` e la colonna «Esito» del report. Delta 200 righe solo v3. Ritorno `release-v238/`.
+- Lotto 2 (da fare, in ordine): A12 domanda ereditata chiusa da un pezzo non primo; A13 `sectionsOk` per gli svuota; A14 falso conflitto su omonimo rimasto; A7 togli X + metti X altrove nel piano;
+  A20 risposta+richiesta a voce con domanda aperta; A21/A22 cronologia nel piano e nella coda; A16/A23 scadenze dette; A25 prezzo opzione + PDF; medi (grammatica «Segno finito: *X*», «Svuoto i *Primi*»,
+  alias Menu, titoli, «in umido/alla griglia» a voce, «c'è X?» e «…», elenco per riga con prezzi, «basta così», «8 euro e 50», tetto 6 col ciao [fatto], «tutti» col piano, >12 passi, dedup passi, svuota nel piano con conferma annunciata).
+
 
 ## 06/11 12:52 — v238 online (edge v236, sha `aabf1945…`): confronto diretto v2 ↔ v3
 - Banco testa a testa su 800 messaggi generati (stesso seme, stesso menu Victoria, sequenza scritta A, B, C come verità): scritti puliti 400, scritti con una
@@ -69,7 +78,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v238 (edge v236, sha `aabf1945…`; prima v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v239 (edge v237, sha `087d4668…`; prima v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

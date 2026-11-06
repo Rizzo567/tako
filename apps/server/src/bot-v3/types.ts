@@ -14,4 +14,4 @@ export type Pending={/** la scheda che ha fatto la domanda: quando torna si rigi
 export type Saved3=Omit<Saved,'state'>&{state:State3,pending?:Pending[]}
 /** Lettore a piano: testo → passi (uno solo = come v2). Il lettore Haiku del v3 restituisce `steps`; un lettore v2 si adatta con `adaptReader`. */
 export type PlanReader={readPlan(text:string,snap:import('../bot-v2/types.js').Snapshot,state:State3):Promise<Intent[]>}
-export type PlanResult=Omit<StepResult,'state'>&{state:State3,/** domande scavalcate ancora da porre (dopo quella già rimessa in `state`) */pending:Pending[],/** passi eseguiti o proposti (1 = percorso v2) */steps:number}
+export type PlanResult=Omit<StepResult,'state'>&{state:State3,/** note della piega (annulla nel piano, domanda informativa, Menu eliminato): un piano vocale le porta con sé */notes?:string[],/** domande scavalcate ancora da porre (dopo quella già rimessa in `state`) */pending:Pending[],/** passi eseguiti o proposti (1 = percorso v2) */steps:number}
