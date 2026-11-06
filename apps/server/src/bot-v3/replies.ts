@@ -1,6 +1,7 @@
 /** Bot titolare v3 — testi fissi aggiunti al v2 (le risposte dei singoli passi restano quelle di `../bot-v2/replies.ts`). Modulo puro. */
 import {menuLabel,andList,join,UNDO_TAIL,cap,PENDING_HEAD} from '../bot-v2/replies.js'
 import {plain} from '../lib/twilio-menu-ai.js'
+import {sameName} from '../lib/owner-brain-svuota.js'
 import type {Intent,Snapshot} from '../bot-v2/types.js'
 import type {MenuPick} from '../bot-v2/types.js'
 import {resolveMenu} from '../bot-v2/engine.js'
@@ -52,6 +53,7 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
 /** lo svuota di un sottomenu con piatti passa dalla conferma del v2: nel piano si dice (R2-M5) */
 const clearHasItems=(i:Extract<Intent,{kind:'clear'}>,snap:Snapshot)=>{if(i.sections==='all')return snap.items.length>0;const secs=i.sections.map(plain);return snap.items.some(it=>secs.includes(plain(it.section??'')))}
 export const artOf=(n:string)=>{const f=plain(n),w=f.split(' ')[0]??'';const vow=/^[aeiou]/.test(w),sImp=/^(?:s[^aeiou]|z|gn|ps|x|y)/.test(w);if(f.endsWith('i'))return (vow||sImp)?'gli':'i';if(f.endsWith('e'))return 'le';if(f.endsWith('a'))return vow?'l’':'la';return (vow||sImp)?'lo':'il'}
+export const ambiguousDish=(said:string,cands:string[])=>cands.length===1?'Per «'+said+'» in carta c’è solo *'+cands[0]+'*: se è quello, riscrivimi il nome intero. Questa parte non la faccio.':'Per «'+said+'» ci sono più piatti in carta: '+andList(cands.slice(0,4).map(c=>'*'+c+'*'))+(cands.length>4?' e altri':'')+'. Questa parte non la faccio: riscrivimela col nome intero.'
 export const notInCarta=(names:string[])=>andList(names.map(n=>'«'+n+'»'))+(names.length>1?' non ci sono':' non c’è')+' in carta: questa parte non la faccio, controlla il nome e riscrivimela.'
 export const heard=(t:string)=>'Ho sentito: «'+t.slice(0,160)+'»'
 export const createdTouched=(names:string[])=>andList(names.map(n=>'*'+n+'*'))+(names.length>1?' sono piatti nuovi':' è un piatto nuovo')+': prezzo, «finito» o «togli» li cambio dal messaggio dopo, riscrivimi quella parte da sola.'
@@ -108,21 +110,24 @@ const lev=(a:string,b:string)=>{const m=a.length,n=b.length;if(!m)return n;if(!n
 export type DishResolution={kind:'exact'|'unique'|'near'|'ambiguous'|'none',name?:string,candidates?:string[]}
 const STOP=new Set(['la','il','lo','le','i','gli','l','un','una','di','del','della','dei','degli','delle','con','e','ed','al','alla','ai','agli','alle','in','su','per','da','o','senza'])
 const tokens=(t:string)=>plain(t).split(' ').filter(w=>w&&!STOP.has(w))
+const stripArt=(p:string)=>p.replace(/^(?:la|il|lo|le|i|gli|l|un|una|dei|degli|delle|del|della)\s+/,'')
+/** 06/11 revisione 5: parole intere, mai sottostringhe («pomodoro» non è «salsa di pomodoro…»); prefissi e refusi solo fra parole di 4+ lettere (U.S.A → u/s/a
+ * non valgono); distanza ≤1 sotto le 8 lettere e ≤2 da 8 in su, con la stessa iniziale («fanta» ≠ Fantasia, «patata» ≠ Pirata); `sameName` del v2 per l'esatto
+ * («gnocchi alla sorrentina» = Gnocchi sorrentina); doppioni di maiuscole uniti; articolo iniziale tolto. */
 export function resolveDish(n:string,snap:Snapshot):DishResolution{
- const p=plain(n);if(!p)return{kind:'none'}
- const names=[...new Set(snap.items.map(it=>it.name))],byPlain=(x:string)=>names.filter(nm=>plain(nm)===x)
- if(byPlain(p).length)return{kind:'exact',name:byPlain(p)[0]!}
- const tk=tokens(p),contained=[...new Set(names.filter(nm=>plain(nm).includes(p)))]
- if(contained.length===1)return tk.length>=2?{kind:'unique',name:contained[0]!}:{kind:'near',name:contained[0]!}
+ const p0=plain(n);if(!p0)return{kind:'none'};const p=stripArt(p0)||p0
+ const seen=new Map<string,string>();for(const it of snap.items){const k=plain(it.name);if(!seen.has(k))seen.set(k,it.name)}const names=[...seen.values()]
+ const exact=names.filter(nm=>plain(nm)===p||sameName(nm,p));if(exact.length===1)return{kind:'exact',name:exact[0]!};if(exact.length>1)return{kind:'ambiguous',candidates:exact}
+ const tk=tokens(p),word=(nm:string)=>(' '+plain(nm)+' ').includes(' '+p+' '),contained=names.filter(word)
+ if(contained.length===1){if(tk.length>=2)return{kind:'unique',name:contained[0]!};return plain(contained[0]!).startsWith(p)?{kind:'near',name:contained[0]!}:{kind:'ambiguous',candidates:contained}} // «bruschetta» → Bruschetta Victoria (inizia così); «pomodoro» dentro un nome = ingrediente: si chiede
  if(contained.length>1)return{kind:'ambiguous',candidates:contained}
  const near=nearest(p,snap);if(near)return{kind:'near',name:near}
- // parole che combaciano (lev ≤1 o prefisso ≥4 lettere): «tagliata ru con le grane» → tagliata ✓ grane≈grana ✓
- if(tk.length){const score=(nm:string)=>{const dt=tokens(nm);let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=4&&(d.startsWith(w)||w.startsWith(d)))||(w.length>=4&&lev(d,w)<=1)))hit++;return hit/tk.length}
+ if(tk.length){const score=(nm:string)=>{const dt=tokens(nm);let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=5&&d.length>=5&&((d.startsWith(w)&&d.length<=w.length+2)||(w.startsWith(d)&&w.length<=d.length+2)))||(w.length>=5&&d.length>=5&&w[0]===d[0]&&lev(d,w)<=1)))hit++;return hit/tk.length}
   const scored=names.map(nm=>[nm,score(nm)] as const).filter(([,sc])=>sc>=0.6).sort((a,b)=>b[1]-a[1])
   if(scored.length){const best=scored[0]![1],top=scored.filter(([,sc])=>sc===best).map(([nm])=>nm);return top.length===1?{kind:'near',name:top[0]!}:{kind:'ambiguous',candidates:top}}}
  return{kind:'none'}}
 /** l'UNICO piatto in carta a distanza ≤2 (nomi di almeno 5 lettere), altrimenti null */
-export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return null;const hits=[...new Set(snap.items.filter(it=>Math.abs(plain(it.name).length-p.length)<=2&&lev(plain(it.name),p)<=2).map(it=>it.name))];return hits.length===1?hits[0]!:null}
+export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return null;const max=p.length>=8?2:1;const hits=[...new Map(snap.items.filter(it=>{const q=plain(it.name);return q[0]===p[0]&&Math.abs(q.length-p.length)<=max&&lev(q,p)<=max}).map(it=>[plain(it.name),it.name] as const)).values()];return hits.length===1?hits[0]!:null}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
  const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
  // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)

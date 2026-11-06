@@ -599,9 +599,7 @@
      "expect": {
       "same": true,
       "pdf": true,
-      "reply": [
-       "\\*annulla\\* in un messaggio a parte"
-      ]
+      "reply": []
      }
     }
    ],
@@ -611,7 +609,8 @@
       "Merluzzo in umido"
      ]
     }
-   }
+   },
+   "note": "06/11 rev5-A8: «rimetti X» appena tolto esce dal piano con la nota già al piano, non al sì."
   },
   {
    "id": "V3R-3",
@@ -5537,7 +5536,7 @@
   },
   {
    "id": "V3R-127",
-   "source": "06/11 test di Manuel (vocale): nomi storpiati dalla trascrizione risolti PRIMA del piano: «bruschetta vittoria» → Bruschetta Victoria; «tagliata ru con le grane» → ambiguo fra le Tagliate → al sì si chiede quale",
+   "source": "06/11 test di Manuel (vocale) + rev5: nomi storpiati risolti PRIMA del piano; un nome ambiguo fra più piatti («tagliata ru con le grane») esce dal piano con l'elenco dei candidati (il piano promette solo ciò che farà)",
    "start": "victoria",
    "script": {
     "togli la bruschetta vittoria e la tagliata ru con le grane è finita": [
@@ -5563,11 +5562,12 @@
      "expect": {
       "same": true,
       "reply": [
-       "1\\. Tolgo \\*Bruschetta Victoria\\* \\(hai detto «bruschetta vittoria»\\)",
-       "2\\. Segno finito: \\*Tagliata\\* \\(hai detto «tagliata ru con le grane»: ti chiedo quale al sì\\)"
+       "1\\. Tolgo \\*Bruschetta Victoria\\*",
+       "Per «tagliata ru con le grane» ci sono più piatti in carta: \\*Tagliata"
       ],
       "notReply": [
-       "Non trovo"
+       "Non trovo",
+       "2\\. "
       ]
      }
     },
@@ -5580,11 +5580,9 @@
         "Bruschetta Victoria"
        ]
       },
-      "reply": [
-       "Quale \\*Tagliata\\*"
-      ],
       "notReply": [
-       "Non trovo il piatto"
+       "Non trovo il piatto",
+       "Tagliata"
       ]
      }
     }
@@ -5614,7 +5612,7 @@
       "same": true,
       "reply": [
        "1\\. Tolgo \\*Caprese\\*",
-       "Su \\*bruschetta\\* mi dici due cose diverse"
+       "Su \\*Bruschetta\\* mi dici due cose diverse"
       ],
       "notReply": [
        "Bruschetta Victoria",
