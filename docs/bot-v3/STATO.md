@@ -1,4 +1,14 @@
-# Bot v3 — stato (aggiornato 06/11/2026 17:20 — v246 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 17:50 — v247 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 17:45 — v247 online (edge v245, sha `760ded33…`): dalla chat di Ale (16:57–16:59, su v245)
+- Vocali di Ale trascritti (Whisper via Groq, script scratch `tw-transcribe.mjs`): «mi riesci a modificare il prezzo degli rosticini a 6,50 euro, poi nascondimi i
+  guacamole nachos e modificami le on your rings e mettili a 8 euro» → piano con 2 passi + «Non sono sicuro di *ARROSTICINI* a 6,50 €» (modello a 0,6 su «rosticini»);
+  poi **«Corretto» buttava il piano** («Lascio stare…»), e il «Sì» dopo → «niente da confermare». Il secondo vocale (16:59, «arosticini… 6 ore 50… freggitelli a 11») è
+  andato bene in 3 passi e al «Si» ha scritto tutto.
+- Correzioni: `YES` del lettore v2 con corretto/giusto così/vai pure/fai pure/confermo tutto…; `resolveDish`: parola di 6+ lettere dentro UNA sola parola di un piatto
+  più lunga di 2+ («rosticini» → ARROSTICINI) = vicino; `haikuTurn`: a voce (o con più passi) un passo poco sicuro (≥0,4) su prezzo/finito/togli col nome risolto
+  entra nel piano (si conferma col «sì»), mai una scrittura diretta. Prove in `revisione-0611.test.ts` (3 casi). 991/991, 1101/1101, replay. Ritorno `release-v246/`.
+- Nota per Manuel: Ale dice «nascondimi X» e il bot segna «finito» (scelta ancora aperta: nascondere = finito o togliere?).
 
 ## 06/11 17:15 — v246 online (edge v244, sha `754a73ba…`): revisioni 6–9, 15 bloccanti e 37 alti chiusi
 - Manuel: «revisiona tutto il motore v3 per capire se è ancora migliorabile». Quattro revisori Opus 5.5 (PortoFranco multi-turno, Haiku vero, ciclo di vita, codice):
