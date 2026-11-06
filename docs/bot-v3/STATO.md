@@ -1,4 +1,12 @@
-# Bot v3 — stato (aggiornato 06/11/2026 15:45 — v245 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 17:20 — v246 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 17:15 — v246 online (edge v244, sha `754a73ba…`): revisioni 6–9, 15 bloccanti e 37 alti chiusi
+- Manuel: «revisiona tutto il motore v3 per capire se è ancora migliorabile». Quattro revisori Opus 5.5 (PortoFranco multi-turno, Haiku vero, ciclo di vita, codice):
+  15 bloccanti, 37 alti, 41 medi, 19 bassi. Rapporto unico `docs/bot-v3/REVISIONE-2026-11-06-pomeriggio.md`; dettagli in `revisione-2026-11-06/review-6…9`.
+- Lotto v3 + foto (thread principale) e lotto motore v2 (costruttore Opus 5.5, file disgiunti): tutti i bloccanti e gli alti (2 parziali), ~15 medi, prompt del piano
+  esteso (prezzi nel nome, domande sicure, niente «sì» inventati). Regola nuova: «Non trovo il piatto» dalle regole → modello, poi la risposta delle regole se serve.
+- Prove: bot-v3 988/988, bot-v2 1101/1101, replay reale, tsc, lazy-boot. Delta 5998 righe = delta del codice. Ritorno `release-v245/`. Commit e440eaf6.
+- Restano: rev8 M11/M8/M9, rev7 M1/M8/M12/M13, forma; scelte aperte («nascondi X», prezzi relativi, gradini v3). Prossima misura: giro con Haiku vero.
 
 ## 06/11 15:40 — v245 online (edge v243, sha `4758e5f6…`): foto col titolo nuovo → Menu nuovo; risposte alla foto anche sul v3
 - Idea di Manuel: foglio con un titolo che non è un Menu del locale («Menu di Natale») → «Lo creo nuovo con i N piatti del foglio? Rispondi *nuovo*. Se invece è per un
