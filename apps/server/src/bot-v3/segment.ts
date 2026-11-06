@@ -77,7 +77,7 @@ export function segment(text:string,o:{voice?:boolean}={}):string[]{
  for(const m of f.matchAll(o.voice?SPLIT_VOICE:SPLIT)){const i=m.index!;if(i===0&&m[0].length===0)continue;cuts.push([i,i+m[0].length])}
  cuts.sort((x,y)=>x[0]-y[0])
  const parts:string[]=[];let last=0
- for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a));last=b}
+ for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a)+(/\?/.test(t.slice(a,b))?'?':''));last=b} // il «?» che fa da separatore resta sulla domanda («c'è la caprese?»: il v2 la legge col punto interrogativo)
  if(last<t.length)parts.push(t.slice(last))
  const out0=parts.map(p=>p.replace(LEAD,'').replace(/^[\s,;.!?…]+|[\s,;]+$/g,'').trim()).map(p=>p.replace(TAIL_COURTESY,'')).flatMap(splitAvail).flatMap(p=>o.voice?splitTails(p):[p]).filter(p=>plain(p))
  // «metti la caprese e la bruschetta a 8»: un «metti + nome» senza sottomenu né prezzo seguito da «la Y a N» è un elenco con un prezzo, non due richieste (A2)

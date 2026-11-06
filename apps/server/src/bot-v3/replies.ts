@@ -49,7 +49,11 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   case 'formula_price':return 'il prezzo delle opzioni'
   default:return describeIntent(i,snap).replace(/^\*?([A-Z])/,(m,c)=>m.replace(c,c.toLowerCase()))}}
 /** articolo di un sottomenu: «i Primi», «gli Antipasti», «le Pizze», «la Caffetteria», «il Brunch» */
+/** lo svuota di un sottomenu con piatti passa dalla conferma del v2: nel piano si dice (R2-M5) */
+const clearHasItems=(i:Extract<Intent,{kind:'clear'}>,snap:Snapshot)=>{if(i.sections==='all')return snap.items.length>0;const secs=i.sections.map(plain);return snap.items.some(it=>secs.includes(plain(it.section??'')))}
 export const artOf=(n:string)=>{const f=plain(n),w=f.split(' ')[0]??'';const vow=/^[aeiou]/.test(w),sImp=/^(?:s[^aeiou]|z|gn|ps|x|y)/.test(w);if(f.endsWith('i'))return (vow||sImp)?'gli':'i';if(f.endsWith('e'))return 'le';if(f.endsWith('a'))return vow?'l’':'la';return (vow||sImp)?'lo':'il'}
+export const createdTouched=(names:string[])=>andList(names.map(n=>'*'+n+'*'))+(names.length>1?' sono piatti nuovi':' è un piatto nuovo')+': prezzo, «finito» o «togli» li cambio dal messaggio dopo, riscrivimi quella parte da sola.'
+export const PENDING_HEAD_CLEAR='*Attenzione: non li ho ancora eliminati*\nSono i piatti da togliere della proposta di prima.'
 export const about=(subject:string)=>'Per «'+subject+'»:'
 /** mette «Per «…»:» davanti al primo paragrafo-domanda di una risposta (se non c'è già) */
 export function withSubject(reply:string,subject:string):string{const ps=reply.split(/\n{2,}/);const k=ps.findIndex(p=>/\?/.test(p));if(k<0||/^Per «/.test(ps[0]!)||/^Per «/.test(ps[k-1]??''))return reply
@@ -87,7 +91,11 @@ const inMenu=(pick:MenuPick|undefined,snap:Snapshot,need=false)=>{if(!pick&&!nee
 /** Un passo del piano letto dal modello, detto in una riga (§1.17): il titolare deve vedere ESATTAMENTE cosa farò. `ctxMenu` = il Menu
  * nominato da un passo precedente dello stesso piano: un elenco senza Menu dopo «svuota il menu cena» va lì. */
 /** nome come in carta: esatto, oppure l'UNICO piatto che lo contiene; con più omonimi («tagliata» × 3) resta il nome del titolare, con l'iniziale maiuscola */
-const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);const exact=snap.items.find(it=>plain(it.name)===p);if(exact)return exact.name;const part=snap.items.filter(it=>plain(it.name).includes(p)||p.includes(plain(it.name)));const names=[...new Set(part.map(it=>it.name))];return names.length===1?names[0]!:n.charAt(0).toUpperCase()+n.slice(1)}
+const inCarta=(n:string,snap:Snapshot)=>{const p=plain(n);const exact=snap.items.find(it=>plain(it.name)===p);if(exact)return exact.name;const part=snap.items.filter(it=>plain(it.name).includes(p)||p.includes(plain(it.name)));const names=[...new Set(part.map(it=>it.name))];if(names.length===1)return names[0]!;const near=nearest(p,snap);return near??n.charAt(0).toUpperCase()+n.slice(1)}
+/** distanza di modifica (refusi di tastiera o di trascrizione: «capresi», «brusketta») */
+const lev=(a:string,b:string)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]!+1,cur[j-1]!+1,prev[j-1]!+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]!}
+/** l'UNICO piatto in carta a distanza ≤2 (nomi di almeno 5 lettere), altrimenti null */
+export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return null;const hits=[...new Set(snap.items.filter(it=>Math.abs(plain(it.name).length-p.length)<=2&&lev(plain(it.name),p)<=2).map(it=>it.name))];return hits.length===1?hits[0]!:null}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
  const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
  // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)
@@ -95,7 +103,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
  // elenco senza Menu: se il sottomenu nominato esiste in UN solo Menu, è quello (06/11: «Nei *Dolci* del Menu da dirmi» diventava «Alla carta» dopo il «sì»)
  if(i.kind==='list'&&!i.menu&&!snap.ctxMenuId){const secs=i.lists.map(l=>l.section).filter((x):x is string=>!!x);if(secs.length){const menus=new Set(snap.sections.filter(x=>secs.some(sc=>plain(x.name)===plain(sc))).map(x=>x.menu));if(menus.size===1){const m=snap.menus.find(x=>x.name===[...menus][0]);if(m)i={...i,menu:{id:m.id}} as Intent}}}
  switch(i.kind){
-  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))+inMenu(i.menu,snap,true))+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
+  case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(sec)))+inMenu(i.menu,snap,true))+(clearHasItems(i,snap)?' (al sì ti chiedo conferma)':'')+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(l.section)+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
   case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
@@ -107,7 +115,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'availability':return (i.available?'Torna disponibile: ':'Segno finito: ')+star(i.name)+inMenu(i.menu,snap)
   case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')
   case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
-  case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price):' (ti chiedo il prezzo)')
+  case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price)+' (al sì ti chiedo conferma)':' (ti chiedo il prezzo)')
   case 'correction':return star(i.phrase)+(i.how==='join'?' è un piatto solo':' sono piatti separati')
   case 'yes':return 'Confermo quello che avevo proposto'
   case 'no':return 'Lascio stare quello che avevo proposto'
@@ -129,7 +137,7 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  const parts:Part[]=parts0.map(p=>typeof p==='string'?{text:p}:p),texts=parts.map(p=>p.text)
  const UNDO=/\n?\s*Per tornare come prima scrivi \*annulla\* entro 10 minuti\.\s*$/
  const paras=(t:string|undefined)=>(t??'').split(/\n{2,}/).map(p=>p.replace(UNDO,'').trim()).filter(Boolean)
- const isTitle=(p:string)=>/^(?:\*[^*\n]+ (?:aggiornato|svuotato|eliminato)\*|Menu \*[^*\n]+\* (?:aggiornato|svuotato|eliminato))$/.test(p)
+ const isTitle=(p:string)=>/^(?:\*[^*\n]+ (?:aggiornato|svuotato|eliminato)\*|Menu \*[^*\n]+\* (?:aggiornato|svuotato|eliminato)|\*[^*\n]+\*)$/.test(p)&&!/^\*(?:Tolgo|Eliminati|Attenzione)/.test(p) // una riga tutta in grassetto = titolo (M3: «Prezzo cambiato» non a metà)
  const blockHead=(p:string)=>{const m=p.match(/^(\*[^*\n]+\*(?: del [^\n]+)?)\n• /);return m?m[1]:null}
  const isQuestion=(p:string)=>/\?|^(?:Rispondi|Scrivimi|Per averli)\b|Rispondi \*|Non li ho ancora|^\*Attenzione\*|Non ho ancora (?:fatto|cambiato|scritto)|^\d+\. |^Per «[^\n]*»:$/m.test(p) // «Per «…»:» (soggetto) è parte della domanda (revisione 06/11 A17)
  const all=texts.map(paras),last=all[all.length-1]??[],tailP=paras(tail)
@@ -141,7 +149,7 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  const laterKeys=all.map(keys)
  const lastRepeats=[...last,...tailP].some(p=>/^\*Attenzione\*|Non li ho ancora/.test(p))
  all.slice(0,-1).forEach((xs,k)=>{
-  if(parts[k]!.keep&&!lastRepeats){push(PENDING_HEAD);for(const p of xs)if(!isQuestion(p)&&!isTitle(p))push(p);return} // la proposta ancora sotto: i suoi piatti con l'avviso «NON li ho ancora scritti»
+  if(parts[k]!.keep&&!lastRepeats){const isClear=xs.some(p=>/Vuoi eliminare|^\*Tolgo:\*/m.test(p));push(isClear?PENDING_HEAD_CLEAR:PENDING_HEAD);for(const p of xs){if(isTitle(p))continue;if(!isQuestion(p)){push(p);continue}const bullets=p.split('\n').filter(l=>/^• /.test(l));if(bullets.length)push(bullets.join('\n'))}return} // i piatti della proposta anche se stanno nella domanda (R3-M1); svuota ≠ «mandati prima» (R4-M10) // la proposta ancora sotto: i suoi piatti con l'avviso «NON li ho ancora scritti»
   if(parts[k]!.question)return // passo di sola domanda: superato
   const ks=laterKeys[k]!
   xs.forEach((p,j)=>{

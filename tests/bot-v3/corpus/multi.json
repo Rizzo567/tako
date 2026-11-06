@@ -524,7 +524,8 @@
      "expect": {
       "same": true,
       "reply": [
-       "Ho capito così, in ordine"
+       "Ho capito così, in ordine",
+       "è un piatto nuovo"
       ]
      }
     },
@@ -537,7 +538,6 @@
        ]
       },
       "reply": [
-       "messaggio dopo",
        "annulla"
       ]
      }
@@ -547,7 +547,8 @@
     "available": {
      "Menu Cena › Primi › Panzanella": true
     }
-   }
+   },
+   "note": "06/11: il passo sul piatto appena creato esce dal piano con la nota «è un piatto nuovo… dal messaggio dopo» (R4-M13)."
   },
   {
    "id": "V3R-2",

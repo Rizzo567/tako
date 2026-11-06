@@ -262,7 +262,15 @@ function impliedMenu(s:Intent,snap:Snapshot):{id:string}|undefined{const x=s as 
  return undefined}
 const plan=(state:State,steps00:Intent[],snap:Snapshot):PlanResult=>{
  const seenJ=new Set<string>(),steps0=steps00.filter(s=>{const j=JSON.stringify({...s,confidence:0,source:''});if(seenJ.has(j))return false;seenJ.add(j);return true}) // M7: passi identici = uno
- const {kept,notes}=planConflicts(steps0,snap);if(!kept.length)return fixed(R.join(notes),state,snap)
+ const {kept:kept0,notes}=planConflicts(steps0,snap);if(!kept0.length)return fixed(R.join(notes),state,snap)
+ // R4-M6: un nome storpiato che corrisponde a UN solo piatto in carta (distanza ≤2) si corregge nella scheda: il piano e il «sì» parlano dello stesso piatto
+ const fixName=(n:string)=>{const p=plain(n);if(snap.items.some(it=>plain(it.name)===p||plain(it.name).includes(p)))return n;return R3.nearest(p,snap)??n}
+ const kept1=kept0.map(s=>s.kind==='price'||s.kind==='availability'?{...s,name:fixName((s as any).name)} as Intent:s.kind==='remove'?{...s,names:s.names.map(fixName)}:s.kind==='swap'?{...s,out:s.out.map(fixName)}:s)
+ // R4-M13: un piatto creato da un elenco e toccato da un passo dopo (prezzo/finito/togli): il v2 non ha ancora l'id → il passo esce dal piano e si dice
+ const created=new Set(kept1.flatMap(s=>s.kind==='list'?s.lists.flatMap(l=>l.names.map(n=>plain(n.replace(/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i,'')))):[]).filter(n=>!snap.items.some(it=>plain(it.name)===n)))
+ const touchesCreated=(s:Intent)=>{const x=s as any;const ns:string[]=s.kind==='price'||s.kind==='availability'?[x.name]:s.kind==='remove'?x.names:[];return ns.map(plain).filter(n=>created.has(n))}
+ const kept=kept1.filter((s,n)=>{if(n===0)return true;const t=touchesCreated(s);if(!t.length)return true;notes.push(R3.createdTouched(t.map(n=>n.charAt(0).toUpperCase()+n.slice(1))));return false})
+ if(!kept.length)return fixed(R.join(notes),state,snap)
  let ctxMenu:any;const steps:Intent[]=[];const lines=kept.map(s0=>{const d=R3.describeIntent(s0,snap,ctxMenu)
   // A21: il Menu con cui il passo è DESCRITTO è quello con cui verrà eseguito (fissato nella scheda), mai uno diverso al «sì»
   const m=(s0 as any).menu;let s=s0;if(m&&typeof m==='object'&&'id' in m)ctxMenu=m;else{const im=impliedMenu(s0,snap)??(ctxMenu&&(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf')?ctxMenu:undefined);if(im){ctxMenu=im;if(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf'||s0.kind==='delete_menu')s={...s0,menu:{id:im.id}} as Intent}}
@@ -449,4 +457,5 @@ export function resumePending(r:PlanResult,older:Pending[],snap:Snapshot):PlanRe
  if(!FREE(r.state))return{...r,pending:all,reply:R.join([r.reply,R3.queued(all.length)])}
  const q=all.shift()!,a=activate(q,advance(snap,{...r,state:IDLE}),r.state as State,true)
  const q2=r.actions.length?a.reply.replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'').trim():a.reply
- return{...r,state:a.state,reply:R.join([r.reply,all.length?R3.pendingIntro(1,all.length+1):null,q2]),pending:all}}
+ const r0=older.length?r.reply.replace(/Una domanda(?: \((\d+) di (\d+)\))?:/,(_m,_i,tot)=>R3.pendingIntro(1,(Number(tot)||1)+older.length)):r.reply // R3-M2: il conteggio include la coda dei turni prima
+ return{...r,state:a.state,reply:R.join([r0,all.length?R3.pendingIntro(1,all.length+1):null,q2]),pending:all}}

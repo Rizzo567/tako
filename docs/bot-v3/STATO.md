@@ -1,4 +1,12 @@
-# Bot v3 — stato (aggiornato 06/11/2026 13:05 — v240 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 13:35 — v241 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 13:20 — v241 online (edge v239, sha `594e5ed1…`): lotto 3, chiusi tutti i 67 difetti della batteria
+- Gli 8 medi di sola forma (vedi report). Prove: 889/889, fuzz 0/600, 0/250, vocali 0/300, tsc, lazy-boot; casi del revisore 1: 33/33. Delta 76 righe solo v3. Ritorno `release-v240/`.
+  Nota: il primo lancio dello script è stato interrotto dopo il deploy (ricevuta non scritta); verify-post conferma v239 col candidato. Il secondo lancio si è fermato da solo («BASE DRIFT: online v239»).
+- Victoria (Luisa, v2) 3–6/11 letta: tutto scritto giusto (svuota, elenchi, PDF, annulla); attriti: due «un piatto o due?» (risposti «1»), una foto del foglio
+  con titolo non riconosciuto («La nostra chef siciliana oggi propone» → «per quale Menu?» senza risposta, poi ha scritto a mano), un vocale «svuota menù cena» → «Non ho capito» (poi scritto a mano).
+  Piè di pagina dei PDF di Victoria cambiato su richiesta di Manuel alle 13:25 (rev 364): «1/4 di vino oppure 1/2 di acqua + caffè».
+
 
 ## 06/11 13:00 — v240 online (edge v238, sha `9e267005…`): lotto 2 della batteria di revisione
 - Chiusi tutti i 10 bloccanti e i 26 alti del report (`docs/bot-v3/REVISIONE-2026-11-06.md`, colonna «Esito»); dei 31 medi restano quelli di sola forma (elencati in coda al report).
@@ -84,7 +92,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v240 (edge v238, sha `9e267005…`; prima v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v241 (edge v239, sha `594e5ed1…`; prima v240 13:00, v239 12:50, v238 12:52, v237 12:27, v236 12:08, v235 11:48, v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.
