@@ -504,6 +504,9 @@ export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot
   if(steps.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
   // un passo poco sicuro che è in conflitto con un altro (stesso piatto, due prezzi): è il conflitto a parlare, non «non ho capito»
   {const {kept,notes}=planConflicts(steps,snap);if(notes.length&&kept.every(x=>x.kind!=='other'&&x.confidence>=0.8))return withLost(plan(st,steps,snap))}
+  // 06/11 (vocale di Ale «degli rosticini a 6,50»): un passo poco sicuro su prezzo/finito/togli il cui nome si risolve sulla carta (esatto, unico o vicino) va nel
+  // piano come gli altri: il piano si conferma comunque col «sì» (solo a voce o con più passi, mai una scrittura diretta da un passo incerto)
+  if(o.voice||steps.length>1)steps=steps.map(s=>{if(!(s.kind==='price'||s.kind==='availability'||s.kind==='remove')||s.confidence>=0.8||!(s.confidence>=0.4))return s;const names:string[]=s.kind==='remove'?s.names:[(s as any).name];const ok=names.every(n=>{const r=R3.resolveDish(n,snap);return r.kind==='exact'||r.kind==='unique'||r.kind==='near'});return ok?{...s,confidence:0.8} as Intent:s})
   if(steps.some(s=>s.kind==='other'||!(s.confidence>=0.8))){const unsure=steps.filter(s=>s.kind==='other'||!(s.confidence>=0.8)),sure=steps.filter(s=>!unsure.includes(s))
    const fixU=(s:Intent):Intent=>{const x=s as any;if(s.kind!=='price'&&s.kind!=='availability')return s;const r=R3.resolveDish(x.name,snap);return r.name?{...s,name:r.name} as Intent:s}
    const what=unsure.map(s=>s.kind==='other'?(plain(String((s as any).text??''))===plain(text)?'una parte del messaggio':String((s as any).text??'').trim()):R3.describeIntent(fixU(s),snap)).filter(Boolean) // A8: in produzione other.text è l'intero messaggio

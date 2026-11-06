@@ -102,7 +102,7 @@ export function stripMenus(text:string,menus:RuleMenu[]):string{
  return s.replace(/\s+/g,' ').replace(/^[\s,;:.]+|[\s,;:.]+$/g,'').trim()}
 
 // ---------------- risposte brevi ----------------
-const YES=/^(?:s[iì]+|si si|ok+|okay|okey|oki|va bene|va benissimo|benissimo|esatto|esattamente|giusto|perfetto|certo|confermo|conferma|confermato|procedi|vai|d accordo|fallo|scrivi|scrivili|tutto giusto|va bene cosi|(?:si|ok|okay) (?:grazie|va bene|va bene cosi|esatto|perfetto|confermo|certo|giusto|vai|scrivi|scrivili|procedi))$/
+const YES=/^(?:s[iì]+|si si|ok+|okay|okey|oki|va bene|va benissimo|benissimo|esatto|esattamente|giusto|giusto cosi|perfetto|certo|confermo|conferma|confermato|confermo tutto|corretto|corretta|tutto corretto|e corretto|procedi|vai|vai pure|fai pure|fallo pure|d accordo|fallo|scrivi|scrivili|tutto giusto|va bene cosi|tutto ok|tutto bene|(?:si|ok|okay) (?:grazie|va bene|va bene cosi|esatto|perfetto|confermo|certo|giusto|corretto|vai|vai pure|fai pure|scrivi|scrivili|procedi|fallo|tutto giusto|tutto corretto))$/ // 06/11 (chat di Ale): «Corretto» al piano è un sì
 const NO=/^(?:no+|nono|no no|no grazie|niente|no niente|lascia stare|lascia perdere|lascia|non fare niente|non farlo|anzi no|no lascia stare|no lascia perdere|non scrivere|no non scrivere|non scrivere niente)$/
 const NUM=new RegExp('^(?:no\\s+)?(?:sono\\s+)?(?:il\\s+|la\\s+|numero\\s+)?(\\d|uno|due|tre|quattro|cinque)(?:\\s+'+KIND+')?(?:\\s+(?:separat\\w*|divers\\w*|distint\\w*|divis\\w*))?(?:\\s+(?:grazie|per favore))?$')
 const JOIN=new RegExp('^(?:(?:e|sono)\\s+)?(?:insieme|uniti|unito|unite|unita|tutto insieme|stanno insieme|vanno insieme|un piatto solo|piatto unico|un unico piatto|(?:un|uno|una) (?:solo |unico )?'+KIND+'(?: solo| unico)?)$')

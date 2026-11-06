@@ -134,6 +134,8 @@ export function resolveDish(n:string,snap:Snapshot):DishResolution{
  if(contained.length===1){if(tk.length>=2)return{kind:'unique',name:contained[0]!};return plain(contained[0]!).startsWith(p)?{kind:'near',name:contained[0]!}:{kind:'ambiguous',candidates:contained}} // «bruschetta» → Bruschetta Victoria (inizia così); «pomodoro» dentro un nome = ingrediente: si chiede
  if(contained.length>1)return{kind:'ambiguous',candidates:contained}
  const near=nearest(p,snap);if(near)return{kind:'near',name:near}
+ // 06/11 (vocale di Ale «degli rosticini»): una parola di 6+ lettere che sta DENTRO una sola parola di un piatto, più lunga di almeno 2 lettere (troncata dalla trascrizione) = vicino
+ if(tk.length===1&&p.length>=6){const inner=names.filter(nm=>tokens(nm).some(d=>d.length>=p.length+2&&d.includes(p)));if(inner.length===1)return{kind:'near',name:inner[0]!}}
  if(tk.length){const score=(nm:string)=>{const dt=tokens(nm);let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=5&&d.length>=5&&((d.startsWith(w)&&d.length<=w.length+2)||(w.startsWith(d)&&w.length<=d.length+2)))||(w.length>=5&&d.length>=5&&w[0]===d[0]&&lev(d,w)<=1)))hit++;return hit/tk.length}
   const scored=names.map(nm=>[nm,score(nm)] as const).filter(([,sc])=>sc>=0.6).sort((a,b)=>b[1]-a[1])
   if(scored.length){const best=scored[0]![1],top=scored.filter(([,sc])=>sc===best).map(([nm])=>nm);return top.length===1?{kind:'near',name:top[0]!}:{kind:'ambiguous',candidates:top}}}

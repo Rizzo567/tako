@@ -142,3 +142,17 @@ describe('lotto 2 — risposte parziali al piano, svuota+metti, «?», nomi col 
   const r=await runConversation(['svuota i primi e mandami il menu','togli la tagliata e svuota i contorni'],'victoria')
   expect(r.replies[1]).toMatch(/in sospeso, (?:su|la prima su) /)})
 })
+
+describe('chat di Ale 06/11 (v245) — correzioni v247',()=>{
+ it('«Corretto» al piano vale «sì»',async()=>{
+  const r=await runConversation([V('togli la caprese e mandami il menu cena'),'Corretto'],'victoria')
+  expect(r.replies[0]).toContain('1. ');expect(items(r.menus[2])['Alla carta › Antipasti di terra › Caprese']).toBeUndefined();expect(r.replies[1]).toContain('PDF')})
+ it('passo poco sicuro del modello con il nome che si risolve («degli rosticini a 6,50») → nel piano, non «non sono sicuro»',async()=>{
+  const pf=PF(),reader=new FakePlanReader({'allora mi riesci a modificare il prezzo degli rosticini a 6,50 euro poi nascondimi i guacamole nachos e modificami le on your rings e mettili a 8 euro':[{kind:'price',name:'rosticini',price:6.5,confidence:0.6},{kind:'availability',name:'guacamole nachos',available:false,confidence:0.9},{kind:'price',name:'onion rings',price:8,confidence:0.9}]})
+  const r=await runConversation([V('allora mi riesci a modificare il prezzo degli rosticini a 6,50 euro poi nascondimi i guacamole nachos e modificami le on your rings e mettili a 8 euro'),'sì'],pf,{reader})
+  expect(r.replies[0]).toContain('*ARROSTICINI* a 6,50 €');expect(r.replies[0]).not.toContain('Non sono sicuro');expect(r.replies[0]).toContain('3. ')
+  const w=items(r.menus[2]);const k=Object.keys(w).find(x=>/ARROSTICINI$/.test(x))!;expect(w[k].price).toBe(6.5)})
+ it('scritto, un solo passo incerto: resta incerto (nessuna scrittura diretta)',async()=>{
+  const pf=PF(),reader=new FakePlanReader({'rosticini 6,50':[{kind:'price',name:'rosticini',price:6.5,confidence:0.6}]})
+  const r=await runConversation(['rosticini 6,50'],pf,{reader});const w=items(r.menus[1]);const k=Object.keys(w).find(x=>/ARROSTICINI$/.test(x))!;expect(w[k].price).not.toBe(6.5)})
+})
