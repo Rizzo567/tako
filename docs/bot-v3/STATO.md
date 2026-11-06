@@ -1,4 +1,11 @@
-# Bot v3 — stato (aggiornato 06/11/2026 11:35 — v234 ONLINE, PortoFranco su v3 col numero di Ale)
+# Bot v3 — stato (aggiornato 06/11/2026 11:50 — v235 ONLINE, PortoFranco su v3 col numero di Ale)
+
+## 06/11 11:48 — v235 online (edge v233, sha `a9673053…`): vocali senza punteggiatura
+- Nelle trascrizioni un verbo di comando all'imperativo apre un pezzo anche senza virgola né «e» («togli la caprese metti la bruschetta a 7 mandami il menu» → 3 passi
+  → piano da confermare), mai dopo «non/senza/da/di…» («non togliere») né quando chiude una locuzione («nei dolci metti», «nei dolci del menu giorno metti»); mai per
+  il testo scritto (`segment(text,{voice})`, `SPLIT_VOICE`, `NOT_BEFORE_VOICE`). Il percorso modello riceve il flag vocale (copertura sui pezzi giusti).
+- Prove: 871/871 (V3R-123, 6 prove del segmentatore vocale in `segment.test.ts`), fuzz 600 → 0, fuzz domande 250 → 0, tsc, lazy-boot. Delta 17 righe. Ritorno `release-v234/`.
+
 
 ## 06/11 11:33 — v234 online (edge v232, sha `11c62de5…`): giro 2 «mai regredire»
 - Regola di Manuel (06/11): migliorare sempre, mai regredire; dove non può capire, domande sempre chiare per il ristoratore.
@@ -30,7 +37,7 @@
 
 
 ## Handoff (06/11, piano «alla perfezione» fasi 0–2 fatte, 5 avviata)
-- **Online**: v234 (edge v232, sha `11c62de5…`; prima v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
+- **Online**: v235 (edge v233, sha `a9673053…`; prima v234 11:33, v233 11:12, v232 11:00). Delta v232 sull'online v229: 124 righe,
   SOLO moduli v3 (zero righe `bot-v2/`): i 76 locali + locale di prova sul v2 hanno codice byte-identico. **PortoFranco su `botEngine='v3'`** dal 06/11
   mattina, unico numero collegato = Ale (…7856) → `~/.config/tako-webapp/bot-rl-20261029/pf-engine-v3.mjs on|off|status`. Ritorno edge: `release-v231/`.
 - **Base pulita**: questo worktree (`Tako-bot-vocali`, ramo `codex/manuel-bot-v3-1106` da 3b0d30dd = sorgente v231). `Tako-bot-v3` (base v223) è storia.

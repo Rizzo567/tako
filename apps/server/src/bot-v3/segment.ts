@@ -14,7 +14,12 @@ const CONN='(?:e\\s+poi|e\\s+dopo|e\\s+adesso|e\\s+ora|poi|inoltre|dopo|adesso|o
 /** a capo, «;», punto e virgola tagliano SOLO se il pezzo dopo comincia una richiesta (un elenco «un piatto per riga» resta intero) */
 /** una «e» nuda NON taglia davanti a una disponibilità («pasta e fagioli è finita» è un piatto solo): lì servono virgola, «poi», a capo */
 const CONN_STRONG='(?:e\\s+poi|e\\s+dopo|e\\s+adesso|e\\s+ora|e\\s+anche|ed\\s+anche|e\\s+pure|poi|inoltre|dopo|adesso|ora|intanto|quindi|allora|mentre|invece)'
+/** 06/11 giro 3, vocali: la trascrizione spesso non ha virgole né «e» («togli la caprese metti la bruschetta a 7 mandami il menu»): nelle trascrizioni un
+ * verbo di comando all'imperativo apre un pezzo anche senza connettivo, salvo dopo «non/senza/da/di…» («non togliere», «da mettere»). Mai per il testo scritto. */
+const VOICE_VERB='(?:togli\\w*|lev(?:a|ami|ate|aci)\\b|elimin(?:a|ami|ate)\\b|cancell(?:a|ami|ate)\\b|svuot(?:a|ami|ate)\\b|rimuov(?:i|imi|ete)\\b|nascond(?:i|imi|ete)\\b|mett(?:i|ici|imi|ete)\\b|inser(?:isci|iscimi|ite)\\b|aggiung(?:i|imi|ici|ete)\\b|sostitu(?:isci|ite)\\b|cambi(?:a|ami|ate)\\b|rimett(?:i|imi|ici|ete)\\b|mand(?:a|ami|aci|ate|atemi|amelo)\\b|invi(?:a|ami|ate|amelo)\\b|stamp(?:a|ami|ate|amelo)\\b|segn(?:a|ami|ate|alo|ala|ali)\\b|spost(?:a|ami|ate)\\b|aument(?:a|ami|ate)\\b|alz(?:a|ami|ate)\\b|abbass(?:a|ami|ate)\\b|rinomin(?:a|ami|ate)\\b)'
+const NOT_BEFORE_VOICE='(?<!\\b(?:non|nun|senza|da|di|a|per|che|mi|ci|ti|si|ne|lo|la|li|le|gli|poi|e|ed|o|ma|anche|pure))(?<!\\b(?:nei|negli|nelle|nel|nella|in|dai|dagli|dalle|dal|dalla|al|alla|ai|agli|alle|tra|fra)\\s+\\S+(?:\\s+(?:del|della|dei|degli|delle|di)\\s+\\S+(?:\\s+\\S+)?)?)' // il taglio parte dallo spazio: il lookbehind vede la parola prima // «nei dolci metti», «nei dolci del menu giorno metti»: il verbo chiude la locuzione, non apre un pezzo
 const SPLIT=new RegExp('(?:\\s*[;\\n]+\\s*(?=(?:'+CONN+'\\s+)?'+START+')|\\s*\\.\\s+(?=(?:'+CONN+'\\s+)?'+START+')|\\s*,\\s*(?=(?:'+CONN+'\\s+)?'+START+')|\\s+'+CONN+'\\s+(?='+VERB+')|\\s+'+CONN_STRONG+'\\s+(?='+AVAIL+'))','giu')
+const SPLIT_VOICE=new RegExp('(?:\\s*[;\\n]+\\s*(?=(?:'+CONN+'\\s+)?'+START+')|\\s*\\.\\s+(?=(?:'+CONN+'\\s+)?'+START+')|\\s*,\\s*(?=(?:'+CONN+'\\s+)?'+START+')|\\s+'+CONN+'\\s+(?='+VERB+')|\\s+'+CONN_STRONG+'\\s+(?='+AVAIL+')|'+NOT_BEFORE_VOICE+'\\s+(?='+VOICE_VERB+'))','giu')
 /** in testa a un pezzo: il connettivo mangiato dal taglio e gli avverbi di tempo che il lettore v2 non scarta («adesso togli…») */
 const LEAD=new RegExp('^(?:'+CONN+'\\s+)+','i')
 /** Copia del testo con la stessa lunghezza: lettere senza accento e in minuscolo, apostrofi → spazio (così gli indici del taglio valgono sull'originale). */
@@ -47,10 +52,10 @@ const AVAIL_TAIL=new RegExp('^(.*\\S)\\s+e\\s+((?:\\S+\\s+){1,4}?(?:é|sono)\\s+
 function splitAvail(p:string):string[]{const m=AVAIL_TAIL.exec(flat(p));if(!m)return[p];const left=p.slice(0,m[1]!.length),right=p.slice(p.length-m[2]!.length)
  return startsRequest(left)&&!AVAIL_TAIL.test(flat(left).replace(/\s+e\s+\S.*$/,' x'))?[left,right]:[p]}
 /** Pezzi del messaggio nell'ordine, col testo ORIGINALE (nomi intatti). `[testo]` quando non c'è niente da tagliare. */
-export function segment(text:string):string[]{
+export function segment(text:string,o:{voice?:boolean}={}):string[]{
  const t=String(text??'').replace(/\s+$/,'').replace(/^\s+/,'');if(!plain(t))return[]
  const f=flat(t),cuts:[number,number][]=[]
- for(const m of f.matchAll(SPLIT)){const i=m.index!;if(i===0&&m[0].length===0)continue;cuts.push([i,i+m[0].length])}
+ for(const m of f.matchAll(o.voice?SPLIT_VOICE:SPLIT)){const i=m.index!;if(i===0&&m[0].length===0)continue;cuts.push([i,i+m[0].length])}
  const parts:string[]=[];let last=0
  for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a));last=b}
  if(last<t.length)parts.push(t.slice(last))

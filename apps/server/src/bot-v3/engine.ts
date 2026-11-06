@@ -281,7 +281,7 @@ const restIntents=(rest:string[],snap:Snapshot):Intent[]=>rest.map(p=>readRules(
 export function rulesTurn(state:State3,text:string,snap:Snapshot,o:{voice?:boolean}={}):PlanResult|null{
  if(state.kind==='ask_plan'){const r=answerPlan(state,text,snap,{voice:o.voice});if(r)return r}
  return withPlanOpen(state,snap.now,st=>{
-  const pieces=segment(text)
+  const pieces=segment(text,{voice:o.voice})
   if(pieces.length>MAX_STEPS)return fixed(R3.TOO_MANY,st,snap)
   const whole=readRules(text,snap,st)
   if(pieces.length>1){const read:Intent[]=[],intents:Intent[]=[]
@@ -352,7 +352,7 @@ export function uncovered(pieces:string[],steps:Intent[],_snap:Snapshot):string[
   const pw=sigWords(p);return !names.some(n=>f.includes(plain(n))||[...sigWords(n)].some(w=>pw.has(w)))})}
 
 /** Turno col piano letto da Haiku: un passo → `step()` del v2 (con le sue conferme §7.25); più passi → domanda numerata, si fa tutto al «sì» (§1.17). */
-export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot):PlanResult{
+export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot,o:{voice?:boolean}={}):PlanResult{
  let steps=steps0
  if(state.kind==='ask_plan'){const first=steps[0]!,prev=state.prev??IDLE,p=plain(text),sure=first.confidence>=0.8&&!YES_BUT.test(text.trim())&&!(first.kind==='yes'&&YES_HEDGED.test(p))
   // «sì» / «sì, e …» letti dal modello: il piano si conferma (da solo) o si estende (da confermare, i passi nuovi vengono dal modello); «no» / «no, …»: si scarta
@@ -364,7 +364,7 @@ export function haikuTurn(state:State3,text:string,steps0:Intent[],snap:Snapshot
   if(!rest.length)return fixed(R3.PLAN_LEFT,prev,snap) // «sì ma lascia la caprese» letto come [yes]: niente da fare, il piano cade
   steps=rest}
  return withPlanOpen(state,snap.now,st=>{
-  const pieces=segment(text)
+  const pieces=segment(text,{voice:o.voice})
   // cortesia letta «other» dal modello («ciao, come va? mandami il menu cena» → [other, pdf]): i passi `other` che corrispondono a pezzi senza richiesta
   // né piatto si saltano, come i pezzi di sola cortesia delle regole; mai se non resta nessun passo
   {const chatty=pieces.filter(p=>COURTESY.test(plain(p))).length

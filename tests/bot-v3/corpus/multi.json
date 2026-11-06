@@ -5325,6 +5325,67 @@
      }
     }
    ]
+  },
+  {
+   "id": "V3R-123",
+   "source": "06/11 giro 3: vocale senza virgole né «e» → i verbi di comando aprono i pezzi; vocale misto = piano; «non togliere» non si taglia",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la caprese metti la bruschetta a 7 mandami il menu cena",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "same": true,
+      "pdf": false,
+      "reply": [
+       "Ho capito così, in ordine",
+       "1\\. Tolgo \\*Caprese\\*",
+       "2\\. \\*Bruschetta\\* a 7 €|2\\. .*[Bb]ruschetta.*7",
+       "3\\. .*PDF|3\\. .*menu"
+      ]
+     }
+    },
+    {
+     "m": "sì",
+     "expect": {
+      "noModel": true,
+      "pdf": true,
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "prices": {
+       "Alla carta › Antipasti di terra › Bruschetta": 7
+      }
+     }
+    },
+    {
+     "m": "non togliere la margherita segna finita la marinara",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "reply": [
+       "Segno \\*Marinara\\* finito\\?"
+      ],
+      "notReply": [
+       "Tolgo \\*Margherita\\*",
+       "non l’ho capit"
+      ]
+     }
+    }
+   ],
+   "script": {
+    "non togliere la margherita segna finita la marinara": [
+     {
+      "kind": "availability",
+      "name": "marinara",
+      "available": false,
+      "confidence": 0.9
+     }
+    ]
+   }
   }
  ]
 }
