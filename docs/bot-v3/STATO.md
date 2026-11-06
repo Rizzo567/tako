@@ -1,4 +1,14 @@
-# Bot v3 — stato (aggiornato 06/11/2026 18:05 — v248 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 06/11/2026 18:40 — v249 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+
+## 06/11 18:35 — v249 online (edge v247, sha `69b1070f…`): dai test di Manuel dal telefono (17:30)
+- Decisione Manuel ([[decisioni/2026-11-06-takomenu-foto-conferma-unica-posizione-menu-non-ho-capito]]): (1) foto col titolo di un Menu che non esiste → UNA conferma sola:
+  con la foto arriva il riepilogo (struttura dal foglio; senza prezzi = come il Menu fisso del locale, «1»/«3» per cambiarla), «sì» crea coi piatti, «giorno»/«cena» scrive il
+  foglio su quel Menu; con una proposta/conferma/piano aperti resta la domanda «nuovo» (niente sostituzioni silenziose). (2) «sposta il menu X in prima posizione / per
+  ultimo / in cima / al terzo posto»: azione `move_menu` (lib `twilio-menu-structure.ts`, copia server di `orderDayMenus`): l'ordine pubblico di adesso diventa manuale
+  (`design.manualOrder`) e il Menu va al posto detto; intento `menu_order` (lettore `readMenuOrder`, `cmdMenuOrder`, `R.menuMoved`), descritto nel piano v3. (3) «Non ho
+  capito» cita il testo e dice cosa sa fare col Menu / piatto nominato (`R3.notUnderstoodAbout`, in entrambi i route, solo a bot libero).
+- Prove: `revisione-0611.test.ts` (+5), aspettative aggiornate: photo-new-menu (v2/v3), photo-route, photo-partial (proposta aperta → resta «nuovo»), price-correction
+  (la risposta cita «no, 14»), `_rev1` A3. 999/999, 1101/1101, replay. Delta 125 righe. Ritorno `release-v248/`. Commit f32dca1b.
 
 ## 06/11 18:00 — v248 online (edge v246, sha `3aaf2cb6…`): «nascondi X» di un piatto = toglierlo dal menu
 - Decisione Manuel («è giusto togliere, lo toglie dal menu», [[decisioni/2026-11-06-takomenu-nascondi-piatto-toglie-dal-menu]]): le regole lo facevano già (OUT_V);
