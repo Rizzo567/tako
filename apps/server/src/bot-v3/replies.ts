@@ -51,6 +51,7 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   case 'list':return 'mettere '+andList(i.lists.flatMap(l=>l.names).slice(0,4).map(star))+(i.lists[0]?.section?' nei '+star(i.lists[0].section):'')
   case 'remove':return 'togliere '+andList(i.names.map(n=>star(inCarta(n,snap))))
   case 'swap':return 'togliere '+andList(i.out.map(star))+' e mettere '+andList(i.in.map(star))
+  case 'rename':return 'rinominare '+star(inCarta(i.name,snap))+' in '+star(i.newName)
   case 'price':return star(inCarta(x.name,snap))+' a '+eur(x.price)
   case 'availability':return (x.available===false?'segnare finito ':'rimettere disponibile ')+star(inCarta(x.name,snap))
   case 'delete_menu':return 'eliminare il '+(menuOf(i.menu,snap)||'Menu')
@@ -146,13 +147,14 @@ export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
  const snap=ctxMenu&&'id' in ctxMenu?{...snap0,ctxMenuId:ctxMenu.id}:snap0
  // il nome come in carta (06/11: «1. *caprese* finito» → «*Caprese*»)
- let i:Intent=(i0.kind==='price'||i0.kind==='availability')?{...i0,name:inCarta((i0 as any).name,snap)} as Intent:i0.kind==='remove'?{...i0,names:i0.names.map(n=>inCarta(n,snap))}:i0.kind==='swap'?{...i0,out:i0.out.map(n=>inCarta(n,snap))}:i0
+ let i:Intent=(i0.kind==='price'||i0.kind==='availability')?{...i0,name:inCarta((i0 as any).name,snap)} as Intent:i0.kind==='remove'?{...i0,names:i0.names.map(n=>inCarta(n,snap))}:i0.kind==='swap'?{...i0,out:i0.out.map(n=>inCarta(n,snap))}:i0.kind==='rename'?{...i0,name:inCarta(i0.name,snap)}:i0
  // elenco senza Menu: se il sottomenu nominato esiste in UN solo Menu, è quello (06/11: «Nei *Dolci* del Menu da dirmi» diventava «Alla carta» dopo il «sì»)
  if(i.kind==='list'&&!i.menu&&!snap.ctxMenuId){const secs=i.lists.map(l=>l.section).filter((x):x is string=>!!x);if(secs.length){const menus=new Set(snap.sections.filter(x=>secs.some(sc=>plain(x.name)===plain(sc))).map(x=>x.menu));if(menus.size===1){const m=snap.menus.find(x=>x.name===[...menus][0]);if(m)i={...i,menu:{id:m.id}} as Intent}}}
  switch(i.kind){
   case 'clear':return (i.sections==='all'?'Svuoto tutto il '+(menuOf(i.menu,snap)||'Menu'):'Svuoto '+andList(i.sections.map(sec=>artOf(sec)+' '+star(secName(sec,snap))))+inMenu(i.menu,snap,true))+(clearHasItems(i,snap)?' (al sì ti chiedo conferma)':'')+(i.keep?.length?' (tengo '+andList(i.keep.map(star))+')':'')
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
   case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
+  case 'rename':return 'Rinomino '+star(i.name)+' in '+star(i.newName)+(i.price!==undefined?' a '+eur(i.price):'')+inMenu(i.menu,snap)
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'delete_menu':return 'Elimino il '+(menuOf(i.menu,snap)||'Menu')+' intero (ti chiederò conferma)'
@@ -199,7 +201,7 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  const laterKeys=all.map(keys)
  const lastRepeats=[...last,...tailP].some(p=>/^\*Attenzione\*|Non li ho ancora/.test(p))
  all.slice(0,-1).forEach((xs,k)=>{
-  if(parts[k]!.keep&&!lastRepeats){const isClear=xs.some(p=>/Vuoi eliminare|^\*Tolgo:\*/m.test(p));push(isClear?PENDING_HEAD_CLEAR:PENDING_HEAD);for(const p of xs){if(isTitle(p))continue;if(!isQuestion(p)){push(p);continue}const bullets=p.split('\n').filter(l=>/^• /.test(l));if(bullets.length)push(bullets.join('\n'))}return} // i piatti della proposta anche se stanno nella domanda (R3-M1); svuota ≠ «mandati prima» (R4-M10) // la proposta ancora sotto: i suoi piatti con l'avviso «NON li ho ancora scritti»
+  if(parts[k]!.keep&&!lastRepeats){const isClear=xs.some(p=>/Vuoi eliminare|Elimino tutti|^\*Tolgo:\*|\bsvuot/im.test(p));push(isClear?PENDING_HEAD_CLEAR:PENDING_HEAD);for(const p of xs){if(isTitle(p))continue;if(!isQuestion(p)||isClear){push(p);continue}const bullets=p.split('\n').filter(l=>/^• /.test(l));if(bullets.length)push(bullets.join('\n'))}return} // 07/11 (rev. C-M3): la domanda «Vuoi eliminare…?» dello svuota resta intera // i piatti della proposta anche se stanno nella domanda (R3-M1); svuota ≠ «mandati prima» (R4-M10) // la proposta ancora sotto: i suoi piatti con l'avviso «NON li ho ancora scritti»
   if(parts[k]!.question)return // passo di sola domanda: superato
   const ks=laterKeys[k]!
   xs.forEach((p,j)=>{
@@ -216,14 +218,15 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  if(!undone)out.push(UNDO_TAIL)
  for(const p of tailP)push(p)
  // accanto a una scrittura «non ho cambiato niente» sarebbe falso: vale per QUELLA parte
- return (wrote?out.map(p=>p.replace(/[:,]\s*non ho cambiato (?:niente|nulla)\.?/g,': questa parte non l’ho fatta.').replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'Questa parte non l’ho fatta.').replace(/\bnon ho (?:ancora )?cambiato (?:niente|nulla)\.?/g,'questa parte non l’ho fatta.')):out).join('\n\n')}
+ return (wrote?out.map(p=>p.replace(/[:,]\s*non ho cambiato (?:niente|nulla)\.?/g,': questa parte non l’ho fatta.').replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)(\.?)/g,(_m,d:string)=>'Questa parte non l’ho fatta'+d).replace(/\bnon ho (?:ancora )?cambiato (?:niente|nulla)(\.?)/g,(_m,d:string)=>'questa parte non l’ho fatta'+d)):out).join('\n\n')}
 
 /** 06/11 (Manuel, test dal telefono): «Non ho capito» dice COSA non ha capito e cosa sa fare con ciò che il messaggio nomina, al posto dei due esempi fissi */
 export function notUnderstoodAbout(text:string,snap:Snapshot):string{
  const t=text.trim().replace(/\s+/g,' '),q='«'+(t.length>120?t.slice(0,120).replace(/\s+\S*$/,'')+'…':t)+'»',p=plain(t)
  const menu=snap.menus.find(m=>{const n=plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'');return n.length>=3&&(' '+p+' ').includes(' '+n+' ')})
- const dish=!menu?snap.items.find(i=>plain(i.name).length>=4&&(' '+p+' ').includes(' '+plain(i.name)+' ')):undefined
- const can=menu?'Con il '+menuLabel(menu.name)+' posso: mandartelo in PDF, svuotarlo, eliminarlo, pubblicarlo o nasconderlo ai clienti, spostarlo di posizione («sposta il '+menuLabel(menu.name).replace(/\*/g,'')+' in prima posizione»), cambiare i prezzi delle opzioni.'
-  :dish?'Con *'+dish.name+'* posso: cambiare il prezzo («'+dish.name.toLocaleLowerCase('it')+' a 12»), segnarlo finito o di nuovo disponibile, toglierlo o rimetterlo, spostarlo in un altro sottomenu.'
+ // 07/11 (rev. C-M4): il piatto nominato vince sul Menu («il pulled pork del pranzo…» parla del piatto); fra più piatti il più lungo
+ const dish=snap.items.filter(i=>plain(i.name).length>=4&&(' '+p+' ').includes(' '+plain(i.name)+' ')).sort((a,b)=>plain(b.name).length-plain(a.name).length)[0]
+ const can=dish?'Con *'+dish.name+'* posso: cambiare il prezzo («'+dish.name.toLocaleLowerCase('it')+' a 12»), segnarlo finito o di nuovo disponibile, toglierlo o rimetterlo, cambiargli nome («rinomina '+dish.name.toLocaleLowerCase('it')+' in …»), spostarlo in un altro sottomenu.'
+  :menu?'Con il '+menuLabel(menu.name)+' posso: mandartelo in PDF, svuotarlo, eliminarlo, pubblicarlo o nasconderlo ai clienti, spostarlo di posizione («sposta il '+menuLabel(menu.name).replace(/\*/g,'')+' in prima posizione»)'+(menu.formulas?.length?', cambiare i prezzi delle opzioni.':'.')
   :'Posso: aggiungere piatti («nei primi metti …»), cambiare prezzi («X a 12»), segnare finiti, togliere, mandare il PDF, creare, eliminare o spostare un Menu.'
  return '*Non ho capito*\n\n'+q+'\n\n'+can+'\n\nSe era un’altra cosa, riscrivimela con parole semplici.'}

@@ -1,0 +1,42 @@
+{
+ "cases": [
+  {
+   "id": "CV0711-1",
+   "source": "07/11 10:31 Luisa (Victoria, v2): «petto di pollo alla griglia» letto come «Pesto di pollo alla griglia» → una domanda in più",
+   "start": "victoria",
+   "steps": [
+    {"m": "svuota i secondi del menu giorno", "expect": {"noModel": true, "sections": {"Menu Giorno › Secondi": []}}},
+    {"m": "I secondi sono polpette al sugo, frittata di spinaci, petto di pollo alla griglia",
+     "expect": {"noModel": true, "reply": ["\\*Menu Giorno aggiornato\\*", "Petto di pollo alla griglia"], "notReply": ["(?i)ho letto"],
+      "sections": {"Menu Giorno › Secondi": ["Polpette al sugo", "Frittata di spinaci", "Petto di pollo alla griglia"]}}}
+   ]
+  },
+  {
+   "id": "CV0711-2",
+   "source": "07/11 17:40 Luisa a voce: Whisper scrive «Suota menù cena.» → il bot chiedeva «svuotare o eliminare?»",
+   "start": "victoria",
+   "steps": [
+    {"m": "Suota menù cena.", "voice": true, "expect": {"noModel": true, "reply": ["\\*Menu Cena svuotato\\*"], "sections": {"Menu Cena › Primi": [], "Menu Cena › Secondi": [], "Menu Cena › Contorni": []}}}
+   ]
+  },
+  {
+   "id": "CV0711-3",
+   "source": "07/11 00:13 Ale (PortoFranco, v3): «Riesci a cambiare il nome del piatto?» → rispondeva dei nomi dei Menu",
+   "start": "victoria",
+   "steps": [
+    {"m": "Riesci a cambiare il nome del piatto?", "expect": {"noModel": true, "same": true, "reply": ["\\*Il nome di un piatto si cambia così\\*", "rinomina"], "notReply": ["(?i)solo i piatti"]}},
+    {"m": "rinomina la caprese in caprese di bufala", "expect": {"noModel": true, "reply": ["\\*Rinominato\\*", "Caprese di bufala"], "has": {"Alla carta › Antipasti di terra": ["Caprese di bufala"]}, "hasNot": {"Alla carta › Antipasti di terra": ["Caprese"]}, "prices": {"Alla carta › Antipasti di terra › Caprese di bufala": 10}}},
+    {"m": "cambia il nome del menu giorno in menu pranzo", "expect": {"noModel": true, "same": true, "reply": ["\\*Si fa dalla dashboard\\*"]}}
+   ]
+  },
+  {
+   "id": "CV0711-4",
+   "source": "07/11 Haiku vero (rev. 7, V36): «metti la pizza bufala a 10,50» creava «Pizza bufala» accanto a «Bufala»",
+   "start": "victoria",
+   "steps": [
+    {"m": "nelle pizze metti la pizza bufala a 10,50 e la porcini a 11", "expect": {"noModel": true, "reply": ["\\*Prezz[oi] cambiat[oi]\\*", "\\*Bufala\\*: ora costa 10,50"], "hasNot": {"Alla carta › Pizze e calzoni": ["Pizza bufala"]}, "prices": {"Alla carta › Pizze e calzoni › Bufala": 10.5, "Alla carta › Pizze e calzoni › Porcini": 11}}},
+    {"m": "nei contorni metti il panino bufala a 5", "expect": {"noModel": true, "has": {"Alla carta › Contorni": ["Panino bufala"]}, "prices": {"Alla carta › Pizze e calzoni › Bufala": 10.5}}}
+   ]
+  }
+ ]
+}

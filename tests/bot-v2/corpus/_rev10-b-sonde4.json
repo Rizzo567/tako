@@ -1,0 +1,461 @@
+{
+ "cases": [
+  {
+   "id": "R10B-PU1",
+   "source": "rev10-b: «pure di patate» senza accento diventa «Patate»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono pure di patate, insalata mista, zucchine al forno",
+     "expect": {
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Patate"
+       ]
+      },
+      "notReply": [
+       "• Patate\\n"
+      ]
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Contorni": [
+      "Purè di patate"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R10B-PU2",
+   "source": "rev10-b: vocale «pure di patate» (Whisper senza accento)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono pure di patate, insalata mista",
+     "voice": true,
+     "expect": {
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Patate"
+       ]
+      },
+      "notReply": [
+       "• Patate\\n"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PU3",
+   "source": "rev10-b: correzione elenco con pure di patate",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, insalata mista"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, pure di patate, insalata mista",
+     "expect": {
+      "hasNot": {
+       "Menu Cena › Contorni": [
+        "Patate"
+       ]
+      }
+     }
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Contorni": [
+      "Purè di patate"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R10B-ST1",
+   "source": "rev10-b: stasera = Menu Cena per il PDF",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu di stasera",
+     "expect": {
+      "reply": [
+       "\\*Menu Cena\\*"
+      ],
+      "pdf": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-ST2",
+   "source": "rev10-b: vocale il menu di oggi a pranzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu di oggi a pranzo",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN1",
+   "source": "rev10-b: «X si chiama Y» con prezzo nel nuovo nome (alla carta)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la caprese si chiama caprese di bufala a 12",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese di bufala a 12"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN2",
+   "source": "rev10-b: cambia il nome del piatto con «del piatto»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia il nome del piatto caprese in caprese di bufala",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese di bufala"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN3",
+   "source": "rev10-b: risposta al dubbio del bot con «si chiama»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni e pomodori al forno, insalata mista"
+    },
+    {
+     "m": "si chiama peperoni e pomodori al forno, è un piatto solo",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni e pomodori al forno",
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN4",
+   "source": "rev10-b: rinomina dopo aver scritto un piatto nuovo (nome appena scritto)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono calamarata cozze vongole e pomodorini, trofie cacio e pepe"
+    },
+    {
+     "m": "rinomina la calamarata cozze vongole e pomodorini in calamarata ai frutti di mare",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [
+        "Calamarata ai frutti di mare",
+        "Trofie cacio e pepe"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN5",
+   "source": "rev10-b: «si chiama» detto di un piatto finito: frase di servizio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la tagliata rucola e grana si chiama così da sempre",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN6",
+   "source": "rev10-b: nuovo nome che è un altro piatto in carta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina la caprese in bruschetta",
+     "expect": {
+      "notReply": [
+       "(?i)aggiornato"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-RN7",
+   "source": "rev10-b: Luisa: modifica nome",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "modifica il nome di scaloppine al marsala in scaloppine al marsala con funghi",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Secondi di carne": [
+        "Scaloppine al marsala con funghi"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN1",
+   "source": "rev10-b: «menù» senza spazio dopo: menù-cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota menù-cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN2",
+   "source": "rev10-b: vocale «menu della sera»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menù della sera",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN3",
+   "source": "rev10-b: vocale «menù del pranzo»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menù del pranzo",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN4",
+   "source": "rev10-b: vocale «svuota il menù cena per favore grazie»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menù cena per favore grazie",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN5",
+   "source": "rev10-b: vocale «menu cena svuotalo»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "menù cena svuotalo",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-MN6",
+   "source": "rev10-b: vocale «svuota menù sera» (sera)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota menù sera",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-AN1",
+   "source": "rev10-b: annulla dopo correzione dell'elenco (dopo sì)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, insalata mista"
+    },
+    {
+     "m": "I contorni sono insalata mista, cavolfiore gratinato"
+    },
+    {
+     "m": "sì"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni fritti",
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-AN2",
+   "source": "rev10-b: vocale «annulla tutto» dopo due scritture",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono trofie cacio e pepe"
+    },
+    {
+     "m": "annulla tutto",
+     "voice": true
+    }
+   ]
+  },
+  {
+   "id": "R10B-Q1",
+   "source": "rev10-b: domanda col nome del piatto non è un elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "i contorni sono finiti?",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-Q2",
+   "source": "rev10-b: «I contorni sono gli stessi di ieri»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "I contorni sono gli stessi di ieri",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-Q3",
+   "source": "rev10-b: «i primi sono buonissimi oggi» non è un elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "i primi sono buonissimi oggi",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-Q4",
+   "source": "rev10-b: «i secondi sono pochi, aggiungine uno» non è un elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "i secondi del menu cena sono pochi",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  }
+ ]
+}

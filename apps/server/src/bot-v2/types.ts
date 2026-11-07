@@ -12,6 +12,7 @@ export type Intent=(
  |{kind:'clear',menu:MenuPick,sections:string[]|'all',/** «tutto tranne X, Y»: piatti da tenere */keep?:string[]}
  |{kind:'list',menu:MenuPick,lists:ListPart[],replace:boolean,guessed?:boolean,/** 04/11 «aggiungi anche X» con una proposta aperta: X si aggiunge alla proposta */add?:true}
  |{kind:'swap',menu:MenuPick,out:string[],in:string[],/** piatto nuovo con confini indovinati o dubbio («la gricia e le lasagne»): il motore propone invece di scrivere (§7.26) */guessed?:boolean}
+ |{kind:'rename',menu:MenuPick,name:string,newName:string,/** «rinomina X in Y a 12»: prezzo nuovo insieme al nome (solo alla carta) */price?:number} // 07/11 (Ale): «rinomina X in Y», «cambia il nome di X in Y»: stesso piatto (foto, descrizione, posizione restano)
  |{kind:'restore',menu:MenuPick,names:string[]}                                // «rimetti X» (piatto tolto/nascosto da poco)
  |{kind:'remove',menu:MenuPick,names:string[]}
  |{kind:'delete_menu',menu:MenuPick}                                          // «elimina il menu pranzo»: il Menu intero (sempre con conferma)

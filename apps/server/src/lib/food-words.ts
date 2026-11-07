@@ -22,11 +22,14 @@ aranciata spritz amaro amari grappa limoncello mirto liquirizia whisky prosecco 
 noci nocciole pinoli cioccolato cacao vaniglia limone arancia fragole frutti bosco ragu ragù sugo salsa pesto carbonara amatriciana gricia cacio pepe
 aglio olio peperoncino burro salvia norma puttanesca arrabbiata pescatora scoglio marinara margherita diavola capricciosa quattro stagioni napoletana
 romana boscaiola ortolana vegetariana vegana vegano tofu seitan hummus falafel kebab sushi sashimi poke tacos burrito nachos chips crocchette arancini
-arancino supplì suppli mozzarelline panzerotti olive fiori zucca uova uovo omelette carne bollito lesso brodetto cacciucco guazzetto zuppetta`.split(/\s+/).filter(Boolean)
+arancino supplì suppli mozzarelline panzerotti olive fiori zucca uova uovo omelette carne bollito lesso brodetto cacciucco guazzetto zuppetta
+petto petti coscia cosce sovracoscia fesa girello straccetti catalogna gratinato gratinata gratinati gratinate lessa lesse lessi saltati saltate ripieno ripieni ripiena impanato impanata tartare carpaccio alette`.split(/\s+/).filter(Boolean)
 const FOOD=new Set(W.map(w=>plain(w)))
 const lev1=(a:string,b:string)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
 const LONG=[...FOOD].filter(w=>w.length>=6)
 const STOPW=new Set(['al','alla','alle','allo','ai','agli','di','del','della','dei','delle','con','e','ed','in','la','il','lo','le','i','gli','un','una','a','da'])
+/** 07/11: la parola è nella lista (così com'è): «petto» non va mai «corretto» in «pesto». */
+export const isFoodWord=(w:string)=>FOOD.has(plain(w))
 /** Il nome ha almeno una parola da cibo (lista, parole dei piatti del locale, o un refuso di una parola lunga della lista). */
 export function foodish(name:string,vocab:readonly string[]=[]):boolean{
  const ws=plain(name).split(' ').filter(w=>w&&!STOPW.has(w));if(!ws.length)return false

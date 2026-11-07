@@ -1,0 +1,472 @@
+{
+ "cases": [
+  {
+   "id": "R10B-A1",
+   "source": "rev10-b: giornata Luisa cena scritta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    },
+    {
+     "m": "I primi sono gnocchi sorrentina, calamarata cozze vongole e pomodorini, trofie cacio e pepe"
+    },
+    {
+     "m": "I secondi sono scaloppine al marsala, tonno alla griglia, salsiccia alla griglia"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, insalata mista, zucchine al forno"
+    },
+    {
+     "m": "Manda menù cena da stampare",
+     "expect": {
+      "pdf": true,
+      "same": true
+     }
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Gnocchi sorrentina",
+      "Calamarata cozze vongole e pomodorini",
+      "Trofie cacio e pepe"
+     ],
+     "Menu Cena › Secondi": [
+      "Scaloppine al marsala",
+      "Tonno alla griglia",
+      "Salsiccia alla griglia"
+     ],
+     "Menu Cena › Contorni": [
+      "Peperoni fritti",
+      "Insalata mista",
+      "Zucchine al forno"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno",
+     "Alla carta",
+     "Drinks"
+    ]
+   }
+  },
+  {
+   "id": "R10B-A2",
+   "source": "rev10-b: correzione elenco contorni (aggiunta purè, spazio prima della virgola)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, insalata mista, zucchine al forno"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, purè di patate, insalata mista, zucchine al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni fritti",
+        "Purè di patate",
+        "Insalata mista",
+        "Zucchine al forno"
+       ]
+      }
+     }
+    },
+    {
+     "m": "I contorni sono insalata mista, zucchine al forno ,cavolfiore gratinato",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Tolgo Peperoni fritti e Purè di patate"
+      ]
+     }
+    },
+    {
+     "m": "Catalogna lessa",
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ],
+      "reply": [
+       "(?i)catalogna lessa"
+      ]
+     }
+    }
+   ],
+   "note": "Il passo 4 è una proposta per SPEC §4 (sostituzione con piatti già in carta). Difetto: «Catalogna lessa» con la proposta dei Contorni aperta = «Non ho capito»."
+  },
+  {
+   "id": "R10B-A3",
+   "source": "rev10-b: Manda menù da stampare dopo aver lavorato sul Menu Cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono trofie cacio e pepe, gnocchi sorrentina"
+    },
+    {
+     "m": "Manda menù da stampare",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V1",
+   "source": "rev10-b: vocale Suota/Svota/Sfuota",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svota menu cena",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "reply": [
+       "svuotat"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V2",
+   "source": "rev10-b: vocale sfuota menucena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "sfuota il menucena",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V3",
+   "source": "rev10-b: vocale svuotami il menù di stasera",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuotami il menù di stasera",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V4",
+   "source": "rev10-b: vocale Modifica contorni menucini + elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Modifica contorni menucini",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    },
+    {
+     "m": "Catalogna lessa, patate al forno",
+     "voice": true
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Contorni": [
+      "Catalogna lessa",
+      "Patate al forno"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno"
+    ]
+   }
+  },
+  {
+   "id": "R10B-V5",
+   "source": "rev10-b: vocale Modifica e nu cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Modifica e nu cena",
+     "voice": true,
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V6",
+   "source": "rev10-b: vocale A nulla dopo elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono trofie cacio e pepe, gnocchi sorrentina"
+    },
+    {
+     "m": "A nulla",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V7",
+   "source": "rev10-b: vocale A nulla dopo svuota",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Suota menù cena.",
+     "voice": true
+    },
+    {
+     "m": "A nulla.",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Primi": [
+        "Tagliolini cozze e pomodori",
+        "Gnocchi sorrentina",
+        "Orecchiette broccoli e pancetta"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-V8",
+   "source": "rev10-b: vocale in un giorno senza cifre (PDF)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Manda in un giorno da stampare",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Ecco il PDF",
+       "\\*Menu Giorno\\*"
+      ]
+     }
+    }
+   ],
+   "note": "Il link del PDF nei vocali parte come allegato (MediaUrl): il DB finto registra solo Body, quindi qui si controlla il testo."
+  },
+  {
+   "id": "R10B-V9",
+   "source": "rev10-b: vocale prezzo 16 e 90",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Il completo del menu cena a 17 e 90",
+     "voice": true
+    }
+   ]
+  },
+  {
+   "id": "R10B-V10",
+   "source": "rev10-b: vocale menu giorno in lettere",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "metti il completo del menu giorno a dodici e cinquanta",
+     "voice": true
+    }
+   ]
+  },
+  {
+   "id": "R10B-P1",
+   "source": "rev10-b: svuota menù pranzo quando il Menu si chiama Menu Giorno",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù pranzo",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Giorno › Secondi": [],
+       "Menu Giorno › Contorni": []
+      },
+      "untouched": [
+       "Menu Cena"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-P2",
+   "source": "rev10-b: menu già vuoto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "Svuota menù cena",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)sicur",
+       "(?i)confermi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-S2",
+   "source": "rev10-b: parole giuste non corrette",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono catalogna lessa, cavolfiore gratinato, purè di patate",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Catalogna lessa",
+        "Cavolfiore gratinato",
+        "Purè di patate"
+       ]
+      },
+      "notReply": [
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-E1",
+   "source": "rev10-b: elenco con e dentro i nomi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono orecchiette broccoli e salsiccia, spaghetti cozze e vongole, pasta e fagioli"
+    }
+   ],
+   "final": {
+    "sections": {
+     "Menu Cena › Primi": [
+      "Orecchiette broccoli e salsiccia",
+      "Spaghetti cozze e vongole",
+      "Pasta e fagioli"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R10B-E2",
+   "source": "rev10-b: peperoni e pomodori al forno: una domanda",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni e pomodori al forno, insalata mista",
+     "expect": {
+      "reply": [
+       "piatto solo o sono (?:due|\\d) piatti separati"
+      ]
+     }
+    },
+    {
+     "m": "uno",
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni e pomodori al forno",
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-E3",
+   "source": "rev10-b: risposta alla domanda con un nuovo elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni e pomodori al forno, insalata mista"
+    },
+    {
+     "m": "I contorni sono peperoni fritti, insalata mista, zucchine al forno",
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni fritti",
+        "Insalata mista",
+        "Zucchine al forno"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@
 import {step,afterItems,resolveMenu} from '../bot-v2/engine.js'
 import {readRules,shortAnswer} from '../bot-v2/reader.js'
 import {plain,type MenuAction} from '../lib/twilio-menu-ai.js'
-import {sameName} from '../lib/owner-brain-svuota.js'
+import {sameName,secMatch} from '../lib/owner-brain-svuota.js'
 import type {SplitRule} from '../lib/dish-split.js'
 import * as R from '../bot-v2/replies.js'
 import * as R3 from './replies.js'
@@ -39,7 +39,7 @@ const COURTESY_WORDS=new Set('ciao salve buongiorno buon giorno buonasera buona 
 const COURTESY=(()=>{const rx={test:(f:string)=>{const ws=f.split(' ').filter(Boolean);return ws.length>0&&ws.every(w=>COURTESY_WORDS.has(w))}};return rx})()
 const CHIT=/^(?:ciao|salve|buongiorno|buon giorno|buonasera|buona sera|buon pomeriggio|grazie|ok|okay|perfetto|va bene|bene|senti|scusa|scusami|allora|ecco|dai|per favore|grazie mille)(?:\s+(?:mille|tante|ancora|ciao|grazie|a te|allora|dai|bene|tutto|perfetto|ok))*[!.]*$/
 /** schede che devono produrre un effetto (azione, PDF o domanda nuova): se dalle regole non producono niente, il pezzo era tagliato male */
-const EFFECTFUL=new Set(['clear','list','swap','remove','restore','delete_menu','pdf','price','availability','formula_price','correction','move_recent'])
+const EFFECTFUL=new Set(['clear','list','swap','remove','rename','restore','delete_menu','pdf','price','availability','formula_price','correction','move_recent'])
 const noEffect=(it:Intent,st:State,r:StepResult)=>EFFECTFUL.has(it.kind)&&!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))&&!infoQuestion(r,st)
 /** risposta-domanda senza stato («Quale *Tagliata*? 1… Non ho cambiato niente: riscrivimi il nome intero»): il titolare deve vederla (06/11) */
 const infoQuestion=(r:StepResult,st:State)=>!r.actions.length&&!r.pdf&&!r.undo&&(r.state===st||JSON.stringify(r.state)===JSON.stringify(st))&&/\?/.test(r.reply)&&/^Quale \*|^\*?Quale /m.test(r.reply)
@@ -266,7 +266,7 @@ const eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',',
 /** il Menu che un passo implica anche senza nominarlo: piatto in carta (prezzo/finito/togli/sostituzione) o sottomenu che esiste in un solo Menu (elenco/svuota) */
 function impliedMenu(s:Intent,snap:Snapshot):{id:string}|undefined{const x=s as any
  const byName=(n:string)=>{const p=plain(n);let its=snap.items.filter(i=>plain(i.name)===p);if(!its.length)its=snap.items.filter(i=>plain(i.name).includes(p)||p.includes(plain(i.name)));const menus=new Set(its.map(i=>i.menu));if(menus.size!==1)return undefined;const m=snap.menus.find(mm=>mm.name===[...menus][0]);return m?{id:m.id}:undefined} // A5: omonimi in più Menu → nessun Menu implicito
- if(s.kind==='price'||s.kind==='availability')return byName(x.name);if(s.kind==='remove')return byName(x.names[0]??'');if(s.kind==='swap')return byName(x.out[0]??'')
+ if(s.kind==='price'||s.kind==='availability')return byName(x.name);if(s.kind==='remove')return byName(x.names[0]??'');if(s.kind==='swap')return byName(x.out[0]??'');if(s.kind==='rename')return byName(x.name)
  if(s.kind==='list'||s.kind==='clear'){const secs:string[]=s.kind==='list'?s.lists.map(l=>l.section).filter((v):v is string=>!!v):Array.isArray(s.sections)?s.sections:[];if(!secs.length)return undefined
   const menus=new Set(snap.sections.filter(sc=>secs.some(n=>plain(sc.name)===plain(n))).map(sc=>sc.menu));if(menus.size!==1)return undefined;const m=snap.menus.find(mm=>mm.name===[...menus][0]);return m?{id:m.id}:undefined}
  return undefined}
@@ -277,7 +277,7 @@ const plan=(state:State,steps00:Intent[],snap:Snapshot):PlanResult=>{
  // Menu: «ti chiedo quale al sì»); vicino → nome vero + «hai detto «…»»; ambiguo o assente → quella parte esce dal piano con nota. Mai promettere ciò che non si farà.
  const said:Record<number,string[]>={},missingNames:string[]=[],dropIdx=new Set<number>(),homonym=new Set<number>()
  const stripPrice=(n:string)=>plain(n.replace(/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i,'')).replace(/^(?:la|il|lo|le|i|gli|l|un|una)\s+/,'')
- const createdBefore=(idx:number)=>new Set(steps0.slice(0,idx).flatMap(s=>s.kind==='list'?s.lists.flatMap(l=>l.names.map(stripPrice)):[]))
+ const createdBefore=(idx:number)=>new Set(steps0.slice(0,idx).flatMap(s=>s.kind==='list'?s.lists.flatMap(l=>l.names.map(stripPrice)):s.kind==='rename'?[plain(s.newName)]:[])) // 07/11: anche il nome nuovo di una rinomina
  const fix=(n:string,idx:number):string|null=>{if(createdBefore(idx).has(stripPrice(n)))return n;const r=R3.resolveDish(n,snap)
   if(r.kind==='exact'||r.kind==='unique'){if(snap.items.filter(it=>plain(it.name)===plain(r.name!)).length>1)homonym.add(idx);if(plain(r.name!)!==plain(n)&&r.kind==='unique')(said[idx]??=[]).push(n);return r.name!}
   if(r.kind==='near'){(said[idx]??=[]).push(n);return r.name!}
@@ -296,17 +296,21 @@ const plan=(state:State,steps00:Intent[],snap:Snapshot):PlanResult=>{
  if(!kept0.length)return fixed(R.join(notes),state,snap)
  const kept1b=kept0,origIdx1=keptIdxFromPc
  // R4-M13: un piatto creato da un elenco e toccato da un passo dopo (prezzo/finito/togli): il v2 non ha ancora l'id → il passo esce dal piano e si dice
- const created=new Set(kept1b.flatMap(s=>s.kind==='list'?s.lists.flatMap(l=>l.names.map(stripPrice)):[]).filter(n=>!snap.items.some(it=>plain(it.name)===n)))
+ const created=new Set(kept1b.flatMap(s=>s.kind==='list'?s.lists.flatMap(l=>l.names.map(stripPrice)):[]).filter(n=>!snap.items.some(it=>plain(it.name)===n))) // la rinomina non crea un piatto: i passi dopo sul nome nuovo si fanno
  const touchesCreated=(s:Intent)=>{const x=s as any;const ns:string[]=s.kind==='price'||s.kind==='availability'?[x.name]:s.kind==='remove'?x.names:[];return ns.map(stripPrice).filter(n=>created.has(n))}
  const keptPairs=kept1b.map((s,k)=>[s,origIdx1[k]!] as const).filter(([s],n)=>{if(n===0)return true;const t=touchesCreated(s);if(!t.length)return true;notes.push(R3.createdTouched(t.map(nm=>{const orig=kept1b.flatMap(x=>x.kind==='list'?x.lists.flatMap(l=>l.names):[]).find(o=>stripPrice(o)===nm);return orig?orig.replace(/\s+(?:a\s+)?\d+(?:[.,]\d{1,2})?\s*(?:euro|eur|€)?$/i,''):nm.charAt(0).toUpperCase()+nm.slice(1)})));return false})
  const kept=keptPairs.map(([s])=>s),origIdx=keptPairs.map(([,j])=>j)
  if(!kept.length)return fixed(R.join(notes),state,snap)
+ // 07/11 (rev. C-A3): sottomenu di un passo e «quel sottomenu c'è in quel Menu» (per l'eredità del Menu del passo prima)
+ const secsOf=(x:any):string[]=>x.kind==='list'?x.lists.map((l:any)=>l.section).filter(Boolean):x.kind==='clear'&&Array.isArray(x.sections)?x.sections:[]
+ const inMenu=(mid:string,secs:string[])=>{const mn=snap.menus.find(mm=>mm.id===mid)?.name;return !!mn&&secs.every(sc=>snap.sections.some(x=>x.menu===mn&&secMatch(x.name,plain(sc))))}
  let ctxMenu:any;const steps:Intent[]=[];const lines=kept.map((s0,k)=>{
   // A21: il Menu con cui il passo è DESCRITTO è quello con cui verrà eseguito (fissato nella scheda PRIMA della descrizione, rev. 9 A4), mai uno diverso al «sì»
   const m=(s0 as any).menu;let s=s0;if(m&&typeof m==='object'&&'id' in m)ctxMenu=m
   else if(m&&typeof m==='object'&&'alias' in m){const mr=resolveMenu(m,snap);if(mr.kind==='one'){ctxMenu={id:mr.menu.id};s={...s0,menu:{id:mr.menu.id}} as Intent}} // B1: l'alias («stasera») si risolve, mai sostituito dal Menu del passo prima
-  else if(!m){const im=impliedMenu(s0,snap)??(ctxMenu&&(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf')?ctxMenu:undefined);if(im){ctxMenu=im;if(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf'||s0.kind==='delete_menu')s={...s0,menu:{id:im.id}} as Intent}} // rev. 7 B2: «tutti» e {ids} restano
-  let d=R3.describeIntent(s,snap,ctxMenu).replace(/\) \(/g,'; ');const sd=(said[origIdx[k]!]??[]).filter(x=>!d.includes('*'+x+'*'));if(sd.length)d+=' (hai detto «'+sd.join('», «')+'»)';if(homonym.has(origIdx[k]!))d+=' (ce n’è più di uno: ti chiedo quale al sì)'
+  else if(!m){const im=impliedMenu(s0,snap)??(ctxMenu&&(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf')&&inMenu(ctxMenu.id,secsOf(s0))?ctxMenu:undefined);if(im){ctxMenu=im;if(s0.kind==='list'||s0.kind==='clear'||s0.kind==='pdf'||s0.kind==='delete_menu')s={...s0,menu:{id:im.id}} as Intent}} // rev. 7 B2: «tutti» e {ids} restano
+  const ctxForText=(!m&&(s0.kind==='list'||s0.kind==='clear')&&ctxMenu&&!inMenu(ctxMenu.id,secsOf(s0)))?undefined:ctxMenu // 07/11 (rev. C-A3): niente «del Menu DRINKS (quello di cui parliamo)» per le PINSE
+  let d=R3.describeIntent(s,snap,ctxForText).replace(/\) \(/g,'; ');const sd=(said[origIdx[k]!]??[]).filter(x=>!d.includes('*'+x+'*'));if(sd.length)d+=' (hai detto «'+sd.join('», «')+'»)';if(homonym.has(origIdx[k]!))d+=' (ce n’è più di uno: ti chiedo quale al sì)'
   steps.push(s);return d}) // 06/11: «mandami il pdf» dopo un passo sulla Cena = PDF della Cena, non «ti chiedo quale»
  const q=R3.planQuestion(lines),prev=keepUnder(state),inh=DECAY.has(state.kind)?inherited(state,snap):null // la domanda aperta che il piano scavalca torna dopo
  return{actions:[],reply:notes.length?R3.addNote(q,notes.join('\n\n')):q,state:{kind:'ask_plan',steps,question:q,at:snap.now,...(prev?{prev}:{})},learn:[],pending:inh?[inh]:[],steps:steps.length}}
@@ -352,8 +356,9 @@ export function planSelection(p:string,n:number):Set<number>|'out'|null{
  const only=p.match(new RegExp('^(?:s[iì]\\s*,?\\s*)?(?:ma\\s+)?(?:solo|soltanto|fai\\s+solo|fammi\\s+solo|solamente)\\s+'+ART+NUMS+'$'))
  const allBut=p.match(new RegExp('^(?:s[iì]\\s*,?\\s*)?(?:ma\\s+)?(?:tutt[eio]|tutto)?\\s*(?:tranne|meno|eccetto|escluso|esclusa|esclusi|a\\s+parte|senza)\\s+'+ART+NUMS+'$'))
  const noN=p.match(new RegExp('^(?:s[iì]\\s*,?\\s*)?(?:ma\\s+)?(?:no\\s+|non\\s+)?'+ART+NUMS+'\\s+no$'))??p.match(new RegExp('^(?:s[iì]\\s*,?\\s*)?(?:ma\\s+)?(?:no|non)\\s+'+ART+NUMS+'$'))
- const m=only??allBut??noN;if(!m)return null;const ks=nums(m[1]!);if(ks.some(k=>k<1||k>n))return 'out'
- const set=new Set<number>();if(only){for(const k of ks)set.add(k-1)}else{for(let i=0;i<n;i++)if(!ks.includes(i+1))set.add(i)}
+ const plainSel=p.match(new RegExp('^(?:s[iì]\\s*,?\\s*)?(?:fai|fammi|va bene|ok|dai)?\\s*'+ART+'(\\d+(?:\\s*(?:,|e|ed)\\s*(?:la\\s+|il\\s+|le\\s+|i\\s+)?\\d+)+)$')) // 07/11 (rev. C-A4): «1 e 3», «fai la 1 e la 3» (due o più numeri)
+ const m=only??allBut??noN??plainSel;if(!m)return null;const ks=nums(m[1]!);if(ks.some(k=>k<1||k>n))return 'out'
+ const set=new Set<number>();if(only||m===plainSel){for(const k of ks)set.add(k-1)}else{for(let i=0;i<n;i++)if(!ks.includes(i+1))set.add(i)}
  return set}
 /** schede dei pezzi restanti lette dalle regole da stato vuoto (per un piano nuovo); ciò che non si legge diventa `other` e il piano lo dirà */
 const restIntents=(rest:string[],snap:Snapshot):Intent[]=>rest.map(p=>readRules(p,snap,IDLE)??{kind:'other',text:p,confidence:0,source:'rules'} as Intent)

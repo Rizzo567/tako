@@ -1,0 +1,479 @@
+{
+ "cases": [
+  {
+   "id": "R10B-V8b",
+   "source": "rev10-b: vocale Manda menù cena da stampare",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Manda menù cena da stampare",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Ecco il PDF"
+      ]
+     }
+    }
+   ],
+   "note": "vocale: link come allegato, il finto registra solo Body"
+  },
+  {
+   "id": "R10B-V8c",
+   "source": "rev10-b: vocale mandami il menu giorno",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu giorno",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Ecco il PDF"
+      ]
+     }
+    }
+   ],
+   "note": "vocale: link come allegato, il finto registra solo Body"
+  },
+  {
+   "id": "R10B-C2",
+   "source": "rev10-b: Modifica contorni menu cena scritto pulito + elenco",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Modifica contorni menu cena",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    },
+    {
+     "m": "Catalogna lessa, patate al forno"
+    }
+   ],
+   "final": {
+    "has": {
+     "Menu Cena › Contorni": [
+      "Catalogna lessa",
+      "Patate al forno"
+     ]
+    },
+    "untouched": [
+     "Menu Giorno"
+    ]
+   }
+  },
+  {
+   "id": "R10B-C3",
+   "source": "rev10-b: modifica i contorni del menù cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "modifica i contorni del menù cena",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-M1",
+   "source": "rev10-b: svuota il menucena scritto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota il menucena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-M2",
+   "source": "rev10-b: svuota la cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota la cena",
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": [],
+       "Menu Cena › Secondi": [],
+       "Menu Cena › Contorni": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-M3",
+   "source": "rev10-b: vocale svuota i primi del menucena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i primi del menucena",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Primi": []
+      },
+      "untouched": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-M4",
+   "source": "rev10-b: vocale elenco senza virgole dopo svuota",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "i primi sono gnocchi alla sorrentina calamarata cozze e vongole trofie cacio e pepe",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R1",
+   "source": "rev10-b: rinomina: frase esplicativa non è un comando",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "La Bufala si chiama così perché c'è la mozzarella di bufala",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R2",
+   "source": "rev10-b: rinomina con «con» nel vecchio nome",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia il nome della bruschetta con pomodoro in bruschetta al pomodoro",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "pomodoro in bruschetta al pomodoro",
+        "Pomodoro in bruschetta al pomodoro"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R9",
+   "source": "rev10-b: rinomina: domanda con ?",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "La caprese si chiama caprese di bufala?",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R11",
+   "source": "rev10-b: rinomina omonimi in più Menu",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Rinomina insalata mista in insalata verde",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "(?i)dashboard"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R12",
+   "source": "rev10-b: rinomina con prezzo nuovo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina la caprese in caprese di bufala a 12",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese di bufala a 12"
+       ]
+      },
+      "notReply": [
+       "(?i)dashboard"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R14",
+   "source": "rev10-b: rinomina poi annulla",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina la caprese in caprese di bufala"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      },
+      "hasNot": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese di bufala"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R18",
+   "source": "rev10-b: rinomina nel Menu Cena fisso",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina gnocchi sorrentina in gnocchi alla sorrentina",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Menu Cena › Primi": [
+        "Gnocchi alla sorrentina"
+       ]
+      },
+      "hasNot": {
+       "Menu Cena › Primi": [
+        "Gnocchi sorrentina"
+       ]
+      },
+      "untouched": [
+       "Alla carta"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R7",
+   "source": "rev10-b: rinomina: si chiama così perché",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "La Fantasia si chiama così perché la decide il pizzaiolo",
+     "expect": {
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R20",
+   "source": "rev10-b: rinomina: il piatto del giorno si chiama",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Il dolce della casa si chiama tiramisù della nonna"
+    }
+   ]
+  },
+  {
+   "id": "R10B-R21",
+   "source": "rev10-b: rinomina vocale con punto e virgola di Whisper",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Rinomina la caprese, in caprese di bufala.",
+     "voice": true,
+     "expect": {
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese di bufala"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-E4",
+   "source": "rev10-b: due dubbi in un elenco: una domanda per volta, mai doppia",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono salsiccia e friarielli, pollo e patate"
+    }
+   ]
+  },
+  {
+   "id": "R10B-U1",
+   "source": "rev10-b: annulla dopo prezzo",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la caprese a 12"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "prices": {
+       "Alla carta › Antipasti di terra › Caprese": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-U2",
+   "source": "rev10-b: annulla dopo finito",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "le scaloppine al marsala sono finite"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "available": {
+       "Alla carta › Secondi di carne › Scaloppine al marsala": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-U3",
+   "source": "rev10-b: annulla dopo togli",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "togli la caprese"
+    },
+    {
+     "m": "annulla",
+     "expect": {
+      "noModel": true,
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-U4",
+   "source": "rev10-b: vocale a nulla dopo rinomina",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina la caprese in caprese di bufala"
+    },
+    {
+     "m": "a nulla",
+     "voice": true,
+     "expect": {
+      "has": {
+       "Alla carta › Antipasti di terra": [
+        "Caprese"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-N1",
+   "source": "rev10-b: vocale prezzo in lettere",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "metti la caprese a dodici",
+     "voice": true
+    }
+   ]
+  },
+  {
+   "id": "R10B-N2",
+   "source": "rev10-b: vocale prezzo in lettere con euro",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "la caprese costa dodici euro e cinquanta",
+     "voice": true,
+     "expect": {
+      "prices": {
+       "Alla carta › Antipasti di terra › Caprese": 12.5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-D1",
+   "source": "rev10-b: domanda dubbio poi risposta vocale due",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni e pomodori al forno, insalata mista"
+    },
+    {
+     "m": "due",
+     "voice": true,
+     "expect": {
+      "noModel": true,
+      "sections": {
+       "Menu Cena › Contorni": [
+        "Peperoni",
+        "Pomodori al forno",
+        "Insalata mista"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

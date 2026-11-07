@@ -5,6 +5,8 @@
  * recuperabile con «annulla» per 10 minuti; «togli» resta nascondere. Le categorie nuove vanno in un ordine sensato
  * (antipasti → primi → secondi → contorni → dolci → bevande); mai due categorie con lo stesso nome. */
 
+import {visibleSectionOrder} from './menu-public-groups.js' // 07/11: fotografia dell'ordine dei sottomenu al passaggio all'ordine manuale
+
 export type StructAction=
  |{kind:'delete',id:string,undoCreate?:boolean,soft?:boolean} // soft (22/10 notte, decisione Manuel «eliminare, non nascondere»): «togli/leva/nascondi X», svuota, sostituzione = eliminazione subito, «annulla» 10 minuti; undoCreate: «no, X lascialo stare» subito dopo averlo aggiunto (senza conferma)
  |{kind:'rename',id:string,name:string}
@@ -74,6 +76,8 @@ export function applyStructAction(w:any,a:StructAction):string{
  if(a.kind==='set_menu_pricing'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.pricing=a.value;return a.name}
  if(a.kind==='set_menu_active'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.active=a.value;return a.name}
  if(a.kind==='move_menu'){const manual=w.design?.manualOrder===true,base:any[]=manual?[...w.menus]:orderDayMenus(w.menus,a.hour);const i=base.findIndex((m:any)=>m.id===a.menuId);if(i<0)throw new Error('Menu missing')
+  // 07/11 (rev. A5): passando all'ordine manuale si fotografa anche l'ordine dei sottomenu come lo vedono oggi i clienti (la dashboard fa lo stesso con manualOrderSnapshot)
+  if(!manual)for(const m of base){const ids=visibleSectionOrder(m.sections??[],false),rank=new Map(ids.map((id,k)=>[id,k]));if(ids.length)m.sections=[...m.sections].sort((x:any,y:any)=>(rank.get(x.id)??1e9)-(rank.get(y.id)??1e9))}
   const m=base[i],rest=base.filter((x:any)=>x!==m),pos=Math.max(0,Math.min(a.position-1,rest.length));rest.splice(pos,0,m);w.menus=rest;w.design={...(w.design??{}),manualOrder:true};return a.name}
  if(a.kind==='set_section_active'){for(const m of w.menus){const sec=m.sections.find((x:any)=>x.id===a.sectionId);if(sec){sec.active=a.value;return a.name}}throw new Error('Section missing')}
  if(a.kind==='create_section'){const menu=w.menus.find((m:any)=>m.id===a.menuId)??w.menus.find((m:any)=>m.id===menuForSection(a.name,w));if(!menu)throw new Error('Menu missing');if(w.menus.some((m:any)=>m.sections.some((s:any)=>s.id===a.newSectionId)))return a.name

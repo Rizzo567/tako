@@ -476,6 +476,8 @@ export function photoNewTitle(title:string|null,caption:string,o:{byTitle:number
   t=t.slice(0,m.index).trim()}
  t=t.replace(/\s*(?:€|euro|eur)\s*$/i,'').replace(/^(?:il|lo|la|l[’'])\s+/i,'').trim()
  if(!t||/\d/.test(t)||t.split(' ').length>6||/^men[uù]$/i.test(t)||!/\p{L}/u.test(t))return null
+ // 07/11 (Luisa 06/11, foto «La nostra chef siciliana oggi propone»): una frase con un verbo o «la nostra/oggi/chef» è un titolo di cortesia, non un Menu nuovo → si chiede il Menu
+ if(/\b(?:propon\w*|consigli\w*|present\w*|offr\w*|prepar\w*|cucin\w*|serv\w*|benvenut\w*|buon\s+appetito|oggi|stasera|chef|nostr[oaie])\b/i.test(plainT(t))&&!/^menu\s+(?:dello\s+chef|del\s+giorno)$/i.test(plainT(t)))return null
  // «Menù di oggi», «Menu del giorno», «Menù fisso»: titoli generici del Menu di sempre, non un Menu nuovo (si chiede quale, come prima)
  if(/^(?:oggi|stasera|domani|di oggi|del giorno|di giorno|giornaliero|pranzo|di pranzo|cena|di cena|sera|di sera|serale|fisso|a prezzo fisso|turistico|completo|della casa|dello chef|degustazione|settimanale|della settimana)$/i.test(plainT(t).replace(/^menu\s+/,'')))return null
  if(!/\p{Ll}/u.test(t))t=t.toLocaleLowerCase('it') // foglio in maiuscolo
@@ -490,11 +492,15 @@ export type PhotoFollowUp={kind:'sheet',menuId:string}|{kind:'new',intent:Extrac
  * le risposte sono sue: «come il menu giorno» NON riscrive il Menu Giorno col foglio. */
 export function photoFollowUp(text:string,photo:PendingPhoto,w:Workspace,state:State,now:number):PhotoFollowUp|null{
  const p=plainT(text);if(!p||p.split(' ').length>16)return null
- if(!fresh(photo.at,PHOTO_MS,now))return photo.title&&NEW_ANSWER.test(p)?{kind:'expired'}:null
+ const YESW=/^(?:si|sì|ok|okay|va bene|certo|esatto|dai|confermo)$/
+ if(!fresh(photo.at,PHOTO_MS,now))return photo.title&&(NEW_ANSWER.test(p)||YESW.test(p)||photoAnswerMenu(text,w))?{kind:'expired'}:null // 07/11 (rev. A11): anche «sì» e «giorno» dicono che la foto è scaduta
  const creating=!!photo.title&&(state.kind==='ask_create'||(state.kind==='ask_confirm'&&state.intent.kind==='create_menu'))
  if(creating&&state.kind==='ask_confirm'){ // conferma unica dalla foto (06/11): «cena» = il foglio va su quel Menu; «1»/«2»/«3» = struttura diversa, nuovo riepilogo
-  const id=photoAnswerMenu(text,w);if(id)return{kind:'sheet',menuId:id}
   const base=sheetIntent(photo) as any,fixedMenus=ruleMenusOf(w).filter(m=>m.pricing==='fisso')
+  // 07/11 (rev. A4, bloccante): la struttura («3», «alla carta») prima del Menu omonimo; «sì, per la cena» / «va bene, alla carta» NON riscrivono un Menu che c'è già:
+  // con un sì davanti la risposta è del motore (conferma del Menu nuovo), mai una sostituzione silenziosa
+  const structural=/^(?:1|uno|un prezzo(?: unico| solo)?|prezzo unico|unico|a prezzo fisso|fisso|3|tre|alla carta|a la carta|carta|2|due|come (?:il )?(?:menu )?(?:giorno|fisso|pranzo)|come gli altri|come il menu)$/.test(p)
+  const id=structural||/^(?:si|sì|ok|okay|va bene|certo|esatto|dai|confermo)\b/.test(p)?null:photoAnswerMenu(text,w);if(id)return{kind:'sheet',menuId:id}
   if(/^(?:1|uno|un prezzo(?: unico| solo)?|prezzo unico|unico|a prezzo fisso|fisso)$/.test(p))return{kind:'new',photo,intent:{...base,like:null,formulas:undefined,carta:undefined,price:null,fixed:true}}
   if(/^(?:3|tre|alla carta|a la carta|carta)$/.test(p))return{kind:'new',photo,intent:{...base,like:null,formulas:undefined,fixed:undefined,price:null,carta:true}}
   if(/^(?:2|due|come (?:il )?(?:menu )?(?:giorno|fisso|pranzo)|come gli altri|come il menu)$/.test(p)&&fixedMenus.length)return{kind:'new',photo,intent:{...base,like:{id:fixedMenus[0]!.id},formulas:undefined,carta:undefined,fixed:undefined,price:null}}}
@@ -504,7 +510,7 @@ export function photoFollowUp(text:string,photo:PendingPhoto,w:Workspace,state:S
  if(ci){const ph={...photo,title:ci.name,...(ci.price!==null?{titlePrice:ci.price}:{})},base=sheetIntent(ph)
   return{kind:'new',photo:ph,intent:{...base,...(ci.sections.length?{sections:ci.sections}:{}),...(ci.like?{like:ci.like,price:ci.price,formulas:undefined,carta:undefined,fixed:undefined}:{}),...(ci.carta?{carta:true,fixed:undefined,formulas:undefined,price:null}:{}),...(ci.fixed&&!ci.like?{fixed:true,carta:undefined}:{})} as Extract<Intent,{kind:'create_menu'}>}}
  if(!photo.title)return NEW_ANSWER.test(p)?{kind:'name'}:null
- if(NEW_ANSWER.test(p)||(titleWords(p)&&titleWords(p)===titleWords(photo.title)))return{kind:'new',intent:sheetIntent(photo),photo}
+ if(NEW_ANSWER.test(p)||(!creating&&YESW.test(p)&&(state.kind==='idle'||state.kind==='names_ctx'))||(titleWords(p)&&titleWords(p)===titleWords(photo.title)))return{kind:'new',intent:sheetIntent(photo),photo} // 07/11 (rev. A12): «sì» a «Lo creo nuovo? Rispondi nuovo» = nuovo
  return null}
 /** Intento «crea menu» dal foglio: sottomenu letti; prezzi del menu sul foglio («Completo 45») → opzioni a prezzo fisso; prezzo nel titolo → prezzo unico;
  * prezzi sotto ai piatti → alla carta; niente prezzi → il motore chiede com'è fatto (prezzo unico / come il Menu fisso / alla carta). */

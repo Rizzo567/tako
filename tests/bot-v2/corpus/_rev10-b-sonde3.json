@@ -1,0 +1,467 @@
+{
+ "cases": [
+  {
+   "id": "R10B-L0",
+   "source": "rev10-b: parole giuste non corrette: pici all'aglione, moscardini in umido, paccheri alla genovese, bucatini all'amatriciana, saltimbocca alla romana",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono pici all'aglione, moscardini in umido, paccheri alla genovese, bucatini all'amatriciana, saltimbocca alla romana",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-L5",
+   "source": "rev10-b: parole giuste non corrette: ossobuco con gremolata, vitello tonnato, polpo alla luciana, sformato di zucchine, puntarelle alla romana",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono ossobuco con gremolata, vitello tonnato, polpo alla luciana, sformato di zucchine, puntarelle alla romana",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-L10",
+   "source": "rev10-b: parole giuste non corrette: broccoletti ripassati, cicorietta ripassata, agretti all'agro, fiori di zucca pastellati, gnocchetti sardi alla campidanese",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono broccoletti ripassati, cicorietta ripassata, agretti all'agro, fiori di zucca pastellati, gnocchetti sardi alla campidanese",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-L15",
+   "source": "rev10-b: parole giuste non corrette: spigola all'acqua pazza, cernia al cartoccio, rombo con patate, scaloppine ai funghi, pollo alla cacciatora",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono spigola all'acqua pazza, cernia al cartoccio, rombo con patate, scaloppine ai funghi, pollo alla cacciatora",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-L20",
+   "source": "rev10-b: parole giuste non corrette: coniglio alla ligure, trippa alla romana, alici fritte, sarde a beccafico, cavolo nero saltato",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono coniglio alla ligure, trippa alla romana, alici fritte, sarde a beccafico, cavolo nero saltato",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-L25",
+   "source": "rev10-b: parole giuste non corrette: fave e cicoria, patate lesse, pure di patate, verza stufata, insalata di farro",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono fave e cicoria, patate lesse, pure di patate, verza stufata, insalata di farro",
+     "expect": {
+      "notReply": [
+       "(?i)ho letto",
+       "(?i)intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T0",
+   "source": "rev10-b: refuso vero chiesto: risoto ai funghi",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono risoto ai funghi, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T1",
+   "source": "rev10-b: refuso vero chiesto: lasagnie al forno",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono lasagnie al forno, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T3",
+   "source": "rev10-b: refuso vero chiesto: melanzane alla parmiggiana",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono melanzane alla parmiggiana, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T4",
+   "source": "rev10-b: refuso vero chiesto: spagetti alle vongole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono spagetti alle vongole, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T5",
+   "source": "rev10-b: refuso vero chiesto: tagliatele al ragù",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono tagliatele al ragù, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T6",
+   "source": "rev10-b: refuso vero chiesto: orechiette alle cime di rapa",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono orechiette alle cime di rapa, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T7",
+   "source": "rev10-b: refuso vero chiesto: gnochi al pomodoro",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono gnochi al pomodoro, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PDF1",
+   "source": "rev10-b: mandami il menu senza contesto",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menu",
+     "expect": {
+      "same": true,
+      "notReply": [
+       "•"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PDF2",
+   "source": "rev10-b: fammi vedere il menu della cena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "fammi vedere il menu della cena",
+     "expect": {
+      "pdf": true,
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PDF3",
+   "source": "rev10-b: vocale mandami il menucena",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "mandami il menucena",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Ecco il PDF",
+       "\\*Menu Cena\\*"
+      ],
+      "same": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PDF5",
+   "source": "rev10-b: vocale menù cena da stampare senza accento",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "manda menu cena da stampare",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Ecco il PDF",
+       "\\*Menu Cena\\*"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-NV1",
+   "source": "rev10-b: vocale elenco contorni senza virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I contorni sono peperoni fritti insalata mista zucchine al forno",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-NV2",
+   "source": "rev10-b: vocale elenco secondi senza virgole",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I secondi sono scaloppine al marsala tonno alla griglia salsiccia alla griglia",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-NV3",
+   "source": "rev10-b: vocale menu cena a 16 e 90 (tre opzioni)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il menu cena a 16 e 90",
+     "voice": true,
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-NV4",
+   "source": "rev10-b: vocale il completo in un giorno a 12",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "il completo in un giorno a 13",
+     "voice": true,
+     "expect": {
+      "reply": [
+       "Menu Giorno"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R22",
+   "source": "rev10-b: rinomina con «con» dentro il nome in carta",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "cambia il nome dello stinco di maiale al forno con contorno in stinco al forno",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Contorno in stinco al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R23",
+   "source": "rev10-b: rinomina cotoletta di pollo con contorno",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina la cotoletta di pollo con contorno in cotoletta di pollo e patatine",
+     "expect": {
+      "hasNot": {
+       "Alla carta › Secondi di carne": [
+        "Contorno in cotoletta di pollo e patatine"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-R24",
+   "source": "rev10-b: rinomina Orata o branzino con «o»",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "rinomina orata o branzino al forno in orata al forno",
+     "expect": {
+      "has": {
+       "Alla carta › Secondi di pesce": [
+        "Orata al forno"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-SE2",
+   "source": "rev10-b: svuota i contorni e metti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota i contorni del menu cena e metti catalogna lessa, patate al forno",
+     "expect": {
+      "noModel": true,
+      "reply": [
+       "Tolgo Zucchine trifolate e Insalata mista"
+      ]
+     }
+    }
+   ],
+   "note": "proposta da confermare per SPEC §4 (sottomenu con piatti)"
+  },
+  {
+   "id": "R10B-SE3",
+   "source": "rev10-b: vocale svuota contorni menù cena (ordine parlato)",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "svuota contorni menù cena",
+     "voice": true,
+     "expect": {
+      "sections": {
+       "Menu Cena › Contorni": []
+      },
+      "keep": [
+       "Menu Cena › Primi",
+       "Menu Cena › Secondi"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

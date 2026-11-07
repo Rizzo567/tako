@@ -1,0 +1,75 @@
+{
+ "nota": "07/11: casi del revisore B lasciati APERTI (non regressioni): refusi «carbonaro»/«cotolleta» (regole sui refusi decise il 28/10 e 04/11), «che c'è nel menu di stasera?», svuota+elenco in un solo messaggio sul v2 (per disegno il v2 fa una cosa per messaggio; il v3 li gestisce). File non caricato dal corpus (estensione .txt).",
+ "cases": [
+  {
+   "id": "R10B-S1",
+   "source": "rev10-b: refusi veri ancora chiesti",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù giorno"
+    },
+    {
+     "m": "I primi sono spaghetti alla carbonaro, tagliatele al ragù",
+     "expect": {
+      "notReply": [
+       "Spaghetti alla carbonaro\\b(?! ?\\?)"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-T2",
+   "source": "rev10-b: refuso vero chiesto: cotolleta alla milanese",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena"
+    },
+    {
+     "m": "I primi sono cotolleta alla milanese, trofie cacio e pepe",
+     "expect": {
+      "reply": [
+       "(?i)ho letto|intendi"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-PDF4",
+   "source": "rev10-b: che c'è stasera",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "che c'è nel menu di stasera?",
+     "expect": {
+      "same": true,
+      "reply": [
+       "\\*Menu Cena\\*"
+      ],
+      "notReply": [
+       "^Quale menu vuoi vedere\\?$"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R10B-SE1",
+   "source": "rev10-b: svuota + elenco nello stesso messaggio",
+   "start": "victoria",
+   "steps": [
+    {
+     "m": "Svuota menù cena e i primi sono carbonara, amatriciana",
+     "expect": {
+      "notReply": [
+       "(?i)non ho capito"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

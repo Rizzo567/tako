@@ -1,0 +1,137 @@
+// revisore 10-A (07/11): esplorazione (stampa le risposte). Nessuna asserzione forte.
+import {afterAll,describe,it,vi} from 'vitest'
+import {readFileSync,appendFileSync} from "node:fs"
+const OUT=process.env.REV10_OUT||"/dev/null"
+vi.hoisted(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-11-07T16:00:00Z'))})
+vi.mock('../../apps/server/src/lib/onboarding-chat.js',async()=>(await import('../eval/route-harness.js')).onboardingMock)
+vi.mock('../../packages/db/src/index.ts',async()=>(await import('../eval/route-harness.js')).dbMock)
+vi.mock('../../apps/server/src/lib/menu-workspace-store.ts',async()=>(await import('../eval/route-harness.js')).storeMock)
+vi.mock('../../apps/server/src/lib/image-store.ts',()=>({passthroughImage:(b:Buffer)=>b,downscaleOversizedImage:async(b:Buffer)=>b,saveImageBuffer:async()=>({url:'/uploads/26050ecd-2e55-4057-a4c5-bff2b449cd47/finto.jpg'})}))
+import {closeHarness} from '../eval/route-harness.js'
+import {runConversation} from '../../apps/server/src/bot-v3/harness.js'
+afterAll(()=>closeHarness())
+const PF=()=>JSON.parse(readFileSync(new URL('../fixtures/portofranco-1106.json',import.meta.url),'utf8'))
+const JPG=new Uint8Array(readFileSync(new URL('../fixtures/foto-foglio-320.jpg',import.meta.url)))
+const P=(caption='')=>({photo:{caption,bytes:JPG}})
+const opus=(sheet:unknown)=>async(_u:string,init:any)=>{const b=JSON.parse(init.body)
+ if(b.model!=='claude-opus-5-5')return new Response(JSON.stringify({error:{message:'test: solo Opus'}}),{status:503,headers:{'content-type':'application/json'}})
+ return new Response(JSON.stringify({type:'message',stop_reason:'end_turn',usage:{input_tokens:1,output_tokens:1},content:[{type:'text',text:JSON.stringify(sheet)}]}),{status:200,headers:{'content-type':'application/json'}})}
+const sheet=(title:string|null,secs:[string,[string,number|null][]][])=>({is_menu:true,title,doubts:[],menu_prices:[],sections:secs.map(([name,d])=>({name,dishes:d.map(([n,price])=>({name:n,price}))}))})
+const items=(w:any)=>{const o:Record<string,any>={};for(const m of w.menus)for(const s of m.sections)for(const i of s.items)o[m.name+' › '+s.name+' › '+i.name]={price:i.price,available:i.available!==false,hidden:!!i.hidden};return o}
+const V=(m:string)=>({voice:m})
+const diff=(a:any,b:any)=>{const x=items(a),y=items(b),out:string[]=[];for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(JSON.stringify(x[k])!==JSON.stringify(y[k]))out.push(k+': '+JSON.stringify(x[k])+' → '+JSON.stringify(y[k]));return out}
+const show=async(label:string,msgs:any[],menu:any='victoria',opts:any={})=>{const r=await runConversation(msgs,menu,opts)
+ let s='\n===== '+label+'\n';msgs.filter(m=>!m.wait).forEach((m,i)=>{s+='>> '+JSON.stringify(m.photo?{photo:m.photo.caption}:m)+'\n<< '+r.replies[i]?.replace(/\n+/g,' ⏎ ')+'\n   order: '+r.menus[i+1]?.menus.map((x:any)=>x.name+(x.active===false?'(nasc)':'')).join(' | ')+(r.menus[i+1]?.design?.manualOrder?' [manual]':'')+'\n   diff: '+diff(r.menus[i],r.menus[i+1]).join('; ')+'\n   state: '+r.states[i]?.kind+'\n'});appendFileSync(OUT,s);return r}
+
+describe('esplora',()=>{
+ it('ordine',async()=>{
+  await show('ordine base',['sposta il menu drinks al terzo posto','sposta il menu cena al decimo posto','annulla'])
+  await show('falso positivo piatto',['metti la carbonara al primo posto nel menu cena'])
+  await show('falso positivo piatto 2',['nei dolci del menu cena metti il tiramisù per ultimo'])
+  await show('falso positivo 3',['nel menu giorno metti le lasagne in cima ai primi'])
+  await show('falso 4',['sposta la tagliata nel menu cena in fondo'])
+  await show('pf alias',['sposta il menu pranzo in prima posizione','il pranzo va per ultimo','sposta drinks in cima'],PF())
+  await show('piano aperto',[V('togli la caprese e mandami il menu cena'),'sposta il menu cena in cima','sì'])
+  await show('menu nascosto',['nascondi il menu drinks','sposta il menu drinks in prima posizione'])
+  await show('menu inesistente',['sposta il menu di natale in prima posizione'])
+ })
+ it('rinomina',async()=>{
+  await show('si chiama così',['la caprese si chiama così perché viene da capri'])
+  await show('rinomina con prezzo',['rinomina la caprese in caprese di bufala a 12'])
+  await show('rinomina duplicato',['rinomina la caprese in bruschetta'])
+  await show('rinomina omonimi',['rinomina la tagliata in tagliata di manzo'])
+  await show('rinomina inesistente',['rinomina la carbonara in carbonara vera'])
+  await show('rinomina menu',['rinomina il menu giorno in menu pranzo'])
+  await show('cambia con',['cambia la caprese con la bruschetta'])
+  await show('rinomina + pdf',['rinomina la caprese in caprese di bufala e mandami il menu cena'])
+  await show('voce rinomina',[V('rinomina la caprese in caprese di bufala')])
+  await show('nome a',['cambia il nome alla caprese in caprese di bufala'])
+  await show('si chiama domanda',['come si chiama la caprese in inglese?','il tiramisù si chiama tiramisù della nonna'])
+  await show('chiama',['la bruschetta adesso si chiama bruschetta al pomodoro, e la caprese a 12'])
+ })
+
+ it('rinomina 2',async()=>{
+  await show('rin margherita',['rinomina la caprese in margherita'])
+  await show('rin bruschetta victoria',['rinomina la bruschetta in bruschetta victoria'])
+  await show('rin fisso',['rinomina il merluzzo in umido in merluzzo al forno'])
+  await show('rin insalata ctx',['nel menu cena rinomina l insalata mista in insalata verde'])
+  await show('rin senza nuovo',['cambia il nome della caprese','puoi cambiare il nome alla bruschetta?'])
+  await show('rin caffe a',['rinomina il caffè a 2 euro'])
+  await show('chiama come',['la margherita si chiama come la regina'])
+  await show('chiama perche',['la bufala si chiama così per la mozzarella','la romana si chiama romana perché è di roma'])
+  await show('chiama domanda2',['la caprese si chiama ancora caprese?'])
+  await show('piano rin',[V('togli la bruschetta e rinomina la caprese in caprese di bufala'),'sì'])
+  await show('rin poi prezzo',['rinomina la caprese in caprese di bufala','caprese di bufala a 12'])
+  await show('rin hidden',['nascondi la caprese','rinomina la caprese in caprese di bufala'])
+  await show('rin pf',['rinomina gli arrosticini in arrosticini di pecora'],PF())
+  await show('rin piatto parola',['cambia il nome del piatto caprese in caprese di bufala'])
+  await show('rin in dentro',['rinomina gli spaghetti alle vongole in spaghetti con vongole veraci'])
+  await show('rin propose open',['svuota i primi','rinomina la caprese in caprese di bufala'])
+ })
+ it('svuota/petto',async()=>{
+  await show('suota contorni',[V('suota i contorni del menu cena')])
+  await show('svota',[V('svota il menu giorno')])
+  await show('suota scritto',['suota il menu cena'])
+  await show('petto',['nei secondi del menu cena metti petto di pollo e coscia di pollo'])
+  await show('pesto refuso',['nei primi del menu cena metti trofie al petto'])
+  await show('pesto refuso2',['nei primi del menu cena metti trofie al pesot'])
+ })
+ it('nascondi',async()=>{
+  await show('nascondi',['nascondi la caprese','annulla','nascondimi la bruschetta e la caprese'])
+  await show('nascondi corretto',['nascondi il corretto'])
+  await show('corretto dish',['corretto a 3'])
+  await show('corretto q',[V('togli la caprese e mandami il menu cena'),'corretto?'])
+  await show('rosticini',['rosticini finiti','togli i rosticini'],PF())
+ })
+ it('non ho capito',async()=>{
+  await show('nhc carta',['colora la carta di rosso','fai il menu alla carta più bello','buongiorno, fai qualcosa di bello'])
+  await show('nhc dish hidden',['nascondi la caprese','fai la caprese più grande'])
+  await show('nhc busy',['svuota i primi','colora il menu cena di rosso'])
+  await show('nhc insalata',['fai l insalata mista più grande'])
+  await show('nhc voice',[V('colora il menu cena di rosso')])
+ })
+
+ it('coda',async()=>{
+  await show('coda prezzo',['svuota i primi','la caprese a 12','cena'])
+  await show('coda rin',['svuota i primi','rinomina la caprese in caprese di bufala','cena'])
+  await show('coda ordine',['svuota i primi','sposta il menu cena in cima','cena'])
+ })
+ it('foto',async()=>{
+  const N=opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12],['Tortellini in brodo',11]]],['Secondi',[['Cappone',20]]]]))
+  await show('foto scade',[P(),{wait:11},'sì'],'victoria',{anthropic:N})
+  await show('foto annulla',[P(),'annulla'],'victoria',{anthropic:N})
+  await show('foto no',[P(),'no'],'victoria',{anthropic:N})
+  await show('foto nuovo',[P(),'nuovo'],'victoria',{anthropic:N})
+  await show('foto natale',[P(),'natale','sì'],'victoria',{anthropic:N})
+  await show('foto si cena',[P(),'sì, per la cena'],'victoria',{anthropic:N})
+  await show('foto cena di natale',[P(),'è la cena di natale'],'victoria',{anthropic:N})
+  const C=opus(sheet('Cena di Natale',[['Primi',[['Lasagne',15]]],['Secondi',[['Cappone',20]]]]))
+  await show('foto Cena di Natale',[P(),'cena'],'victoria',{anthropic:C})
+  await show('foto Cena di Natale2',[P(),'sì'],'victoria',{anthropic:C})
+  await show('foto piano',[V('togli la caprese e mandami il menu cena'),P(),'sì','sì'],'victoria',{anthropic:N})
+  await show('foto proposta',['nel menu cena metti la tagliata','sì'],'victoria')
+  await show('foto voice si',[P(),V('sì')],'victoria',{anthropic:N})
+  await show('foto altro msg',[P(),'la caprese a 12','sì'],'victoria',{anthropic:N})
+  await show('foto 1',[P(),'1','45','sì'],'victoria',{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',null]]]]))})
+  await show('foto pf',[P(),'sì'],PF(),{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',null]]]]))})
+  await show('foto pf pranzo',[P(),'pranzo'],PF(),{anthropic:opus(sheet('Menu di Natale',[['Primi',[['Lasagne',12]]]]))})
+  await show('foto doppia',[P(),P(),'sì'],'victoria',{anthropic:N})
+  await show('foto alla carta',[P(),'alla carta'],'victoria',{anthropic:N})
+  await show('foto crea nome diverso',[P(),'crea il menu delle feste','sì'],'victoria',{anthropic:N})
+ })
+
+ it('foto2',async()=>{
+  const NP=opus(sheet('Menu di Natale',[['Primi',[['Lasagne',null]]],['Secondi',[['Cappone',null]]]]))
+  await show('np alla carta',[P(),'alla carta'],'victoria',{anthropic:NP})
+  await show('np carta',[P(),'carta'],'victoria',{anthropic:NP})
+  await show('np come giorno',[P(),'come il menu giorno'],'victoria',{anthropic:NP})
+  await show('np giorno',[P(),'giorno'],'victoria',{anthropic:NP})
+  await show('scade giorno',[P(),{wait:11},'giorno'],'victoria',{anthropic:NP})
+  await show('plain create scade',['crea il menu di natale alla carta',{wait:11},'sì'],'victoria')
+ })
+
+ it('corretto seq',async()=>{
+  await show('corretto seq',['nascondimi la bruschetta e la caprese','corretto a 3'])
+  await show('ok seq',['la caprese a 12','corretto','corretto a 3'])
+ })
+})

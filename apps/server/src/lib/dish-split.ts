@@ -176,6 +176,7 @@ const KIND_W='(?:piatt[oi]|contorn[oi]|second[oi]|prim[oi]|dolc[ei]|antipast[oi]
 export function parseCorrection(text:string):Correction|null{
  let p=plain(text).replace(/^(?:no|ma|guarda|attento|attenzione|scusa|aspetta|ehi|allora|ok|invece|per[ò]?|pero)\s+/g,'').trim()
  for(let i=0;i<3;i++)p=p.replace(/^(?:no|ma|guarda|attento|attenzione|scusa|aspetta|ehi|allora|ok|invece|pero|che)\s+/,'').trim()
+ p=p.replace(/^(?:(?:il|lo|la|l)\s+)?(?:piatto\s+)?si\s+chiam(?:a|ano)\s+/,'').replace(/^e\s+/,'').trim() // 07/11 (rev. B-RN3): «si chiama peperoni e pomodori al forno, è un piatto solo»
  const art=(s:string)=>s.replace(/^(?:il|lo|la|l|i|gli|le|un|una)\s+/,'').replace(/\s+(?:nel|nei|in|del|dei)\s+(?:menu|sottomenu)\b.*$/,'').trim()
  let m=p.match(new RegExp('^(.+?)\\s+(?:e|sono)\\s+(?:un |una )?(?:solo |unico )?'+KIND_W+'\\s+(?:solo|unic[oa]|singol[oa])$'))??p.match(new RegExp('^(.+?)\\s+(?:e|sono)\\s+(?:un |una )(?:solo|unico|unica|sola)\\s+'+KIND_W+'$'))??p.match(/^(.+?)\s+(?:e|sono)\s+lo stesso piatto$/)??p.match(/^(.+?)\s+(?:va|vanno|stanno)\s+(?:insieme|uniti|unite)$/)??p.match(/^(?:unisci|metti insieme)\s+(.+)$/)
  if(m){const ph=art(m[1]!);return ph.split(' ').length>=2&&!BAD_PHRASE.test(ph)?{kind:'join',phrase:ph,n:1}:null}
