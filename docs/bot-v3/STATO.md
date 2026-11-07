@@ -1,6 +1,39 @@
-# Bot v3 — stato (aggiornato 06/11/2026 18:40 — v249 ONLINE; PortoFranco (Ale) e locale di prova (Manuel …0927) su v3)
+# Bot v3 — stato (aggiornato 07/11/2026 19:45 — v250 ONLINE; Panuzza's, PortoFranco e locale di prova su v3; numero di Manuel …0927 su Panuzza's per la demo)
 
-## PROSSIMA SESSIONE — da fare (chiusura 06/11 sera, v249 online)
+## PROSSIMA SESSIONE — da fare (chiusura 07/11 sera, v250 online)
+1. **Numero di Manuel**: alle 18:25 del 07/11 è stato spostato dal locale di prova a **Panuzza's** (demo al titolare, altra chat). I test dal telefono sul locale di prova
+   richiedono il ritorno: `node ~/.config/tako-webapp/bot-rl-20261029/owner-phone-move-panuzza.mjs back-to-qa +39…0927` (solo col via di Manuel, a demo finita).
+2. Leggere le chat con il bot (Ale/PortoFranco, Manuel, Panuzza's, Luisa/Victoria) e i vocali (`tw-transcribe.mjs`, Whisper via Groq) dopo v250; correggere ciò che esce.
+3. Giro con Haiku vero (`REV7_LIVE=1`, 155 messaggi): dopo v246–v249 era 90/96 ok (6 scarti: V09 condizionale, V36 ora corretto in v250, P27 prezzi relativi,
+   P36 omonimi a voce, P54 Menu fisso su alla carta, P63). Rimisurare dopo v250.
+4. Casi lasciati APERTI del revisore B (`tests/bot-v2/corpus/_rev10-b-aperti.json.txt`): refusi «carbonaro»/«cotolleta» (regole del 28/10 e 04/11), «che c'è nel menu di
+   stasera?», svuota+elenco in UN messaggio sul v2 (il v2 fa una cosa per messaggio; il v3 lo gestisce). Scelte aperte di prima: «abbassa tutte le pinse di un euro»; quando
+   Victoria e tutti al v3.
+5. Medi residui: rev8 M11/M8/M9, rev7 M1/M8/M12/M13 (vedi sotto, 06/11).
+6. Repo: commit locali non pushati (ramo `codex/manuel-bot-v3-1106`); Brain aggiornato (decisione e sessione del 07/11).
+
+## 07/11 19:40 — v250 online (edge v248, sha `69665273…`): chat vere 07/11, rinomina vera, revisione 10 (A/B/C)
+- **Dalle chat vere** (Ale 00:13 PortoFranco v3; Luisa 10:31 e 17:40 Victoria v2, vocali trascritti): «petto di pollo» letto come «Pesto…» (spellFix non copriva le parole di
+  5 lettere → `isFoodWord`, lista cibo estesa: petto, coscia, catalogna, gratinato…); «Suota menù cena.» a voce chiedeva «svuotare o eliminare?» → alias `suot/svot/sfuot`
+  (reader v2 e tidy v3); «Riesci a cambiare il nome del piatto?» rispondeva dei Menu → `RENAME_DISH` spiega «rinomina X in Y»; «menucena/menucini» attaccati; «pizza bufala a
+  10,50» creava «Pizza bufala» accanto a «Bufala» (Haiku vero V36) → `sansGeneric` in `findExisting`/`existingIn` (solo nei sottomenu che portano quel nome).
+- **Rinomina vera** (`kind:'rename'` → azione `rename` sullo stesso piatto: foto, descrizione, allergeni e posizione restano; prima era «togli X, metti Y» e i revisori l'hanno
+  bocciata: perdeva i dati e sovrascriveva il prezzo di un piatto omonimo). `readRename`: «rinomina X in Y», «cambia il nome (del piatto) X in Y», «X adesso/ora/da oggi si
+  chiama Y» (senza avverbio «si chiama» NON è un comando: «si chiama come la regina» scriveva); il separatore «in» vince, X = il nome in carta più lungo; Y con prezzo in coda =
+  rinomina + prezzo; Y già in carta → `renameTaken`; omonimi/refusi → `ask_dish` come il «togli» (resolveOuts accetta `rename`); Menu/sottomenu nel testo → dashboard.
+  v3: descritta nel piano («Rinomino *X* in *Y*»), `EFFECTFUL`, il nome nuovo vale nei passi dopo (`createdBefore`) senza contare come «piatto nuovo».
+- **Revisione 10** (tre revisori Opus 5.5 in parallelo, file `tests/bot-v3/_rev10-a-*`, `_rev10-c-*`, `tests/bot-v2/_rev10-b*`, corpus `_rev10-b-*.json`): 11 bloccanti, 14 alti,
+  ~15 medi. Corretti: posizione di un PIATTO non sposta il Menu (`readMenuOrder` controlla le parole che restano; «sposta drinks in cima» senza «menu»; ordinali fino a
+  «decimo»; Menu nascosto detto); `move_menu` fotografa anche l'ordine dei sottomenu (`visibleSectionOrder`, come la dashboard); foto a conferma unica: struttura prima del Menu
+  omonimo, «sì, per la cena»/«va bene, alla carta» NON riscrivono un Menu esistente, «sì» a «Rispondi nuovo» = nuovo (a bot libero), foto scaduta detta anche a «sì»/«giorno»;
+  titolo-frase del foglio («La nostra chef siciliana oggi propone») chiede il Menu; «Non ho capito» nomina il piatto prima del Menu e promette le opzioni solo ai Menu fissi;
+  «corretto a 3» = il Corretto (l'esatto altrove vince sul simile nel Menu di contesto); piano: «1 e 3»/«fai la 1 e la 3», eredità del Menu del passo prima solo se quel
+  sottomenu c'è, «Questa parte non l’ho fatta.:» corretto, coda dello svuota intera con testa «non li ho ancora eliminati» (`PENDING_HEAD_DELETE`); Luisa: «pure di patate» = purè,
+  «modifica contorni menu cena» → aspetto i Contorni (regola + `names_ctx`), «dodici euro e cinquanta», nome di cibo nudo con proposta aperta = «aggiungi anche», «si chiama X, è
+  un piatto solo» come risposta al dubbio.
+- Prove: bot-v3 + bot-v2 **2282/2282** (con i test dei revisori), tsc, lazy-boot PASS. Delta 339 righe (fusione a tre vie 0 conflitti). Ritorno `release-v249/`. Commit 58de76db.
+
+## (chiuso) PROSSIMA SESSIONE — da fare (chiusura 06/11 sera, v249 online)
 1. Leggere le chat con il bot di Ale (PortoFranco, …7856) e di Manuel (locale di prova, …0927): hanno in mano i 20 test + i 4 di v249. Vocali: trascriverli con
    `scratchpad/tw-transcribe.mjs "<whatsapp:+39…>" <data>` (Whisper via Groq, chiave in `~/.config/tako-webapp/groq-key-test.txt`, mai stamparla). Correggere ciò che esce.
 2. Giro con Haiku vero sul corpus del revisore 7 (`REV7_LIVE=1`, 155 messaggi): misurare dopo v246–v249 (prima: 81 ok / 17 sbagliati / 3 persi).
