@@ -5,6 +5,7 @@ import {step,afterItems,expireState,resolveMenu,withMenu} from '../../apps/serve
 import type {Intent,Snapshot,State,StepResult} from '../../apps/server/src/bot-v2/types.js'
 import type {MenuRef,SectionRef} from '../../apps/server/src/lib/twilio-menu-ai.js'
 import type {RuleMenu} from '../../apps/server/src/lib/owner-brain-svuota.js'
+import {RENAME_STRUCT_HOW} from '../../apps/server/src/bot-v2/replies.js'
 
 const STRUCT=JSON.parse(readFileSync(new URL('../fixtures/victoria-struttura-1029.json',import.meta.url),'utf8')) as any[]
 const NOW=Date.parse('2026-10-30T09:00:00Z')
@@ -372,7 +373,8 @@ describe('bot v2 motore',()=>{
   c.say('nei contorni della cena metti spinaci, carote',{kind:'list',menu:{alias:'cena'},replace:false,lists:[{section:'contorni',names:['spinaci','carote']}]})
   expect(c.say('cosa ho messo oggi?',{kind:'ask_info',what:'recent',menu:null}).reply).toBe('*Oggi hai messo*\n\n*Primi*\n• Nodino alla griglia\n\n*Contorni*\n• Spinaci\n• Carote')
   const now=step({kind:'idle'},I({kind:'ask_info',what:'recent',menu:null}),{...victoria(),ctxMenuId:menuId(victoria(),'Menu Giorno')});expect(now.reply).toMatch(/^Adesso nel \*Menu Giorno\*:\n\n\*Primi\*\n• nessun piatto/);expect(now.actions).toEqual([])
-  for(const t of ['voglio cambiare il nome del menu pranzo','rinomina i primi in paste'])expect(step({kind:'idle'},I({kind:'other',text:t}),victoria()).reply).toBe('*Si fa dalla dashboard*\n\nI nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.')
+  // 08/11 (decisione Manuel): i nomi di Menu e sottomenu si cambiano anche dalla chat → come si fa (prima «Si fa dalla dashboard»)
+  for(const t of ['voglio cambiare il nome del menu pranzo','rinomina i primi in paste'])expect(step({kind:'idle'},I({kind:'other',text:t}),victoria()).reply).toBe(RENAME_STRUCT_HOW)
   const ie=step({kind:'idle'},I({kind:'restore',menu:null,names:['come ieri']}),victoria());expect(ie.actions).toEqual([]);expect(ie.reply).toMatch(/^\*Non posso tornare al menu di ieri\*/)
   const il=step({kind:'idle'},I({kind:'list',menu:{alias:'pranzo'},replace:false,lists:[{section:'primi',names:['come ieri']}]}),victoria());expect(il.actions).toEqual([]);expect(il.reply).toMatch(/^\*Non posso tornare al menu di ieri\*/)})
 

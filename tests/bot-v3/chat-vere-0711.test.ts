@@ -7,16 +7,18 @@ vi.mock('../../packages/db/src/index.ts',async()=>(await import('../eval/route-h
 vi.mock('../../apps/server/src/lib/menu-workspace-store.ts',async()=>(await import('../eval/route-harness.js')).storeMock)
 import {closeHarness} from '../eval/route-harness.js'
 import {runConversation} from '../../apps/server/src/bot-v3/harness.js'
-import {RENAME_DISH,RENAME_DASHBOARD} from '../../apps/server/src/bot-v2/replies.js'
+import {RENAME_DISH,RENAME_STRUCT_HOW} from '../../apps/server/src/bot-v2/replies.js'
 afterAll(()=>closeHarness())
 const items=(w:any)=>{const o:Record<string,any>={};for(const m of w.menus)for(const s of m.sections)for(const i of s.items)o[m.name+' › '+s.name+' › '+i.name]={price:i.price,available:i.available!==false,hidden:!!i.hidden};return o}
 const V=(m:string)=>({voice:m})
 
 describe('chat vere 07/11 sul route v3',()=>{
- it('Ale 00:13: «Riesci a cambiare il nome del piatto?» → come si fa (non «solo i piatti»); Menu/sottomenu → dashboard',async()=>{
+ // 08/11 (decisione Manuel): Menu e sottomenu si rinominano anche dalla chat (prima «si fa dalla dashboard»): «vorrei cambiare il nome del menu giorno» senza il nome
+ // nuovo spiega come si fa; «rinomina il sottomenu primi in primi piatti» nel Menu fisso di Victoria (Primi in Giorno e Cena) chiede quale Menu, senza scrivere
+ it('Ale 00:13: «Riesci a cambiare il nome del piatto?» → come si fa (non «solo i piatti»); Menu/sottomenu → come si fa dalla chat',async()=>{
   const r=await runConversation(['Riesci a cambiare il nome del piatto?','vorrei cambiare il nome del menu giorno','rinomina il sottomenu primi in primi piatti'],'victoria')
   expect(r.replies[0]).toBe(RENAME_DISH);expect(r.replies[0]).not.toContain('solo i piatti')
-  expect(r.replies[1]).toBe(RENAME_DASHBOARD);expect(r.replies[2]).toBe(RENAME_DASHBOARD)
+  expect(r.replies[1]).toBe(RENAME_STRUCT_HOW);expect(r.replies[2]).not.toContain('dashboard')
   expect(JSON.stringify(items(r.menus[3]))).toBe(JSON.stringify(items(r.menus[0])))})
  it('«rinomina la caprese in caprese di bufala» = togli Caprese, metti Caprese di bufala allo stesso prezzo; «annulla» torna indietro',async()=>{
   const r=await runConversation(['rinomina la caprese in caprese di bufala','annulla','cambia il nome del piatto bruschetta in bruschetta al pomodoro','la tagliata si chiama tagliata di manzo'],'victoria')

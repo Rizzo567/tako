@@ -33,7 +33,9 @@ export function visibleSectionOrder<T extends CategorySection>(sections: T[], ma
   return (manual ? categoryGroups(sections) : macroCategoryGroups(sections)).flatMap(g => [g.section.id, ...g.children.map(c => c.id)])
 }
 
-export function macroCategoryGroups<T extends CategorySection>(sections:T[]):CategoryGroup<T>[] {
+/** `labels` (design.groupLabels, 08/11): titolo scelto dal titolare per un gruppo automatico (chiave = titolo automatico, es. «Secondi e panini»).
+ *  Cambia SOLO il titolo mostrato: ordine e id restano quelli dei titoli automatici (l'etichetta si applica dopo l'ordinamento). */
+export function macroCategoryGroups<T extends CategorySection>(sections:T[],labels?:Record<string,string>|null):CategoryGroup<T>[] {
   const groups=new Map(categoryGroups(sections).map(g=>[g.id,g]))
   const normalize=(name:string)=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
   const macro=(name:string):string=>{
@@ -71,7 +73,9 @@ export function macroCategoryGroups<T extends CategorySection>(sections:T[]):Cat
     else merged.set(title,{...group,section:{...group.section,name:title},children:[...group.children]})
   }
   const order=['Lo chef consiglia','Menù domenicale','Proposte e formule','Colazione e brunch','Aperitivo e apericena','Antipasti e sfiziosità','Primi','Secondi e panini','Contorni e insalate','Formaggi','Pizze e pinse','Dolci e frutta','Cocktail','Birre','Vini e bollicine','Distillati e liquori','Bevande e caffetteria','Narghilè','Extra e supplementi','Altre proposte','Informazioni']
-  return [...merged.values()].sort((a,b)=>order.indexOf(a.section.name||'')-order.indexOf(b.section.name||''))
+  const sorted=[...merged.values()].sort((a,b)=>order.indexOf(a.section.name||'')-order.indexOf(b.section.name||''))
+  if(!labels||typeof labels!=='object')return sorted
+  return sorted.map(g=>{const name=g.section.name,label=name&&Object.prototype.hasOwnProperty.call(labels,name)?labels[name]:undefined;return typeof label==='string'&&label.trim()&&label.trim()!==name?{...g,section:{...g.section,name:label.trim()}}:g})
 }
 
 const hasItems = (g: CategoryGroup, available: boolean) => [g.section, ...g.children].some(s => s.items.some(it => !available || it.available !== false))

@@ -349,6 +349,9 @@ function readAvailability(s:string):{name:string,available:boolean}|null{
 
 /** «la carbonara a 12», «carbonara 12», «porta il tiramisù a 6 euro», «la carbonara costa 12». */
 function readPrice(s:string):{name:string,price:number}|null{
+ // 08/11 (Manuel a voce: «Porchetta, Porchetta mettila a 9 euro», «Forchetta, mettila 9 euro», «il doppio mettilo a 12,50»): il nome ripetuto vale una volta;
+ // «X (,) mettilo/mettila/portalo (a) N» = «X a N»
+ s=s.replace(/^(\S+(?:\s+\S+){0,3}?)[,\s]+\1(?=[,\s])/i,'$1').replace(/^(.+?)[,\s]+(?:mettil[oaie]|mettimel[oaie]|portal[oaie]|portamel[oaie])\s+(?=(?:a\s+)?\d)/i,'$1 ')
  if(/^(?:nei|negli|nelle|nel|nella|tra|fra|in)\s/i.test(s)||INSERT_V.test(plain(s).replace(/^(?:metti|mettimi)\b/,'')))return null
  const m=s.match(/^(?:(?:porta|metti|mettimi|fai|cambia|imposta|aggiorna)\s+)?(?:(?:il\s+)?prezzo\s+(?:di|del|della|dello|dei|delle|degli|dell')\s*)?(.+?)\s+(?:(?:a|al prezzo di|costa|costano|viene|vengono|e|è|=|:)\s+)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:euro|eur|€)?$/i)
  if(!m)return null
@@ -400,7 +403,10 @@ function readMoveRecent(t:string,snap:Snapshot):IntentBody|null{
 /** «c'è la carbonara?», «avete il tiramisù?» (presence) · «quanto costa il menu pranzo?», «quanto viene il completo» (formulas) · «cosa c'è nei primi?» (section). */
 function readAskInfo(t:string,snap:Snapshot):IntentBody|null{
  const pick=pickMenu(t,snap.menus),p=plain(t),isSec=SECW(snap),s=stripMenus(t,snap.menus).replace(/\s*\?+\s*$/,'')
- // §7.34 «quali piatti ho messo oggi?», «cosa ho inserito?», «cosa c'è oggi nel menu pranzo?»
+ // 08/11 (Manuel a voce: «Cosa c'è nel menù stasera?», «No, in tutto il menù, cos'è che c'è?»): domanda sul Menu intero (sottomenu, prezzi, finiti), distinta da «cosa ho messo oggi»
+ if(/^(?:(?:ma|e|allora|no|ok|senti|scusa)\s+)*(?:(?:in\s+)?tutto\s+il\s+menu\s+)?(?:cosa|che cosa|che|cos\s*e\s+che|cos\s*e)\s+(?:c\s*e|ce|ci\s+sono|abbiamo|avete)\s+(?:(?:oggi|stasera|adesso|ora)\s+)?(?:(?:nel|in|sul)\s+(?:tutto\s+il\s+)?(?:menu|carta)\b.*|in\s+tutto\s+il\s+menu|in\s+carta|oggi|stasera)$/.test(p)||/^(?:(?:ma|e|allora|no|ok)\s+)*(?:in\s+)?tutto\s+il\s+menu\s+(?:cosa|che cosa|cos\s*e\s+che|cos\s*e)\s+(?:c\s*e|ce|ci\s+sono)$/.test(p))
+  return{kind:'ask_info',what:'menu',menu:pickMenu(t.replace(/\b(?:oggi|stasera)\b/gi,' '),snap.menus)}
+ // §7.34 «quali piatti ho messo oggi?», «cosa ho inserito?»
  if(/^(?:(?:ma|e|allora|senti|scusa)\s+)*(?:quali|che|cosa|che cosa)\s+(?:piatti\s+)?(?:ho|abbiamo|hai)\s+(?:messo|inserito|aggiunto|scritto|cambiato|mess[oi])\b/.test(p)||/^(?:(?:ma|e|allora)\s+)*(?:cosa|che cosa|che)\s+(?:c\s*e|ce|abbiamo|avete)\s+(?:oggi|stasera|adesso|ora)?\s*(?:(?:nel|in|sul)\s+(?:menu|carta)\b.*|oggi|stasera)$/.test(p)||/^(?:(?:ma|e|allora)\s+)*(?:cosa|che cosa|che)\s+(?:c\s*e|ce)\s+(?:nel\s+)?menu\b/.test(p))
   return{kind:'ask_info',what:'recent',menu:pickMenu(t.replace(/\boggi\b/gi,' '),snap.menus)} // «oggi» qui è il giorno, non il Menu Giorno
  const FORM=new RegExp('\\b(?:completo|solo primo|solo secondo|solo contorno|formul\\w*|opzion\\w*'+[...new Set(snap.menus.flatMap(m=>(m.formulas??[]).map(f=>plain(f.name))))].filter(Boolean).map(x=>'|'+esc(x)).join('')+')\\b')
@@ -409,7 +415,7 @@ function readAskInfo(t:string,snap:Snapshot):IntentBody|null{
   const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!FILLER.has(w)&&!MEAL_W.test(w)&&!/^(?:ma|e|allora|quanto|quanta|qual|quali|sono|e|costa|costano|viene|vengono|prezzo|prezzi|dimmi|mi|dici|i|il|dei|delle|del|la|le|gli|di|oggi|stasera|adesso|ora)$/.test(w)&&!FORM.test(w))
   if(rest.length<=1)return{kind:'ask_info',what:'formulas',menu:pick}}
  // 06/11 (rev. 7 A4): «quanto costa il wagyu?», «a quanto sta la carbonara», «i prezzi dei burger»: presenza (o sottomenu) col prezzo
- {const m=p.replace(/\s*\?+\s*$/,'').match(/^(?:(?:ma|e|allora|senti|scusa|ok)\s+)*(?:quanto\s+(?:costa|costano|viene|vengono|sta|stanno|fa|fanno|lo fai|la fai|li fai|le fai)|a\s+quanto\s+(?:sta|stanno|e|sono|viene|vengono|lo|la|li|le)(?:\s+(?:metti|vendi|fai|teniamo|abbiamo))?|che\s+prezzo\s+(?:ha|hanno)|qual\s+e\s+il\s+prezzo\s+(?:del|della|dello|dei|degli|delle|di|dell)|(?:(?:dimmi|mi\s+dici|quali\s+sono|mandami|fammi\s+vedere)\s+)?(?:i\s+)?prezzi\s+(?:del|della|dello|dei|degli|delle|di|dell|nei|negli|nelle))\s+(.+)$/)
+ {const m=p.replace(/\s*\?+\s*$/,'').match(/^(?:(?:ma|e|allora|senti|scusa|ok|anzi|prima|intanto|aspetta|dimmi|mi\s+dici|sai\s+dirmi)\s+)*(?:quanto\s+(?:costa|costano|viene|vengono|sta|stanno|fa|fanno|lo fai|la fai|li fai|le fai)|a\s+quanto\s+(?:sta|stanno|e|sono|viene|vengono|lo|la|li|le)(?:\s+(?:metti|vendi|fai|teniamo|abbiamo))?|che\s+prezzo\s+(?:ha|hanno)|qual\s+e\s+il\s+prezzo\s+(?:del|della|dello|dei|degli|delle|di|dell)|(?:(?:dimmi|mi\s+dici|quali\s+sono|mandami|fammi\s+vedere)\s+)?(?:i\s+)?prezzi\s+(?:del|della|dello|dei|degli|delle|di|dell|nei|negli|nelle))\s+(.+)$/)
   if(m&&!/\d/.test(p)){const name=cleanName(stripMenus(m[1]!,snap.menus).replace(/^l\s+/i,'')),q=plain(name)
    if(q&&q.split(' ').length===1&&isSec(q))return{kind:'ask_info',what:'section',section:secName(snap,q,pick),menu:pick}
    // solo un nome che è (l'inizio di) un piatto in carta o tutte parole di un piatto: «quanto costa il wifi» resta al modello
@@ -622,6 +628,38 @@ export function readMenuVisible(text:string,snap:Snapshot):Extract<Intent,{kind:
   const menu=ms[0]!;if(value&&/^(?:mostra|fai?\s+vedere)/i.test(raw)&&!/ai\s+clienti/i.test(raw))continue
   return{kind:'menu_visible',menu:{id:menu.id},value,confidence:1,source:'rules'}}
  return null}
+/** 08/11 (Manuel a voce su Panuzza's: «Il sottomenu chiamato Secondi e Panini voglio rinominarlo in Panini»): rinomina di un sottomenu, di un titolo automatico
+ * della pagina pubblica o di un Menu. Forme: «rinomina (il sottomenu|la categoria|il menu) X in Y», «cambia il nome del sottomenu (da) X (in|a) Y»,
+ * «(il sottomenu) X (voglio) rinominarlo/chiamalo Y», «il sottomenu X adesso si chiama Y». Senza la parola sottomenu/menu/categoria vale solo se X è il nome di
+ * un sottomenu, di un titolo della pagina o di un Menu e NON di un piatto (quello è `readRename`). Una domanda non è un comando. Chi è X lo decide il motore. */
+const RN_SCOPE='(sotto\\s*men[uù]|sezion[ei]|categori[ae]|grupp[oi]|titolo|men[uù])'
+const RN_VERB='(?:rinomin(?:a|ami|are|arlo|arla|alo|ala|iamo)|cambi(?:a|ami|are|iamo)\\s+(?:il\\s+|anche\\s+il\\s+)?nome|cambiagli\\s+(?:il\\s+)?nome|modific(?:a|ami|are)\\s+(?:il\\s+)?nome)'
+const RN_LEAD='(?:(?:ok|allora|senti|scusa|ciao|ascolta|poi|e)[\\s,]+)*(?:(?:io\\s+)?(?:voglio|vorrei|devo|dobbiamo|puoi|potresti|riesci\\s+a|mi\\s+serve)\\s+)?'
+const RN_REF='(?:(?:che\\s+si\\s+chiama|chiamat[oa]|di\\s+nome)\\s+)?'
+export function readStructRename(t:string,snap:Snapshot):Extract<Intent,{kind:'rename_group'}>|null{
+ const s0=t.replace(/[«»"“”]/g,' ').replace(/[’']/g,' ').replace(/\s+/g,' ').trim();if(/\?\s*$/.test(s0))return null
+ const s=s0.replace(/[.!\s]+$/,'').replace(/\s+(?:grazie|per\s+favore|perfavore)$/i,'').trim()
+ const pats:RegExp[]=[
+  new RegExp('^'+RN_LEAD+RN_VERB+'\\s+(?:(?:a|al|allo|alla|ai|del|dello|della|dei|di|il|lo|la|l)\\s+)?(?:'+RN_SCOPE+'\\s+)?'+RN_REF+'da\\s+(.+?)\\s+(?:a|in)\\s+(.+)$','i'),
+  new RegExp('^'+RN_LEAD+RN_VERB+'\\s+(?:(?:a|al|allo|alla|ai|del|dello|della|dei|di|il|lo|la|l)\\s+)?(?:'+RN_SCOPE+'\\s+)?'+RN_REF+'(.+?)\\s+(?:in|come|con)\\s+(.+)$','i'),
+  new RegExp('^'+RN_LEAD+'(?:(?:il|lo|la|l)\\s+)?(?:'+RN_SCOPE+'\\s+)?'+RN_REF+'(.+?)[,\\s]+(?:(?:io\\s+)?(?:lo\\s+|la\\s+)?(?:voglio|vorrei|devi|puoi|potresti|mi\\s+serve)\\s+)?(?:rinominar(?:lo|la)|rinominal[oa]|chiamal[oa]|chiamar(?:lo|la)|cambia(?:r)?gli\\s+(?:il\\s+)?nome|cambia(?:r)?le\\s+(?:il\\s+)?nome)\\s+(?:in\\s+|come\\s+|con\\s+)?(.+)$','i'),
+  new RegExp('^'+RN_LEAD+'(?:(?:il|lo|la|l)\\s+)?'+RN_SCOPE+'\\s+'+RN_REF+'(.+?)\\s+(?:(?:ora|adesso|da\\s+oggi|d\\s*ora\\s+in\\s+poi|da\\s+adesso)\\s+si\\s+chiam(?:a|era)|(?:(?:ora|adesso|da\\s+oggi|da\\s+adesso)\\s+)?(?:si\\s+(?:deve|dovra|dovrà)\\s+chiamare|(?:deve|dovra|dovrà)\\s+chiamarsi))\\s+(.+)$','i'),
+  // 08/11: «Secondi e panini si deve chiamare Panini» senza la parola sottomenu (vale solo se X è un sottomenu / titolo / Menu e non un piatto)
+  new RegExp('^'+RN_LEAD+'()(?:(?:il|lo|la|l|i|gli|le)\\s+)?(.+?)\\s+(?:(?:ora|adesso|da\\s+oggi|da\\s+adesso)\\s+)?(?:si\\s+(?:deve|dovra|dovrà)\\s+chiamare|(?:deve|dovra|dovrà)\\s+chiamarsi)\\s+(.+)$','i')]
+ for(const re of pats){const m=s.match(re);if(!m)continue
+  const word=(m[1]??'').toLowerCase().replace(/\s+/g,''),scope:'section'|'menu'|'group'|'any'=!word?'any':/^men[uù]$/.test(word)?'menu':/^(?:titolo|grupp[oi])$/.test(word)?'group':'section'
+  const ms=menusIn(s,snap.menus),pick:MenuPick=ms.length===1?{id:ms[0]!.id}:null
+  const tail=/\s+(?:del|nel|dal|in|sul|per\s+il)\s+men[uù](?:\s+.*)?$/i
+  let from=m[2]!.replace(tail,'').replace(/^(?:il|lo|la|l|i|gli|le)\s+/i,'').trim(),to=m[3]!.replace(tail,'').replace(/^(?:il|lo|la|l|i|gli|le)\s+/i,'').replace(/^(?:in|come)\s+/i,'').trim()
+  if(!from||!to||plain(from).length<3||!plain(to)||plain(to).split(' ').length>8||plain(from)===plain(to)||vagueName(to))return null
+  // il nome nuovo finisce dove comincia un'altra richiesta («…in Nuggets di pollo, poi porchetta a 9»): con virgole, cifre o verbi non è un nome → al segmentatore
+  if(/[,;:]|\d/.test(to)||/\b(?:poi|anche|e\s+(?:poi|anche|metti|togli|la|il|lo|le|i|gli)|metti\w*|togli\w*|aggiung\w*|segna\w*|finit\w*|cambi\w*|rinomin\w*|elimin\w*|sposta\w*|nascond\w*|mandami|euro)\b/i.test(to))return null
+  if(scope==='any'){const f=plain(from),labels=snap.groupLabels??{}
+   const isStruct=snap.sections.some(x=>plain(x.name)===f||(!!x.pub&&(plain(x.pub)===f||plain(labels[x.pub]??'')===f)))||snap.menus.some(x=>plain(x.name)===f||plain(x.name)==='menu '+f)
+   if(!isStruct||snap.items.some(r=>sameName(r.name,from)))return null}
+  // rev. v251 B3: letta senza «rinomina» / «cambia il nome» («si deve chiamare», «chiamalo») → prima la conferma sì/no
+  return{kind:'rename_group',menu:pick,from,to:to.charAt(0).toLocaleUpperCase('it')+to.slice(1),scope,...(!/rinomin|\bnome\b/i.test(s)?{confirm:true as const}:{}),confidence:1,source:'rules'}}
+ return null}
 /** 07/11 (Ale: «Riesci a cambiare il nome del piatto?»): «rinomina X in Y», «cambia (il) nome (a/di/del piatto) X in Y» = azione `rename` sullo stesso piatto
  * (foto, descrizione, allergeni e posizione restano; il motore risolve X con le stesse regole di «togli X»: omonimi → domanda, refuso → domanda).
  * Il separatore «in/con/come/a» giusto è quello dopo il nome in carta PIÙ LUNGO («rinomina la meringa con cioccolata calda in …»); se nessun pezzo è
@@ -635,14 +673,77 @@ export function readRename(t:string,snap:Snapshot):IntentBody|null{
  const ws=m?m[1]!.split(/\s+/):[],pairs:{x:string,y:string,sep:string}[]=[]
  for(let i=1;i<ws.length-1;i++)if(/^(?:in|con|come|a)$/i.test(ws[i]!))pairs.push({x:cleanName(ws.slice(0,i).join(' ')),y:cleanName(ws.slice(i+1).join(' ')),sep:ws[i]!.toLowerCase()})
  // «la bruschetta adesso si chiama bruschetta al pomodoro»: solo con l'avverbio di tempo (07/11: «si chiama come la regina», «si chiama così…», «si chiama ancora X?» scrivevano)
- if(!m){const c=s.match(/^(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)\s+(?:ora|adesso|da\s+oggi|d\s*ora\s+in\s+poi|da\s+adesso)\s+si\s+chiam(?:a|era)\s+(.+)$/i);if(!c||/^(?:come|cosi|così|ancora|sempre|perche|perché|gia|già)\b/i.test(c[2]!))return null;pairs.push({x:cleanName(c[1]!),y:cleanName(c[2]!),sep:'in'})}
+ const sp=m?null:spokenRename(s,snap)
+ if(sp)pairs.push({x:sp.x,y:sp.y,sep:'in'})
+ else if(!m){const c=s.match(/^(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)\s+(?:ora|adesso|da\s+oggi|d\s*ora\s+in\s+poi|da\s+adesso)\s+si\s+chiam(?:a|era)\s+(.+)$/i);if(!c||/^(?:come|cosi|così|ancora|sempre|perche|perché|gia|già)\b/i.test(c[2]!))return null;pairs.push({x:cleanName(c[1]!),y:cleanName(c[2]!),sep:'in'})}
  const scope=pick?snap.items.filter(r=>r.menu===ms[0]!.name):snap.items
  const ok=(p:{x:string,y:string})=>!!p.x&&!!p.y,inC=(p:{x:string})=>scope.some(r=>sameName(r.name,p.x)),longest=(xs:typeof pairs)=>[...xs].sort((p,q)=>q.x.length-p.x.length)[0]
  // «in» è il separatore della rinomina: se c'è, X è il pezzo prima di un «in» con un piatto in carta (il più lungo), altrimenti il primo «in»; senza «in», il più lungo in carta
  const ins=pairs.filter(p=>p.sep==='in'&&ok(p)),best=longest(ins.filter(inC))??ins[0]??longest(pairs.filter(p=>ok(p)&&inC(p)))??pairs.find(ok);if(!best)return null
  const pm=best.y.match(/^(.+?)\s+(?:a\s+)?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euro)?$/i),newName=cleanName(pm?pm[1]!:best.y),price=pm?Number(pm[2]!.replace(',','.')):undefined
  if(!newName||badName(newName)||plain(best.x).length<3||plain(best.x)===plain(newName)&&price===undefined)return null
- return{kind:'rename',menu:pick,name:best.x,newName,...(price!==undefined&&price>0?{price}:{})}}
+ return{kind:'rename',menu:pick,name:best.x,newName,...(price!==undefined&&price>0?{price}:{}),...(sp?.confirm?{confirm:true}:{})}}
+/** 08/11 (Manuel a voce su Panuzza's: «Il triplo adesso si deve chiamare Smash Monster», «Lo Smash Burger triplo devi rinominarlo Smash Monster»):
+ * forme parlate della rinomina di un piatto. Sono comandi: «si deve chiamare», «deve chiamarsi» (rev. v251: «si chiamerà» NO, è un futuro), «devi/voglio rinominarlo (in) Y»,
+ * «X rinominalo/chiamalo Y», «voglio che X si chiami Y». «X si chiama Y» senza «deve»/avverbio resta NON un comando (07/11). X deve essere un piatto in carta
+ * (nome, oppure tutte le sue parole dentro il nome di un piatto: «il triplo» → Smash burger triplo); chi è davvero lo decide il motore (omonimi, refusi). */
+const RN_SPOKEN:RegExp[]=[
+ /^(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)\s+(?:(?:ora|adesso|da\s+oggi|d\s*ora\s+in\s+poi|da\s+adesso|poi)\s+)?(?:si\s+(?:deve|dovra|dovrà)\s+chiamare|(?:deve|dovra|dovrà)\s+chiamarsi)\s+(.+)$/i,
+ /^(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)[,\s]+(?:(?:io\s+)?(?:lo|la|li|le)\s+)?(?:devi|puoi|potresti|voglio|vorrei|dobbiamo)\s+(?:rinominarl[oaie]|chiamarl[oaie])\s+(?:in\s+|come\s+)?(.+)$/i,
+ /^(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)[,\s]+(?:rinominal[oaie]|rinominamel[oaie]|chiamal[oaie])\s+(?:in\s+|come\s+)?(.+)$/i,
+ /^(?:io\s+)?(?:voglio|vorrei)\s+che\s+(?:(?:il|lo|la|l|i|gli|le)\s+)?(.+?)\s+si\s+chiami\s+(.+)$/i]
+/** rev. v251 B2: «chiamalo/chiamarla» vuol dire anche TELEFONARE; un «nome nuovo» fatto solo di parole di tempo o vaghe non è un nome */
+const VAGUE_W=new Set('domani dopo stasera stamattina mattina domattina pomeriggio sera notte presto tardi piu più poi oggi adesso ora subito appena prima quando come vuoi vuole volete ti pare pare tu lei lui voi pure anche magari forse un attimo momento po per favore lunedi martedi mercoledi giovedi venerdi sabato domenica settimana prossima prossimo pranzo cena'.split(' '))
+export const vagueName=(y:string)=>{const ws=plain(y).split(' ').filter(Boolean);return !ws.length||ws.every(w=>VAGUE_W.has(w))||/^(?:al|allo|alla|alle|agli|ai|all|dal|dallo|dalla|dai|dagli|dalle|che|per|a|da|con|di|del|della)$/.test(ws[0]!)} // rev. v251: «chiamala al fornitore» non è un nome
+function spokenRename(s:string,snap:Snapshot):{x:string,y:string,confirm:boolean}|null{
+ for(const re of RN_SPOKEN){const m=s.match(re);if(!m)continue
+  const x=cleanName(m[1]!),y=cleanName(m[2]!);if(!x||!y||plain(x).length<3||vagueName(y))continue
+  const ws=plain(x).split(' ').filter(w=>w.length>=3&&!/^(?:del|della|dei|delle|con|alla|allo)$/.test(w))
+  if(snap.items.some(r=>sameName(r.name,x)||(ws.length>0&&ws.every(w=>plain(r.name).split(' ').includes(w)))))return{x,y,confirm:!/rinomin/i.test(s)}} // con «chiama*» (anche telefonare) sempre sì/no
+ return null}
+const MV_PREP='(?:nei|negli|nelle|nel|nella|nello|in|tra\s+i|tra\s+gli|tra\s+le|fra\s+i|fra\s+gli|fra\s+le|sotto|dentro|insieme\s+(?:ai|agli|alle))'
+/** sottomenu detto («smash burger», «gli smash», «i panini»): il nome del sottomenu in carta, se ce n'è uno solo che combacia */
+function sectionSaid(w0:string,snap:Snapshot):string|null{
+ const w=plain(w0).replace(/^(?:i|gli|le|il|lo|la|l)\s+/,'').replace(/\s+(?:del|della|dei|nel)\s+men[uù].*$/,'').trim();if(!w)return null
+ const names=[...new Set(snap.sections.map(x=>x.name))]
+ const hit=names.filter(n=>plain(n)===w);if(hit.length)return hit[0]!
+ const h2=names.filter(n=>secMatch(n,w)||sameSection(n,w)||(w.split(' ').length===1&&plain(n).split(' ')[0]===w));return h2.length===1?h2[0]!:null}
+/** 08/11 (Manuel a voce su Panuzza's: «Panino vegetariano mettilo in smash burger», poi «Sì, ma ti ho chiesto di metterlo negli smash burger e non nei panini»):
+ * spostare un piatto GIÀ in carta in un altro sottomenu. «sposta X nei Y», «X mettilo/spostalo nei Y», senza nome «mettilo/spostalo nei Y», «ti ho chiesto di
+ * metterlo negli Y» (= il piatto appena creato). «metti X nei Y» resta un elenco (piatto nuovo). Y deve essere un sottomenu del locale. */
+export function readMoveDish(t:string,snap:Snapshot):Extract<Intent,{kind:'move_dish'|'move_recent'}>|null{
+ const s0=t.replace(/[«»"“”]/g,' ').replace(/[’']/g,' ').replace(/\s+/g,' ').trim();if(/\?\s*$/.test(s0))return null
+ const s=s0.replace(/[.!\s]+$/,'').replace(/^(?:(?:s[iì]|no|ma|ok|allora|scusa|anzi|guarda|senti|e)[\s,]+)+/i,'').replace(/\s*,?\s+(?:e\s+)?non\s+(?:nei|negli|nelle|nel|nella|in|tra|fra)\s+.*$/i,'').trim()
+ const ms=menusIn(s,snap.menus),pick:MenuPick=ms.length===1?{id:ms[0]!.id}:null
+ const ART='(?:(?:il|lo|la|l|i|gli|le)\\s+)?'
+ const named=[new RegExp('^(?:sposta(?:mi|re)?|spostiamo)\\s+'+ART+'(.+?)\\s+'+MV_PREP+'\\s+(.+)$','i'),new RegExp('^'+ART+'(.+?)[,\\s]+(?:(?:lo|la|li|le)\\s+)?(?:mettil[oaie]|mettimel[oaie]|spostal[oaie]|spostamel[oaie]|(?:devi|puoi|voglio|vorrei)\\s+(?:metterl[oaie]|spostarl[oaie])|va|vanno|deve\\s+andare|devono\\s+andare)\\s+'+MV_PREP+'\\s+(.+)$','i')]
+ for(const re of named){const m=s.match(re);if(!m)continue;const name=cleanName(m[1]!),sec=sectionSaid(m[2]!,snap);if(!sec||!name||badName(name))continue
+  // il nome deve essere un piatto in carta (o tutte le sue parole dentro un nome); mai un sottomenu
+  const known=(n:string)=>{const ws=plain(n).split(' ').filter(w=>w.length>=3);return snap.items.some(r=>sameName(r.name,n)||(ws.length>0&&ws.every(w=>plain(r.name).split(' ').includes(w))))}
+  if(!known(name)&&!known(name.replace(/^(?:panin[oi]|pizz[ae]|pins[ae]|burger|hamburger|piatto)\s+/i,'')))continue // «panino vegetariano» = Vegetariano nei Panini
+  // rev. v251 A6: col Menu detto il piatto deve essere in QUEL Menu (altrimenti è un piatto nuovo: decide l'elenco, come prima)
+  if(ms.length===1){const its=snap.items.filter(r=>r.menu===ms[0]!.name),ws=plain(name).split(' ').filter(w=>w.length>=3);if(!its.some(r=>sameName(r.name,name)||(ws.length>0&&ws.every(w=>plain(r.name).split(' ').includes(w)))))return null}
+  return{kind:'move_dish',menu:pick,name,section:sec,confidence:1,source:'rules'}}
+ const bare=s.match(new RegExp('^(?:(?:io\\s+)?ti\\s+ho\\s+(?:chiesto|detto)\\s+di\\s+|(?:io\\s+)?(?:volevo|dovevi|devi|lo\\s+volevo|la\\s+volevo)\\s+)?(?:mettil[oaie]|spostal[oaie]|metterl[oaie]|spostarl[oaie])\\s+'+MV_PREP+'\\s+(.+)$','i'))
+ if(bare){const sec=sectionSaid(bare[1]!,snap);if(sec)return{kind:'move_recent',section:sec,...(pick?{menu:pick}:{}),...(/\b(?:mettil[oa]|spostal[oa]|metterl[oa]|spostarl[oa])\b/i.test(s)?{one:true as const}:{}),confidence:1,source:'rules'} as any} // rev. v251 A5: senza nome = i piatti appena scritti (con conferma), come prima
+ return null}
+const SHIFT_AMT='(\\d{1,3}(?:[.,]\\d{1,2})?|un|uno|una|mezzo|due|tre|quattro|cinque|dieci|venti|trenta|cinquanta)\\s*(euro|eur|€|centesimi|cent)?'
+/** 08/11 (Manuel a voce: «Abbassa tutti i panini di un euro»): prezzi di un sottomenu più alti/bassi di un importo. Solo con «di N» (mai «a N» = prezzo nuovo)
+ * e solo se il bersaglio è un sottomenu del locale; senza importo chiaro → l'intento con delta 0 (il motore spiega come si fa). */
+export function readPriceShift(t:string,snap:Snapshot):Extract<Intent,{kind:'price_shift'}>|null{
+ const p=plain(t).replace(/\s*\?+\s*$/,'').replace(/^(?:(?:ok|allora|poi|e|senti|scusa)\s+)+/,'')
+ const m=p.match(new RegExp('^(abbass\\w*|diminu\\w*|cala|calami|scont\\w*|riduc\\w*|ridu\\w*|aument\\w*|alz\\w*)\\s+(?:(?:il\\s+prezzo|i\\s+prezzi)\\s+(?:di|del|dei|degli|delle|della)\\s+)?(?:di\\s+'+SHIFT_AMT+'\\s+)?(?:(?:a\\s+)?tutt[ieoa]\\s+)?(.+?)(?:\\s+di\\s+'+SHIFT_AMT+')?(?:\\s+(?:a\\s+testa|ciascuno|l\\s+uno|in\\s+piu|in\\s+meno))?$'))
+ if(!m)return null
+ const down=/^(?:abbass|diminu|cal|scont|ridu)/.test(m[1]!),amt=m[2]??m[5],unit=m[3]??m[6]
+ const ms=menusIn(t,snap.menus),pick:MenuPick=ms.length===1?{id:ms[0]!.id}:null
+ const target=plain(stripMenus(m[4]!,snap.menus)).replace(/^(?:(?:i|gli|le|il|lo|la|l|prezzi|prezzo|dei|degli|delle|del|di)\s+)+/,'').trim()
+ // un sottomenu che non c'è ma è una portata («i dolci») o un piatto («la margherita») → il motore lo spiega; «il volume», «di un euro» → non è un prezzo
+ const isDish=!!target&&snap.items.some(r=>sameName(r.name,target)||plain(r.name).split(' ').includes(target))
+ const sec=sectionSaid(target,snap)??(amt&&target&&!/\d|\beuro\b/.test(target)&&(COURSES.includes(target)||isDish)?cap(target):null);if(!sec)return null
+ if(!amt)return{kind:'price_shift',menu:pick,section:sec,delta:0,confidence:1,source:'rules'}
+ let v=/^\d/.test(amt)?Number(amt.replace(',','.')):amt==='mezzo'?0.5:/^(?:un|uno|una)$/.test(amt)?1:(wordNumber(amt)??0)
+ if(unit&&/^cent/.test(unit))v=v/100
+ return{kind:'price_shift',menu:pick,section:sec,delta:down?-v:v,confidence:1,source:'rules'}}
 /** `voice`=false (messaggio scritto): «12 e 14» resta com'è (due prezzi o due piatti, decide il resto del lettore/Haiku come prima); solo nei vocali diventa 12,14. */
 export function voiceFix(s:string,voice=true):string{
  s=s.replace(/\ba\s+nulla\b/gi,'annulla').replace(/\bmettimel[oa]\b/gi,'metti il')
@@ -707,7 +808,10 @@ function readRules0(text:string,snap:Snapshot,state:State):Intent|null{
  {const v=readMenuVisible(t,snap);if(v)return rule(v)}
  // 3a) §7.34: «come ieri» (non si torna al menu di ieri) e rinomina di Menu/sottomenu (si fa dalla dashboard) → other, mai un piatto
  // 07/11 (Ale: «Riesci a cambiare il nome del piatto?»): «rinomina X in Y», «cambia il nome di X in Y», «X si chiama Y» con X in carta = togli X e metti Y allo stesso prezzo
+ {const sr=readStructRename(t,snap);if(sr)return rule(sr)} // 08/11: sottomenu / titolo della pagina / Menu, prima della rinomina di un piatto
  {const rn=readRename(t,snap);if(rn)return rule(rn)}
+ {const mv=readMoveDish(t,snap);if(mv)return rule(mv)} // 08/11: «X mettilo negli Y», «sposta X nei Y», «ti ho chiesto di metterlo negli Y»
+ {const sh=readPriceShift(t,snap);if(sh)return rule(sh)} // 08/11: «abbassa tutti i panini di un euro»
  // 07/11 (Luisa a voce «Modifica contorni menù cena»): «modifica/cambia/aggiorna [i] <sottomenu> [del] menu X» senza piatti né cifre → other (il motore aspetta i piatti di quel sottomenu), mai il modello
  {const ms=menusIn(t,snap.menus);if(ms.length===1&&/^(?:(?:ok|allora|senti)\s+)?(?:modific\w*|cambi\w*|aggiorn\w*|sistem\w*|rifa\w*|rifacciamo|prepar\w*)\b/.test(p)&&!hasDigits(p)&&p.split(' ').length<=8){
   const rest=plain(stripMenus(t,snap.menus)).split(' ').filter(w=>w&&!/^(?:modific\w*|cambi\w*|aggiorn\w*|sistem\w*|rifa\w*|rifacciamo|prepar\w*|il|lo|la|i|gli|le|del|della|dei|di|al|nel|ok|allora|senti|mi|ci|oggi|stasera|per|favore|un|po|attimo)$/.test(w))

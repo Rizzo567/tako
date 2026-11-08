@@ -21,8 +21,9 @@ import {copy,fill} from '../lib/twilio-menu-copy.js'
 import type {GroqOptions} from '../lib/twilio-menu-ai.js'
 import type {Lexicon} from '../lib/dish-split.js'
 import {expireState,STATE_TTL_MS,step} from '../bot-v2/engine.js'
-import {turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,applyPhotoSheet,restoreBeforeSheet,photoFollowUp,photoConfirmNote,photoCarry,photoIntoCreated,lastPriceOf,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
+import {undoValues,turnLog,flushLog,budgetedFetch,catalogOf,ruleMenusOf,wantsLexicon,pdfFailedIn,v2Limits,V2_FAILED,applyPhotoSheet,restoreBeforeSheet,photoFollowUp,photoConfirmNote,photoCarry,photoIntoCreated,lastPriceOf,type V2Ctx,type V2Deps} from '../bot-v2/route.js'
 import {wantsRestore} from '../lib/twilio-menu-fullmenu.js'
+import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
 import {pendingMode,type PendingPhoto} from '../bot-v2/types.js'
 import type {Intent,Reader,Recent,Saved,Snapshot,State} from '../bot-v2/types.js'
 import {HaikuPlanReader,adaptReader} from './haiku.js'
@@ -37,6 +38,10 @@ type Tx=Pick<DB,'execute'>
 export type V3Ctx=V2Ctx
 export type V3Deps=Omit<V2Deps,'reader'>&{/** lettore per i test: a piano, oppure un lettore v2 (una scheda) adattato */reader?:PlanReader|Reader,/** trascrizione di un vocale: con più richieste si propone il piano, niente scritture dirette (§1.17) */voice?:boolean}
 export const V3_FAILED=V2_FAILED
+/** 08/11: testi italiani nuovi scritti dal bot (piatti creati, nomi nuovi di piatti/sottomenu/Menu) per la coda traduzioni */
+function newTextsOf(actions:any[],next:Workspace):string[]{const out:string[]=[]
+ for(const a of actions){if((a.kind==='create'||a.kind==='rename'||a.kind==='rename_section'||a.kind==='rename_menu'||a.kind==='create_section'||a.kind==='create_menu')&&typeof a.name==='string'&&a.name.trim())out.push(a.name)}
+ void next;return out}
 const MIN=60*1000,HISTORY_MS=10*MIN,CTX_MS=10*MIN,RECENT_MS=10*MIN,PENDING_MS=10*MIN,WORKING_MS=5000
 const WRITE_LABELS:[string,string]=['WhatsApp: aggiornamento automatico','WhatsApp: pubblicazione automatica']
 const UNDO_LABELS:[string,string]=['WhatsApp: annullamento','WhatsApp: annullamento pubblicato']
@@ -115,7 +120,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
   // 06/11 (rev. 8/9): `voice` (il «sì» a voce letto dal modello non scrive; prezzi in lettere) e `lastPrice» («no, 14» dopo un prezzo) come nel route v2
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...((w as any).design?.manualOrder?{manualOrder:true as const}:{}),...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...((w as any).design?.manualOrder?{manualOrder:true as const}:{}),...((w as any).design?.groupLabels?{groupLabels:(w as any).design.groupLabels as Record<string,string>}:{}),...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{}),...(saved?.lastPlan&&fresh(saved.lastPlan.at,RECENT_MS,now)?{lastPlan:saved.lastPlan}:{})}
   // il testo per le regole è ripulito (06/11 fuzz: spazi doppi «del  menu  giorno» → piatto «Giorno», «e finito» senza accento, «grazie» in coda); il modello e la cronologia vedono il testo com'è
   const t=tidy(text,{voice:deps.voice})||'[messaggio vuoto]',raw=text||'[messaggio vuoto]'
   // 1) regole (pezzi o intero); 2) solo se le regole non bastano, Haiku a piano
@@ -125,7 +130,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
    r=r?.toModel&&!h.actions.length&&!h.pdf&&!h.undo&&(h.state.kind==='idle'||h.state.kind==='names_ctx')&&/^\*Non ho capito/.test(h.reply)?{...r,toModel:undefined}:h} // rev. 7 A8: «Non trovo il piatto» → modello; se nemmeno lui capisce resta la risposta delle regole
   res=resumePending(r,older,snap,state)
   if(saved?.photo)res={...res,reply:photoConfirmNote(res.reply,res.state as State,saved.photo,now)}
-  if((state.kind==='idle'||state.kind==='names_ctx')&&/^\*Non ho capito\*\n\nScrivimi per esempio:/.test(res.reply))res={...res,reply:res.reply.replace(/^\*Non ho capito\*\n\nScrivimi per esempio:\n(?:• [^\n]*\n?)+/,R3.notUnderstoodAbout(text,snap)+'\n').replace(/\n+$/,'')} // 06/11 (Manuel): si dice cosa non si è capito
+  if((state.kind==='idle'||state.kind==='names_ctx')&&/^\*Non ho capito\*\n\nScrivimi per esempio:/.test(res.reply))res={...res,reply:res.reply.replace(/^\*Non ho capito\*\n\nScrivimi per esempio:\n(?:• [^\n]*\n?)+/,R3.notUnderstoodAbout(text,snap,{quote:!deps.voice})+'\n').replace(/\n+$/,'')} // 08/11: a voce la frase si cita una volta sola («Ho sentito: …») // 06/11 (Manuel): si dice cosa non si è capito
   if(deps.voice&&/^\*Non ho capito(?: una parte)?\*|^\*Non trovo il piatto\*/.test(res.reply))res={...res,reply:R.join([R3.heard(raw),res.reply])} // P4: un vocale non capito mostra la trascrizione
   {const notes:string[]=[];if(planExpired&&/^(?:s[iì]|ok|va bene|certo|no)\b/.test(plainText(text)))notes.unshift(R3.PLAN_EXPIRED)
    for(const q of expiredQ){const what=q.intent?R3.subjectOf(q.intent,snap):(q.question?.split('\n')[0]??'');if(what)notes.push(R3.expiredQuestion(what))}
@@ -149,7 +154,7 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
    if(!r.ok)reply=tail(fill(copy.undoConflict,{piatti:r.changed.slice(0,4).map(n=>'*'+safe(n)+'*').join(', ')}))
    else{const next=workspaceSchema.parse(ws),saved2=await applyBotChange(ctx.tenant,ctx.actor,UNDO_LABELS,{expectedPublishedRevision:row.revision,next},tx as unknown as DB)
     const prev=await popUndo(tx,ctx.phone,rec);undoRec=prev;revision=saved2.publishedRevision;lastWriteAt=prev&&now-Number(prev.at)<=undoWindowMs?Number(prev.at):undefined
-    const lines=[...r.restored.map(n=>fill(copy.undoRestored,{piatto:safe(n)})),...r.removed.map(n=>fill(copy.undoRemoved,{piatto:safe(n)}))].join('\n')
+    const vals=undoValues(w,next),lines=(vals.length?vals:[...r.restored.map(n=>fill(copy.undoRestored,{piatto:safe(n)})),...r.removed.map(n=>fill(copy.undoRemoved,{piatto:safe(n)}))]).join('\n') // 08/11: «Annullato» coi valori («*Porchetta* di nuovo 8,50 €»)
     reply=tail(fill(copy.undoDone,{righe:lines}).trim())}}}
  if(res.actions.length){
   const ws=structuredClone(w) as any,beforeW=structuredClone(w)
@@ -167,7 +172,8 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
   revision=saved2.publishedRevision;if(rec)lastWriteAt=now
   if(failed.length){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v3: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
-  const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
+  const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')
+  void enqueueNewTextTranslations(ctx.tenant,newTextsOf(res.actions,next)).catch(()=>{})} // 08/11: piatti creati e nomi cambiati dal bot vanno nella coda traduzioni come quelli della dashboard/foto
  if(res.learn.length){try{await withTx(tx,d=>saveSplitRules(d,ctx.tenant,res.learn,res.learnOrigin??'clarify'))}catch{}}
  if(res.pdf?.menuIds.length){const chosen=res.pdf.menuIds.map(id=>w.menus.find(m=>m.id===id)).filter((m):m is Workspace['menus'][number]=>!!m)
   if(chosen.length){
@@ -182,7 +188,9 @@ export async function v3Turn(ctx:V3Ctx,text0:string,deps:V3Deps):Promise<string>
  const recentNew:Recent|undefined=res.recent?{...res.recent,at:now,...(mixed?{mixed:true as const}:{})}:saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined // P3: dopo un prezzo/finito/togli un «sì» non riparla di un elenco vecchio
  const priceNew=res.undo?undefined:lastPriceOf(res.actions,refs,sections,w,now)
  const photoKeep=photoCarry(saved,res.state as State,now,photoUsed)
- await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{}),...(res.pending.length?{pending:res.pending}:{}),...(photoKeep?{photo:photoKeep}:{})})
+ // 08/11: l'ultimo piano scritto resta 10 minuti per «volevo fare solo la 1 e la 3»; un'altra scrittura (o «annulla») lo fa decadere
+ const planKeep=res.lastPlan&&res.actions.length?res.lastPlan:!res.actions.length&&!res.undo&&saved?.lastPlan&&fresh(saved.lastPlan.at,RECENT_MS,now)?saved.lastPlan:undefined
+ await writeSaved(tx,ctx,revision,{state:res.state,at:now,...(planKeep?{lastPlan:planKeep}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...ctxNew,...(recentNew?{recent:recentNew}:{}),...(priceNew?{lastPrice:priceNew}:{}),...(res.pending.length?{pending:res.pending}:{}),...(photoKeep?{photo:photoKeep}:{})})
  if(!botBrainEnabled(settings)&&text&&reply.trim()){try{await sqlBrainStore(tx).appendHistory(ctx.tenant,ctx.phone,[{role:'owner',text,at:now-1},{role:'bot',text:withoutMedia(reply),at:now}],now)}catch{}}
  await flushLog(tx,log)
  return reply}

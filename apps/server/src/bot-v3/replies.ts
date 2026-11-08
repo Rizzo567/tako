@@ -1,5 +1,5 @@
 /** Bot titolare v3 — testi fissi aggiunti al v2 (le risposte dei singoli passi restano quelle di `../bot-v2/replies.ts`). Modulo puro. */
-import {menuLabel,andList,join,UNDO_TAIL,cap,PENDING_HEAD} from '../bot-v2/replies.js'
+import {menuLabel,andList,join,UNDO_TAIL,cap,PENDING_HEAD,withArticle} from '../bot-v2/replies.js'
 import {plain} from '../lib/twilio-menu-ai.js'
 import {sameName} from '../lib/owner-brain-svuota.js'
 import type {Intent,Snapshot} from '../bot-v2/types.js'
@@ -52,6 +52,9 @@ export function subjectOf(i:Intent,snap:Snapshot):string{const x=i as any
   case 'remove':return 'togliere '+andList(i.names.map(n=>star(inCarta(n,snap))))
   case 'swap':return 'togliere '+andList(i.out.map(star))+' e mettere '+andList(i.in.map(star))
   case 'rename':return 'rinominare '+star(inCarta(i.name,snap))+' in '+star(i.newName)
+  case 'rename_group':return 'rinominare '+star(i.from)+' in '+star(i.to)
+  case 'move_dish':return 'spostare '+(i.name?star(inCarta(i.name,snap)):'il piatto appena messo')+' '+inSec(i.section)
+  case 'price_shift':return 'cambiare i prezzi '+ofSec(i.section)
   case 'price':return star(inCarta(x.name,snap))+' a '+eur(x.price)
   case 'availability':return (x.available===false?'segnare finito ':'rimettere disponibile ')+star(inCarta(x.name,snap))
   case 'delete_menu':return 'eliminare il '+(menuOf(i.menu,snap)||'Menu')
@@ -132,16 +135,20 @@ export function resolveDish(n:string,snap:Snapshot):DishResolution{
  {const p1=p.replace(/^(?:pizza|pinsa|panino|hamburger|burger|cocktail|birra|vino|drink|tacos?|insalata)\s+(?=\S)/,'');if(p1!==p&&!names.some(nm=>plain(nm)===p)){const r=resolveDish(p1,snap);if(r.kind!=='none')return r}}
  const lit=names.filter(nm=>plain(nm)===p),exact=lit.length?lit:names.filter(nm=>sameName(nm,p)) // rev. 6 A3 / 7 A6: il nome letterale vince su genere/numero (VEGANA ≠ VEGAN)
  if(exact.length===1)return{kind:'exact',name:exact[0]!};if(exact.length>1)return{kind:'ambiguous',candidates:exact}
- const tk=tokens(p),word=(nm:string)=>(' '+plain(nm)+' ').includes(' '+p+' '),contained=names.filter(word)
- if(contained.length===1){if(tk.length>=2)return{kind:'unique',name:contained[0]!};return plain(contained[0]!).startsWith(p)?{kind:'near',name:contained[0]!}:{kind:'ambiguous',candidates:contained}} // «bruschetta» → Bruschetta Victoria (inizia così); «pomodoro» dentro un nome = ingrediente: si chiede
+ // rev. v251 A4: solo le parole del NOME, non quelle fra parentesi («Smash Burger Singolo (…, cipolla di Tropea, …)»: «cipolla» non è quel piatto)
+ const tk=tokens(p),word=(nm:string)=>(' '+plain(bareName(nm))+' ').includes(' '+p+' '),contained=names.filter(word)
+ if(contained.length===1){if(tk.length>=2)return{kind:'unique',name:contained[0]!};return{kind:'near',name:contained[0]!}} // «bruschetta» → Bruschetta Victoria; 08/11 (Manuel: «doppio», «triplo»): una parola dentro UN solo piatto = vicino (il piano lo dice «hai detto…» e chiede il sì), mai «riscrivimi il nome intero»
  if(contained.length>1)return{kind:'ambiguous',candidates:contained}
  const near=nearest(p,snap);if(near)return{kind:'near',name:near}
  // 06/11 (vocale di Ale «degli rosticini»): una parola di 6+ lettere che sta DENTRO una sola parola di un piatto, più lunga di almeno 2 lettere (troncata dalla trascrizione) = vicino
- if(tk.length===1&&p.length>=6){const inner=names.filter(nm=>tokens(nm).some(d=>d.length>=p.length+2&&d.includes(p)));if(inner.length===1)return{kind:'near',name:inner[0]!}}
- if(tk.length){const score=(nm:string)=>{const dt=tokens(nm);let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=5&&d.length>=5&&((d.startsWith(w)&&d.length<=w.length+2)||(w.startsWith(d)&&w.length<=d.length+2)))||(w.length>=5&&d.length>=5&&w[0]===d[0]&&lev(d,w)<=1)))hit++;return hit/tk.length}
+ if(tk.length===1&&p.length>=6){const inner=names.filter(nm=>tokens(bareName(nm)).some(d=>d.length>=p.length+2&&d.includes(p)));if(inner.length===1)return{kind:'near',name:inner[0]!}}
+ if(tk.length){const score=(nm:string)=>{const dt=tokens(bareName(nm));let hit=0;for(const w of tk)if(dt.some(d=>d===w||(w.length>=5&&d.length>=5&&((d.startsWith(w)&&d.length<=w.length+2)||(w.startsWith(d)&&w.length<=d.length+2)))||(w.length>=5&&d.length>=5&&(w[0]===d[0]||(!!snap.voice&&simFirst(w[0]!,d[0]!)))&&lev(d,w)<=1)))hit++;return hit/tk.length}
   const scored=names.map(nm=>[nm,score(nm)] as const).filter(([,sc])=>sc>=0.6).sort((a,b)=>b[1]-a[1])
   if(scored.length){const best=scored[0]![1],top=scored.filter(([,sc])=>sc===best).map(([nm])=>nm);return top.length===1?{kind:'near',name:top[0]!}:{kind:'ambiguous',candidates:top}}}
  return{kind:'none'}}
+/** 08/11 (Manuel a voce: «Forchetta, mettila 9 euro» = Porchetta): nei vocali la prima lettera può essere sentita male fra consonanti simili */
+const SIM_FIRST=['pbfv','td','cgkq','sz','mn','lr']
+export const simFirst=(a:string,b:string)=>a===b||SIM_FIRST.some(g=>g.includes(a)&&g.includes(b))
 /** l'UNICO piatto in carta a distanza ≤2 (nomi di almeno 5 lettere), altrimenti null */
 export const nearest=(p:string,snap:Snapshot):string|null=>{if(p.length<5)return null;const max=p.length>=8?2:1;const hits=[...new Map(snap.items.filter(it=>{const q=plain(it.name);return q[0]===p[0]&&Math.abs(q.length-p.length)<=max&&lev(q,p)<=max}).map(it=>[plain(it.name),it.name] as const)).values()];return hits.length===1?hits[0]!:null}
 export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):string{
@@ -155,6 +162,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'list':return i.lists.map(l=>(l.section?(i.replace?'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' metto solo: ':'Nei '+star(secName(l.section,snap))+inMenu(i.menu,snap,true)+' aggiungo: '):'Aggiungo'+inMenu(i.menu,snap,true)+' (sottomenu da dirmi): ')+(l.names.length?l.names.join(', '):'nessun piatto')).join(' · ')
   case 'swap':return 'Tolgo '+andList(i.out.map(star))+' e metto '+andList(i.in.map(star))+inMenu(i.menu,snap)
   case 'rename':return 'Rinomino '+star(i.name)+' in '+star(i.newName)+(i.price!==undefined?' a '+eur(i.price):'')+inMenu(i.menu,snap)
+  case 'rename_group':return 'Rinomino '+(i.scope==='menu'?'il Menu ':'')+star(i.from)+' in '+star(i.to)+(i.scope!=='menu'?inMenu(i.menu,snap):'') // 08/11: sottomenu, titolo della pagina o Menu
   case 'remove':return 'Tolgo '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'restore':return 'Rimetto '+andList(i.names.map(star))+inMenu(i.menu,snap)
   case 'delete_menu':return 'Elimino il '+(menuOf(i.menu,snap)||'Menu')+' intero (ti chiederò conferma)'
@@ -163,7 +171,7 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'price':return star(i.name)+' a '+eur(i.price)+inMenu(i.menu,snap)
   case 'availability':return (i.available?'Torna disponibile: ':'Segno finito: ')+star(i.name)+inMenu(i.menu,snap)
   case 'move_recent':return 'Sposto i piatti appena scritti'+(i.section?' nei '+star(i.section):'')+(i.menu?' nel '+menuOf(i.menu,snap):'')
-  case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):'Ti dico cosa hai messo oggi'
+  case 'ask_info':return i.what==='presence'?'Ti dico se c’è '+star(cap(i.name??'')):i.what==='formulas'?'Ti dico i prezzi'+inMenu(i.menu,snap):i.what==='section'?'Ti dico cosa c’è nei '+star(i.section??''):i.what==='menu'?'Ti dico cosa c’è nel menu':'Ti dico cosa hai messo oggi'
   case 'formula_price':return (i.formula==='*'?'Tutte le opzioni':i.formula?star(i.formula):'Un’opzione (ti chiedo quale)')+inMenu(i.menu,snap)+(i.price>0?' a '+eur(i.price)+' (al sì ti chiedo conferma)':' (ti chiedo il prezzo)')
   case 'create_menu':return 'Creo il '+menuLabel(String((i as any).name??'Menu'))+' (ti chiedo com’è fatto)' // rev. 8 M7: mai «create_menu» grezzo
   case 'menu_order':{const x=i as any;return 'Sposto il '+(menuOf(x.menu,snap)||'Menu')+(x.position==='last'?' in fondo':x.position===1?' in prima posizione':' al posto '+x.position)}
@@ -173,7 +181,10 @@ export function describeIntent(i0:Intent,snap0:Snapshot,ctxMenu?:MenuPick):strin
   case 'no':return 'Lascio stare quello che avevo proposto'
   case 'number':return 'Rispondo «'+(i as any).n+'» alla domanda di prima'
   case 'all':return 'Rispondo «tutti» alla domanda di prima'
-  case 'undo':return 'Annullo l’ultima modifica (si fa da solo: questa parte la salto)'
+  case 'undo':return 'Annullare l’ultima modifica (scrivimi *annulla* da solo)'
+  case 'move_dish':return 'Sposto '+(i.name?star(inCarta(i.name,snap)):'il piatto appena messo')+' '+inSec(i.section)
+  case 'price_shift':return (i.delta<0?'Abbasso':'Aumento')+' di '+eur(Math.abs(i.delta))+' i prezzi '+ofSec(i.section)+' (al sì ti chiedo conferma)'
+  case 'plan_revert':return 'Rimetto com’era: '+i.lines.join('; ')
   case 'other':return 'Questa parte non l’ho capita: «'+String((i as any).text??'').slice(0,80)+'»'
   default:return cap(i.kind)}}
 
@@ -221,12 +232,34 @@ export function compose(parts0:(string|Part)[],wrote:boolean,tail?:string):strin
  return (wrote?out.map(p=>p.replace(/[:,]\s*non ho cambiato (?:niente|nulla)\.?/g,': questa parte non l’ho fatta.').replace(/\bNon ho (?:ancora )?cambiato (?:niente|nulla)(\.?)/g,(_m,d:string)=>'Questa parte non l’ho fatta'+d).replace(/\bnon ho (?:ancora )?cambiato (?:niente|nulla)(\.?)/g,(_m,d:string)=>'questa parte non l’ho fatta'+d)):out).join('\n\n')}
 
 /** 06/11 (Manuel, test dal telefono): «Non ho capito» dice COSA non ha capito e cosa sa fare con ciò che il messaggio nomina, al posto dei due esempi fissi */
-export function notUnderstoodAbout(text:string,snap:Snapshot):string{
+export function notUnderstoodAbout(text:string,snap:Snapshot,o:{quote?:boolean}={}):string{
  const t=text.trim().replace(/\s+/g,' '),q='«'+(t.length>120?t.slice(0,120).replace(/\s+\S*$/,'')+'…':t)+'»',p=plain(t)
  const menu=snap.menus.find(m=>{const n=plain(m.name).replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'');return n.length>=3&&(' '+p+' ').includes(' '+n+' ')})
  // 07/11 (rev. C-M4): il piatto nominato vince sul Menu («il pulled pork del pranzo…» parla del piatto); fra più piatti il più lungo
  const dish=snap.items.filter(i=>plain(i.name).length>=4&&(' '+p+' ').includes(' '+plain(i.name)+' ')).sort((a,b)=>plain(b.name).length-plain(a.name).length)[0]
  const can=dish?'Con *'+dish.name+'* posso: cambiare il prezzo («'+dish.name.toLocaleLowerCase('it')+' a 12»), segnarlo finito o di nuovo disponibile, toglierlo o rimetterlo, cambiargli nome («rinomina '+dish.name.toLocaleLowerCase('it')+' in …»), spostarlo in un altro sottomenu.'
   :menu?'Con il '+menuLabel(menu.name)+' posso: mandartelo in PDF, svuotarlo, eliminarlo, pubblicarlo o nasconderlo ai clienti, spostarlo di posizione («sposta il '+menuLabel(menu.name).replace(/\*/g,'')+' in prima posizione»)'+(menu.formulas?.length?', cambiare i prezzi delle opzioni.':'.')
-  :'Posso: aggiungere piatti («nei primi metti …»), cambiare prezzi («X a 12»), segnare finiti, togliere, mandare il PDF, creare, eliminare o spostare un Menu.'
- return '*Non ho capito*\n\n'+q+'\n\n'+can+'\n\nSe era un’altra cosa, riscrivimela con parole semplici.'}
+  :(()=>{const ex=localExample(snap);return ex?'Posso: aggiungere piatti («'+inSec(ex.sec).replace(/\*/g,'').toLocaleLowerCase('it')+' metti …»), cambiare prezzi («'+ex.dish+' a 12»), segnare finiti, togliere, spostare un piatto in un altro sottomenu, cambiare i nomi, mandare il PDF.':'Posso: aggiungere piatti («nei primi metti …»), cambiare prezzi («X a 12»), segnare finiti, togliere, mandare il PDF, creare, eliminare o spostare un Menu.'})() // 08/11: esempi dal menu del locale
+ return '*Non ho capito*\n\n'+(o.quote===false?'':q+'\n\n')+can+'\n\nSe era un’altra cosa, riscrivimela con parole semplici.'}
+
+// ---------- 08/11 (Manuel, prove a voce su Panuzza's) ----------
+const inSec=(sec:string)=>withArticle(cap(sec),'in',true)
+const ofSec=(sec:string)=>withArticle(cap(sec),'di',true)
+/** domanda a metà piano («anzi prima dimmi quanto costa il doppio»): si risponde e il piano RESTA aperto */
+export const planStill=(n:number)=>(n===1?'Faccio la modifica di prima?':'Faccio le '+n+' modifiche di prima?')+' Rispondi *sì* o *no*.'
+/** «ok», «perfetto» a bot libero dopo una scrittura: niente di ridondante (SPEC §9: niente emoji, titolo in grassetto) */
+export const OK_ACK='*Ok*'
+/** esempi presi dal menu del locale (mai «Tagliata» o «nei primi» se nel locale non ci sono) */
+export function localExample(snap:Snapshot):{dish:string,sec:string}|null{
+ const vis=snap.items.filter(i=>!i.hidden&&plain(i.name).length>=4&&/^[\p{L} ']+$/u.test(i.name.trim())&&plain(i.name).split(' ').length<=3).sort((a,b)=>a.name.length-b.name.length)
+ const d=vis[0]??snap.items.filter(i=>!i.hidden)[0];if(!d)return null
+ return{dish:d.name.toLocaleLowerCase('it'),sec:d.section??snap.sections[0]?.name??''}}
+/** passi del piano scritto che non so rimettere uno per uno (piatti tolti o creati): si dice come si fa */
+export const revertByUndo=(lines:string[])=>(lines.length===1?'«'+lines[0]+'» non lo so rimettere da solo':'Questi passi non li so rimettere da soli: '+andList(lines.map(l=>'«'+l+'»')))+': scrivimi *annulla* per tornare a prima di tutto il piano, poi rifai quello che serve.'
+/** rev. v251 A4: il nome di un piatto senza ciò che sta fra parentesi (ingredienti, note) */
+export const bareName=(nm:string)=>nm.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim()||nm
+const INGREDIENTS=new Set('cipolla cipolle vodka rum gin whisky rucola cheddar bacon pomodoro pomodori pomodorini mozzarella funghi prosciutto tonno salmone gamberi gamberetti uovo uova panna limone cioccolato pistacchio nutella basilico origano aglio peperoncino olive capperi acciughe alici salsa sugo ragu pesto grana parmigiano pecorino ricotta speck salame nduja zucchine melanzane peperoni patate lattuga avocado guacamole ketchup maionese senape miele noci mandorle nocciole fragole caffe crema burro zola gorgonzola provola scamorza wurstel salsiccia pancetta guanciale'.split(' '))
+/** una parola sola che è un ingrediente comune («vodka», «cipolla»): toglierla/segnarla finita vuol dire il piatto intero, e lo si dice */
+export const isIngredient=(said:string)=>{const ws=plain(said).split(' ').filter(w=>!/^(?:la|il|lo|le|i|gli|l|un|una)$/.test(w));return ws.length===1&&INGREDIENTS.has(ws[0]!)}
+/** rev. v251: rinvio col piano aperto («fallo dopo», «domani», «a fine servizio»): il piano resta, niente scritture */
+export const PLAN_KEPT='*Va bene, lo tengo da parte*\n\nQuando vuoi rispondi *sì* (vale 10 minuti), oppure *no* per lasciar perdere.'

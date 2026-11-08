@@ -26,7 +26,7 @@
    "steps": [
     {"m": "Riesci a cambiare il nome del piatto?", "expect": {"noModel": true, "same": true, "reply": ["\\*Il nome di un piatto si cambia così\\*", "rinomina"], "notReply": ["(?i)solo i piatti"]}},
     {"m": "rinomina la caprese in caprese di bufala", "expect": {"noModel": true, "reply": ["\\*Rinominato\\*", "Caprese di bufala"], "has": {"Alla carta › Antipasti di terra": ["Caprese di bufala"]}, "hasNot": {"Alla carta › Antipasti di terra": ["Caprese"]}, "prices": {"Alla carta › Antipasti di terra › Caprese di bufala": 10}}},
-    {"m": "cambia il nome del menu giorno in menu pranzo", "expect": {"noModel": true, "same": true, "reply": ["\\*Si fa dalla dashboard\\*"]}}
+    {"m": "cambia il nome del menu giorno in menu pranzo", "expect": {"noModel": true, "reply": ["\\*Rinominato\\*", "Menu pranzo"], "notReply": ["(?i)dashboard"]}}
    ]
   },
   {

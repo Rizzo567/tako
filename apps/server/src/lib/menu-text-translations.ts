@@ -108,7 +108,8 @@ export function fillTranslationsFromCache(entities: Iterable<{ name: string; des
   const fingerprint = translationFingerprint(e)
   for (const lang of languages) {
    const old = e.translations[lang]
-   if (old?.approved) continue
+   // rev. v251 (M9): una traduzione approvata a mano col SOLO nome svuotato (rinomina dal bot) riceve il nome nuovo dalla cache; descrizione e approvazione non si toccano
+   if (old?.approved) { if (!old.name?.trim()) { const n = cache.get(`${menuTextKey(e.name)}:${lang}`); if (n) { old.name = n; filled++ } } continue }
    const current = !!old?.name?.trim() && (!old.sourceFingerprint || old.sourceFingerprint === fingerprint) && (!e.description?.trim() || !!old.description?.trim())
    if (current) continue
    const name = cache.get(`${menuTextKey(e.name)}:${lang}`)

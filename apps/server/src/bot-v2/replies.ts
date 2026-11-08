@@ -261,10 +261,20 @@ export const askFormulaPriceAll=(menu:string,fs:{name:string,price:number}[])=>'
 export const confirmFormulaAll=(fs:string[],menu:string,price:number)=>confirmMsg(fs.length>2?'Metto tutte le opzioni del '+menuLabel(menu)+' a '+eur(price)+'?':'Metto '+andList(fs.map(star))+' del '+menuLabel(menu)+' a '+eur(price)+'?','Rispondi *sì* per cambiarli, *no* per lasciare stare.',fs.length>2?bullets(fs):undefined)
 // ---------- §7.34 ----------
 export const RENAME_DASHBOARD='*Si fa dalla dashboard*\n\nI nomi dei Menu e dei sottomenu si cambiano dalla dashboard: qui cambio solo i piatti.'
+// 08/11 (Manuel, Panuzza's: «voglio che si possa fare anche questa cosa»): nomi di sottomenu, titoli della pagina e Menu si cambiano anche dalla chat
+export const RENAME_STRUCT_HOW='*Il nome di un sottomenu si cambia così*\n\nScrivimi «rinomina il sottomenu <nome di adesso> in <nome nuovo>», per esempio «rinomina il sottomenu Primi in Primi piatti». Per un Menu: «rinomina il menu Pranzo in Pranzo veloce».'
+export const sectionRenamed=(before:string,name:string,menu:string)=>'*Rinominato*\n\nIl sottomenu '+star(before)+' ora si chiama '+star(name)+' (nel '+menuLabel(menu)+').'
+export const groupRenamed=(before:string,name:string,members:string[])=>'*Rinominato*\n\nNel menu digitale il titolo '+star(before)+' ora è '+star(name)+'.'+(members.length?'\n\nDentro restano '+(members.length===1?'il sottomenu ':'i sottomenu ')+andList(members.map(star))+'.':'')
+export const groupReset=(before:string,title:string)=>'*Rinominato*\n\nNel menu digitale il titolo '+star(before)+' torna '+star(title)+'.'
+export const menuRenamed=(before:string,name:string)=>'*Rinominato*\n\nIl '+menuLabel(before)+' ora si chiama '+star(name)+'.'
+export const structSame=(what:'sottomenu'|'titolo'|'Menu',name:string)=>'*Si chiama già così*\n\n'+(what==='titolo'?'Nel menu digitale il titolo è già ':what==='Menu'?'Il Menu si chiama già ':'Il sottomenu si chiama già ')+star(name)+': non ho cambiato nulla.'
+export const structTaken=(name:string,menu:string)=>'*C’è già un sottomenu con quel nome*\n\n'+star(name)+' c’è già nel '+menuLabel(menu)+': non ho cambiato nulla.\n\nScegli un nome diverso.'
+export const menuTaken=(name:string)=>'*C’è già un Menu con quel nome*\n\n'+star(name)+' c’è già: non ho cambiato nulla.\n\nScegli un nome diverso.'
+export const structNotFound=(said:string,names:string[])=>'*Non trovo questo sottomenu*\n\nNon trovo '+star(said)+': non ho cambiato nulla.'+(names.length?'\n\nCi sono:\n'+bullets(names):'')+'\n\nScrivimi «rinomina il sottomenu <nome di adesso> in <nome nuovo>».'
 // 07/11 (Ale, 00:13: «Riesci a cambiare il nome del piatto?» → rispondeva dei Menu): il nome di un piatto si cambia con «rinomina X in Y»
 export const renamed=(oldName:string,newName:string,menu:string,sec?:string)=>'*Rinominato*\n\n'+star(oldName)+' ora si chiama '+star(newName)+' '+where(menu,sec)+'.'
 export const renameTaken=(oldName:string,taken:string,menu:string,sec?:string)=>'*C’è già un piatto con quel nome*\n\n'+star(taken)+' è già in carta '+where(menu,sec)+': non ho cambiato nulla.\n\nSe ne vuoi tenere uno solo scrivimi «togli '+oldName+'», oppure scegli un nome diverso.'
-export const RENAME_DISH='*Il nome di un piatto si cambia così*\n\nScrivimi «rinomina <nome di adesso> in <nome nuovo>», per esempio «rinomina Tagliata in Tagliata di manzo»: il piatto resta lo stesso (prezzo, foto e descrizione compresi), cambia solo il nome.\n\nI nomi dei Menu e dei sottomenu invece si cambiano dalla dashboard.'
+export const RENAME_DISH='*Il nome di un piatto si cambia così*\n\nScrivimi «rinomina <nome di adesso> in <nome nuovo>», per esempio «rinomina Tagliata in Tagliata di manzo»: il piatto resta lo stesso (prezzo, foto e descrizione compresi), cambia solo il nome.\n\nAnche i sottomenu e i Menu: «rinomina il sottomenu Primi in Primi piatti».'
 export const NO_YESTERDAY='*Non posso tornare al menu di ieri*\n\nScrivimi i piatti di oggi, per esempio «i primi sono carbonara, lasagne».'
 export const recentList=(blocks:{sec:string,names:string[]}[])=>'*Oggi hai messo*\n\n'+blocks.map(b=>star(b.sec)+'\n'+b.names.map(n=>'• '+n).join('\n')).join('\n\n')
 export const menuNow=(menu:string,blocks:{sec:string,names:string[]}[])=>'Adesso nel '+menuLabel(menu)+':\n\n'+blocks.map(b=>star(b.sec)+'\n'+(b.names.length?b.names.map(n=>'• '+n).join('\n'):'• nessun piatto')).join('\n\n')
@@ -338,3 +348,25 @@ export const menuRestored=(menu:string)=>menuDone(menu,'ripristinato')+'\n\nÈ t
 /** 04/11 (revisione): piatto trovato solo per una parola del nome → si chiede, mai una scrittura da sola */
 export const priceTypo=(name:string,menu:string,sec:string|undefined,price:number)=>'Intendi *'+name+'* '+where(menu,sec)+' a *'+eurC(price)+'*?\n'+NOT_YET+'\n\nRispondi *sì* per cambiarlo, *no* per lasciare stare.'
 export const availTypo=(name:string,menu:string,sec:string|undefined,available:boolean)=>'Intendi *'+name+'* '+where(menu,sec)+'?\n'+NOT_YET+'\n\nRispondi *sì* per segnarlo '+(available?'di nuovo disponibile':'finito')+', oppure riscrivimi il nome del piatto.'
+// ---------- 08/11 (Manuel, prove a voce su Panuzza's) ----------
+/** rinomina di un piatto trovato per parola o per refuso: si chiede con il nome nuovo (mai «per toglierlo») */
+export const renameTypo=(name:string,newName:string,menu:string,sec?:string)=>'Rinomino *'+name+'* '+where(menu,sec)+' in *'+newName+'*?\n'+NOT_YET+'\n\nRispondi *sì* per cambiare il nome, *no* per lasciare stare.'
+export const moveTypo=(name:string,menu:string,sec:string|undefined,to:string)=>'Sposto *'+name+'* '+where(menu,sec)+' '+withArticle(cap(to),'in',true)+'?\n'+NOT_YET+'\n\nRispondi *sì* per spostarlo, *no* per lasciare stare.'
+export const dishMoved=(name:string,from:string,to:string)=>'*Spostato*\n\n*'+name+'* ora è '+withArticle(cap(to),'in',true)+(from?' (prima '+withArticle(cap(from),'in',true)+')':'')+'.'
+export const alreadyIn=(name:string,sec:string)=>'*È già lì*\n\n*'+name+'* è già '+withArticle(cap(sec),'in',true)+': non ho cambiato nulla.'
+export const SHIFT_HOW='*Non lo so ancora fare così*\n\nScrivimi il sottomenu e quanto, per esempio «abbassa tutti i panini di un euro» o «aumenta i primi di 50 centesimi».'
+const signed=(d:number)=>(d>0?'+':'−')+eur(Math.abs(d))
+export const confirmShift=(sec:string,menu:string,d:number,rows:{name:string,from:number,to:number}[],kept:string[]=[])=>confirmMsg((d<0?'Abbasso':'Aumento')+' di '+eur(Math.abs(d))+' i piatti '+withArticle(cap(sec),'di',true)+' ('+menuTitle(menu)+')?',CONFIRM_TAIL,bullets(rows.map(r=>r.name+': '+eur(r.from)+' → '+eur(r.to)))+(kept.length?'\n\n'+(kept.length===1?'Resta com’è ':'Restano come sono ')+andList(kept.map(star))+' (andrebbe sotto 0,50 €).':''))
+export const shiftDone=(sec:string,d:number,n:number)=>'*Prezzi cambiati*\n\n'+(n===1?'1 piatto ':n+' piatti ')+withArticle(cap(sec),'di',true)+': '+signed(d)+' ciascuno.'
+export const shiftTooLow=(sec:string,names:string[])=>'*Non lo faccio*\n\nCon questo sconto '+andList(names.map(star))+' '+withArticle(cap(sec),'di',true)+' andrebbe'+(names.length>1?'ro':'')+' sotto 0,50 €: non ho cambiato nulla.'
+export const confirmRevert=(lines:string[])=>confirmMsg('Rimetto com’era'+(lines.length>1?'no':'')+' '+(lines.length>1?'questi passi':'questo passo')+'?',CONFIRM_TAIL,bullets(lines))
+export const revertDone=(lines:string[])=>'*Fatto*\n\n'+(lines.length>2?bullets(lines):lines.join('\n'))
+/** 08/11: «cosa c'è nel menu?» = il Menu com'è adesso, per sottomenu, coi prezzi (alla carta) e i finiti */
+export const menuFull=(menu:string,blocks:{sec:string,rows:{name:string,price:number|null,out:boolean}[]}[])=>'*Adesso nel '+menuHead(menu)+'*\n\n'+(blocks.length?blocks.map(b=>star(b.sec)+'\n'+b.rows.map(r=>'• '+r.name+(r.price!==null&&r.price>0?' '+eur(r.price):'')+(r.out?' (finito)':'')).join('\n')).join('\n\n'):'Non ci sono piatti.')
+/** RENAME_DISH con un piatto vero del locale nell'esempio */
+export const renameDishHow=(dish:string)=>RENAME_DISH.replace('«rinomina Tagliata in Tagliata di manzo»','«rinomina '+dish+' in '+dish+' speciale»')
+export const SHIFT_ONE='*Per un piatto solo scrivimi il prezzo nuovo*\n\nPer esempio «carbonara a 12». «Abbassa di un euro» lo faccio per un sottomenu intero («abbassa tutti i panini di un euro»).'
+/** rev. v251 B3: rinomina di sottomenu / titolo / Menu letta senza «rinomina»: prima la conferma */
+export const confirmStructRename=(body:string)=>confirmMsg('Cambio questo nome?',CONFIRM_TAIL,body)
+export const whichMoveFor=(dish:string,sec:string)=>'Quali piatti sposto?\n\nScrivimi per esempio «sposta '+dish+' '+withArticle(sec.toLocaleLowerCase('it'),'in')+'».'
+export const whichOneMove=(names:string[],to:string)=>'Quale piatto sposto '+withArticle(cap(to),'in',true)+'? '+orList(names.map(star))+'.\n\nNon ho ancora cambiato niente: scrivimi «sposta '+names[0]!.toLocaleLowerCase('it')+' '+withArticle(to.toLocaleLowerCase('it'),'in')+'».'

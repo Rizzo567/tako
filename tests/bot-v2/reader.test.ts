@@ -182,7 +182,12 @@ describe('alla carta, disponibilità, prezzi',()=>{
 })
 
 describe('frasi NON note → null (decide Haiku)',()=>{
- it.each(['aumenta tutti i primi di 1 euro','completo e solo secondo','sposta la carbonara nei secondi','come faccio a inserire i dolci'])('%s',t=>expectRead(t,null))
+ // 08/11 (decisioni del brief v251): «aumenta tutti i primi di 1 euro» (prezzi relativi, con conferma) e «sposta la carbonara nei secondi» (spostare un piatto)
+ // ora le leggono le regole: sono usciti da questa lista (vedi sotto); al loro posto, come frase da Haiku, «fai lo sconto sui primi»
+ it.each(['fai lo sconto sui primi','completo e solo secondo','come faccio a inserire i dolci'])('%s',t=>expectRead(t,null))
+ it('08/11: «aumenta tutti i primi di 1 euro» = price_shift; «sposta la carbonara nei secondi» = move_dish',()=>{
+  expect(read('aumenta tutti i primi di 1 euro')).toMatchObject({kind:'price_shift',section:'Primi',delta:1})
+  expect(read('sposta la carbonara nei secondi')).toMatchObject({kind:'move_dish',name:'carbonara',section:'Secondi'})})
 })
 
 describe('contratto',()=>{
@@ -235,13 +240,13 @@ describe('haiku.ts',()=>{
   const seen:string[]=[];const h:Reader={read:async t=>{seen.push(t);return{kind:'other',text:t,confidence:0.5,source:'haiku'}}}
   const r=new RulesThenHaikuReader(h)
   expect((await r.read('Svuota menù pranzo',S,IDLE)).source).toBe('rules');expect(seen).toEqual([])
-  expect((await r.read('aumenta tutti i primi di 1 euro',S,IDLE)).source).toBe('haiku');expect(seen).toEqual(['aumenta tutti i primi di 1 euro'])})
+  expect((await r.read('fai lo sconto sui primi',S,IDLE)).source).toBe('haiku');expect(seen).toEqual(['fai lo sconto sui primi'])}) // 08/11: frase da Haiku cambiata (la vecchia ora la leggono le regole)
  it('FakeReader: regole → mappa (frase normalizzata) → other',async()=>{
-  const f=new FakeReader({'Aumenta tutti i primi di 1 euro!':{kind:'other',text:'aumento'}})
+  const f=new FakeReader({'Fai lo sconto sui primi!':{kind:'other',text:'aumento'}}) // 08/11: frase da Haiku cambiata
   expect((await f.read('Mandami pdf',S,IDLE)).source).toBe('rules')
-  expect(await f.read('aumenta tutti i primi di 1 euro',S,IDLE)).toMatchObject({kind:'other',text:'aumento',source:'haiku'})
+  expect(await f.read('fai lo sconto sui primi',S,IDLE)).toMatchObject({kind:'other',text:'aumento',source:'haiku'})
   expect(await f.read('quanto costa il wifi',S,IDLE)).toMatchObject({kind:'other',text:'quanto costa il wifi',source:'haiku'})
-  expect(f.calls).toEqual(['aumenta tutti i primi di 1 euro','quanto costa il wifi'])
+  expect(f.calls).toEqual(['fai lo sconto sui primi','quanto costa il wifi'])
   const g=new FakeReader(t=>/carbonara/.test(t)?{kind:'remove',menu:null,names:['carbonara'],confidence:0.85}:null)
   expect(await g.read('quella carbonara via dai',S,IDLE)).toMatchObject({kind:'remove',confidence:0.85,source:'haiku'})})
 })
@@ -527,11 +532,12 @@ describe('SPEC §7.34',()=>{
  it('ask_info recent',()=>{
   expectRead('quali piatti ho messo oggi?',{kind:'ask_info',what:'recent',menu:null})
   expectRead('cosa ho inserito?',{kind:'ask_info',what:'recent',menu:null})
-  expectRead("cosa c'è oggi nel menu pranzo?",{kind:'ask_info',what:'recent',menu:{id:GIORNO}})
+  expectRead("cosa c'è oggi nel menu pranzo?",{kind:'ask_info',what:'menu',menu:{id:GIORNO}}) // 08/11 (brief v251 p.3): «cosa c'è nel menu» = il Menu intero, distinto da «cosa ho messo oggi»
   expectRead("cosa c'è nei primi?",{kind:'ask_info',what:'section',section:'Primi',menu:null})
   expect(body(parseHaikuIntent(card({kind:'ask_info',what:'recent',menu:'Menu Cena'}),'x',S))).toEqual({kind:'ask_info',what:'recent',menu:{id:CENA}})})
  it('«come ieri» e rinomina → other dalle regole',()=>{
-  for(const t of ['rimetti come ieri','metti come ieri','come ieri','voglio cambiare il nome del menu pranzo in Pranzo veloce','rinomina il menu cena','cambia nome al sottomenu contorni']){const r=read(t);expect(r,t).toMatchObject({kind:'other',text:t,source:'rules',confidence:1})}})
+  for(const t of ['rimetti come ieri','metti come ieri','come ieri','rinomina il menu cena','cambia nome al sottomenu contorni']){const r=read(t);expect(r,t).toMatchObject({kind:'other',text:t,source:'rules',confidence:1})}
+  expect(read('voglio cambiare il nome del menu pranzo in Pranzo veloce')).toMatchObject({kind:'rename_group',from:'pranzo',to:'Pranzo veloce',scope:'menu'})}) // 08/11 (decisione Manuel): i Menu si rinominano anche dalla chat
  it('«metti la gricia nei secondi» resta list replace:false sui Secondi',()=>{
   expectRead('metti la gricia nei secondi',{kind:'list',menu:null,lists:[{section:'Secondi',names:['gricia']}],replace:false})})
 })

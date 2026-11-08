@@ -41,7 +41,7 @@ import {enqueueNewTextTranslations} from '../lib/menu-translation-queue.js'
 import {menusIn} from '../lib/owner-brain-svuota.js'
 import {sameOnboardingDish} from '../lib/onboarding-dish-name.js'
 import type {FullMenuRow} from '../lib/menu-full-extract.js'
-import {formulaSet,photoPricesIgnored} from './replies.js'
+import {formulaSet,photoPricesIgnored,withArticle} from './replies.js'
 import {photoMenuApplied,photoMenuNoPrices,photoMenuWhich,photoMenuNotFound,PHOTO_MENU_FAILED,PHOTO_MENU_EMPTY,photoPartialLine,photoAskMenu,PHOTO_PROPOSAL_DROPPED,menuRestored,photoMenuNew,PHOTO_NEW_EXPIRED,PHOTO_NEW_NAME,photoNewConfirmLine,photoIntoNewMenu,photoNewHead,menuLabel,orList} from './replies.js'
 import {createMenuName,readCreateMenu} from './reader.js'
 import {PLAN_LEFT,notUnderstoodAbout} from '../bot-v3/replies.js'
@@ -205,7 +205,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   undoRec=await readUndo(tx,ctx.phone);const undoAt=undoRec&&now-Number(undoRec.at)<=undoWindowMs?Number(undoRec.at):undefined,lastWriteAt=undoAt??saved?.lastWriteAt
   // Menu di contesto (SPEC §7.18) e piatti appena tolti/creati: dal Saved, solo se più recenti di 10 minuti
   const ctxMenuId=saved?.ctxMenuId&&fresh(saved.ctxAt,CTX_MS,now)?saved.ctxMenuId:undefined,recent=saved?.recent&&fresh(saved.recent.at,RECENT_MS,now)?saved.recent:undefined
-  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...((w as any).design?.manualOrder?{manualOrder:true as const}:{}),...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
+  snap={menus:ruleMenusOf(w),sections,items:refs,history,now,lexicon,...((w as any).design?.manualOrder?{manualOrder:true as const}:{}),...((w as any).design?.groupLabels?{groupLabels:(w as any).design.groupLabels as Record<string,string>}:{}),...(deps.voice?{voice:true as const}:{}),...(lastWriteAt!==undefined?{lastWriteAt}:{}),...(ctxMenuId?{ctxMenuId}:{}),...(recent?{recent}:{}),...(expiredProposal?{expiredProposal}:{}),...(saved?.lastPrice&&fresh(saved.lastPrice.at,RECENT_MS,now)?{lastPrice:saved.lastPrice}:{})}
   // Al lettore va SOLO il messaggio nuovo: `ask_menu.text`/`ask_dish.text` sono schede parcheggiate (JSON) che rilegge il motore, mai il lettore.
   const intent0=forced??await readWithAck(readerFor(ctx,deps,log),text||'[messaggio vuoto]',snap,state,deps.working)
   // 04/11: una scheda di Haiku sotto 0,8 vale «altro» (come fa il motore), ma col TESTO del messaggio: così le risposte alle domande
@@ -241,7 +241,7 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
    if(!r.ok)reply=tail(fill(copy.undoConflict,{piatti:r.changed.slice(0,4).map(n=>'*'+safe(n)+'*').join(', ')}))
    else{const next=workspaceSchema.parse(ws),saved2=await applyBotChange(ctx.tenant,ctx.actor,UNDO_LABELS,{expectedPublishedRevision:row.revision,next},tx as unknown as DB)
     const prev=await popUndo(tx,ctx.phone,rec);undoRec=prev;revision=saved2.publishedRevision;lastWriteAt=prev&&now-Number(prev.at)<=undoWindowMs?Number(prev.at):undefined
-    const lines=[...r.restored.map(n=>fill(copy.undoRestored,{piatto:safe(n)})),...r.removed.map(n=>fill(copy.undoRemoved,{piatto:safe(n)}))].join('\n')
+    const vals=undoValues(w,next),lines=(vals.length?vals:[...r.restored.map(n=>fill(copy.undoRestored,{piatto:safe(n)})),...r.removed.map(n=>fill(copy.undoRemoved,{piatto:safe(n)}))]).join('\n') // rev. v251: valori concreti anche sul v2
     reply=tail(fill(copy.undoDone,{righe:lines}).trim())}}}
  if(res.actions.length){
   const ws=structuredClone(w) as any,beforeW=structuredClone(w)
@@ -260,7 +260,9 @@ export async function v2Turn(ctx:V2Ctx,text0:string,deps:V2Deps):Promise<string>
   revision=saved2.publishedRevision;if(rec)lastWriteAt=now // 06/11 (rev. 8 A3): niente differenze = niente nuova finestra «annulla»
   if(failed.length){log.fail({kind:'webhook_error',tenant:ctx.tenant,phone:ctx.phone,detail:'v2: azioni non verificate '+failed.map(a=>a.kind).join(',')})
    reply=[reply,'Questa parte non è stata salvata:\n'+failed.map(a=>'• '+describeAction(a,refs,sections)).join('\n')].filter(Boolean).join('\n\n')}
-  const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')}
+  const note=inheritedNote(inh);if(note&&!reply.includes(note))reply=[reply,note].filter(Boolean).join('\n\n')
+  // 08/11: piatti creati e nomi cambiati dal bot nella coda traduzioni (prima solo foto e menu intero): finché manca la traduzione si vede l'italiano
+  void enqueueNewTextTranslations(ctx.tenant,res.actions.flatMap(a=>{const x=a as any;return (a.kind==='create'||a.kind==='rename'||a.kind==='rename_section'||a.kind==='rename_menu'||a.kind==='create_section'||a.kind==='create_menu')&&typeof x.name==='string'&&x.name.trim()?[x.name as string]:[]})).catch(()=>{})}
  if(res.learn.length){try{await withTx(tx,d=>saveSplitRules(d,ctx.tenant,res.learn,res.learnOrigin??'clarify'))}catch{/* la risposta vale comunque per questa conversazione */}}
  if(res.pdf?.menuIds.length){const chosen=res.pdf.menuIds.map(id=>w.menus.find(m=>m.id===id)).filter((m):m is Workspace['menus'][number]=>!!m)
   if(chosen.length){
@@ -377,6 +379,20 @@ const photoMenuWord=(name:string)=>{const p=plainT(name).replace(/^menu\s+(?:del
 /** foglio in maiuscolo («PASTA AL SUGO») → «Pasta al sugo»; i nomi scritti normalmente restano come sono */
 const sheetCase=(n:string)=>{const t=n.trim();return /\p{Ll}/u.test(t)||!/\p{Lu}/u.test(t)?t:t.charAt(0)+t.slice(1).toLocaleLowerCase('it')}
 
+/** 08/11 (Manuel: «Annullato» diceva solo «com'era prima»): cosa è tornato, coi valori, piatto per piatto */
+export function undoValues(before:Workspace,after:Workspace):string[]{
+ const map=(w:Workspace)=>new Map(w.menus.flatMap(m=>m.sections.flatMap(sc=>sc.items.map(i=>[i.id,{i,sec:sc.name}] as const))))
+ const b=map(before),a=map(after),out:string[]=[],eur=(n:number)=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €'
+ for(const [id,x] of a){const y=b.get(id),n='*'+safe(x.i.name)+'*'
+  if(!y){out.push(n+' di nuovo in carta'+(x.i.price>0?' a '+eur(x.i.price):''));continue}
+  const parts:string[]=[]
+  if(y.i.name!==x.i.name)parts.push('torna a chiamarsi così (era *'+safe(y.i.name)+'*)')
+  if(Number(y.i.price)!==Number(x.i.price))parts.push('di nuovo '+eur(Number(x.i.price)))
+  if((y.i.available!==false)!==(x.i.available!==false))parts.push(x.i.available===false?'di nuovo finito':'di nuovo disponibile')
+  if(y.sec!==x.sec)parts.push('di nuovo '+withArticle(safe(x.sec),'in',true)) // rev. v251: nei/negli/nelle giusto
+  if(parts.length)out.push(n+' '+parts.join(', '))}
+ for(const [id,y] of b)if(!a.has(id))out.push('*'+safe(y.i.name)+'* tolto (era stato aggiunto)')
+ return out.slice(0,12)}
 /** Scrive il foglio letto sul Menu `menuId` (intero: svuota e riscrive; parziale: solo i sottomenu scritti; add: aggiunge) e risponde. */
 export async function applyPhotoSheet(ctx:V2Ctx,deps:Pick<PhotoTurnDeps,'tx'|'isExpired'|'beginWrite'>,row:{revision:number},w:Workspace,menuId:string,sheet:PendingPhoto['sections'],doubts:string[],mode:PhotoMode,onWrite:()=>void,menuPrices:SheetPrice[]=[]):Promise<string>{
  const {tx}=deps,now=Date.now()

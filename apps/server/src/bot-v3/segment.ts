@@ -64,6 +64,13 @@ export const TAIL_COURTESY=/[\s,]+(?:grazie(?:\s+mille|\s+tante)?|per\s+favore|p
 const AVAIL_TAIL=new RegExp('^(.*\\S)\\s+e\\s+((?:la|il|lo|le|i|gli|l|un|una)\\s+(?:\\S+\\s+){1,4}?(?:é|sono)\\s+(?:finit|esaurit|terminat|tornat|disponibil)\\w*.*)$','u') // «togli la bruschetta e la tagliata rucola e grana è finita»: l'ultima «e» seguita da ARTICOLO (B1)
 function splitAvail(p:string):string[]{const m=AVAIL_TAIL.exec(flat(p));if(!m)return[p];const left=p.slice(0,m[1]!.length),right=p.slice(p.length-m[2]!.length)
  return startsRequest(left)&&!AVAIL_TAIL.test(flat(left).replace(/\s+e\s+\S.*$/,' x'))?[left,right]:[p]}
+/** 08/11 (Manuel, Panuzza's: «rinomina il sottomenu nuggets in Nuggets di pollo, poi porchetta a 9»): dopo un punto o «, poi» un «nome a N» senza articolo apre
+ * una richiesta nuova se ciò che sta a sinistra è già una richiesta che NON aggiunge piatti (rinomina, togli, finito…): «nei primi metti carbonara a 10, poi
+ * amatriciana a 9» resta un elenco. */
+const POI_PRICE=/^(.*\S)(?:\s*\.\s+|\s*,\s*(?:e\s+)?poi\s+|\s+e\s+poi\s+)((?:\S+\s+){0,5}?a\s+\d[\d.,]*(?:\s*(?:euro|eur|€))?)$/u
+function splitPoiPrice(p:string):string[]{const m=POI_PRICE.exec(flat(p));if(!m)return[p];const left=p.slice(0,m[1]!.length),right=p.slice(p.length-m[2]!.length),fl=flat(left)
+ if(!(startsRequest(left)||/^(?:finit|esaurit|terminat)\w*\s/.test(fl.trim()))||/\b(?:mett\w*|inser\w*|aggiung\w*|sostitu\w*|sono)\b/.test(fl))return[p]
+ return[...splitPoiPrice(left),right]}
 /** Pezzi del messaggio nell'ordine, col testo ORIGINALE (nomi intatti). `[testo]` quando non c'è niente da tagliare. */
 /** Vocali (06/11 giro 4): «togli la caprese la margherita a 8», «la siciliana è finita il merluzzo in umido è finito»: una coda «articolo + piatto + a N» o
  * «articolo + piatto + è finito» apre un pezzo se ciò che resta a sinistra è già una richiesta completa (comincia una richiesta, ha almeno due parole e
@@ -83,7 +90,7 @@ export function segment(text:string,o:{voice?:boolean}={}):string[]{
  const parts:string[]=[];let last=0
  for(const [a,b] of cuts){if(a>last)parts.push(t.slice(last,a)+(/\?/.test(t.slice(a,b))&&QSTART.test(f.slice(last,a).replace(/^[\s,;.!?…]+/,''))?'?':''));last=b} // il «?» che fa da separatore resta sulla DOMANDA («c'è la caprese?»), non su un comando (rev. 9 M4)
  if(last<t.length)parts.push(t.slice(last))
- const out0=parts.map(p=>p.replace(LEAD,'').replace(/^[\s,;.!?…]+|[\s,;]+$/g,'').trim()).map(p=>p.replace(TAIL_COURTESY,'')).flatMap(splitAvail).flatMap(p=>o.voice?splitTails(p):[p]).filter(p=>plain(p))
+ const out0=parts.map(p=>p.replace(LEAD,'').replace(/^[\s,;.!?…]+|[\s,;]+$/g,'').trim()).map(p=>p.replace(TAIL_COURTESY,'')).flatMap(splitAvail).flatMap(splitPoiPrice).flatMap(p=>o.voice?splitTails(p):[p]).filter(p=>plain(p))
  // «metti la caprese e la bruschetta a 8»: un «metti + nome» senza sottomenu né prezzo seguito da «la Y a N» è un elenco con un prezzo, non due richieste (A2)
  const out:string[]=[];let blockList=false,loc='';for(const p0 of out0){
   // rev. 6: «nel menu cena» da solo (nessun verbo, nessun prezzo) non è una richiesta (il v2 lo leggerebbe come PDF): è il luogo del pezzo dopo

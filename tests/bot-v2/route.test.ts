@@ -213,14 +213,14 @@ describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s
   try{const t0=performance.now();const r=await runConversation(['Contorni'],'victoria',{anthropic:async u=>{calls.push(u);return haikuOk(OTHER)}});const ms=performance.now()-t0
    expect(calls).toEqual([]);expect(ms).toBeLessThan(200);expect(r.replies[0]!.length).toBeGreaterThan(0)}finally{pool.restore()}})
  it('(b) frase per Haiku, risposta in 300 ms: un fetch, ~300 ms, uso registrato (dopo la transazione, mai atteso dentro)',async()=>{const pool=poolOfOne(),calls:string[]=[]
-  try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
+  try{const t0=performance.now();const r=await runConversation(['fai lo sconto sui primi'],'victoria',{anthropic:async u=>{calls.push(u);await new Promise(z=>setTimeout(z,300));return haikuOk(OTHER)}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500);expect(r.replies[0]!.length).toBeGreaterThan(0)
    // riga dei consumi già a fine turno, sulla transazione del turno (mai sul db globale): modello, 1 richiesta, token veri
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,5)).toEqual(['claude-haiku-5-5',1,100,20])
    await settle();expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})
  it('(c) Haiku che non risponde: tagliato dal budget, «other» senza azioni, tentativo contato',async()=>{const pool=poolOfOne(),calls:string[]=[]
   v2Limits.budgetMs=400;v2Limits.firstMs=300
-  try{const t0=performance.now();const r=await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
+  try{const t0=performance.now();const r=await runConversation(['fai lo sconto sui primi'],'victoria',{anthropic:(u,i)=>{calls.push(u);return new Promise((_,rej)=>i.signal?.addEventListener('abort',()=>rej(i.signal.reason)))}});const ms=performance.now()-t0
    expect(calls.length).toBe(1);expect(ms).toBeGreaterThan(280);expect(ms).toBeLessThan(1500)
    expect(r.replies[0]).not.toBe(V2_FAILED);expect(all(r.menus[1])).toBe(all(r.menus[0]))
    // tentativo fallito contato (1 richiesta, 0 token) e guasto registrato, entrambi sulla transazione del turno
@@ -228,7 +228,7 @@ describe('v2 route: tempi del lettore di produzione (dal vivo v213: sempre ~10 s
    expect(pool.errors().map(e=>e.p[0])).toEqual(['job_failed']);expect(String(pool.errors()[0]!.p[3])).toMatch(/haiku v2: timeout/)
    await settle();expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})
  it('(d) 429: conta come limitato (rate_limited), riga a fine turno',async()=>{const pool=poolOfOne()
-  try{await runConversation(['aumenta tutti i primi di 1 euro'],'victoria',{anthropic:async()=>{await new Promise(z=>setTimeout(z,2100));return new Response('{}',{status:429})}})
+  try{await runConversation(['fai lo sconto sui primi'],'victoria',{anthropic:async()=>{await new Promise(z=>setTimeout(z,2100));return new Response('{}',{status:429})}})
    expect(pool.usage().length).toBe(1);expect(pool.usage()[0]!.p.slice(1,6)).toEqual(['claude-haiku-5-5',0,0,0,1])
    expect(pool.globalWrites()).toEqual([])}finally{pool.restore()}})})
 

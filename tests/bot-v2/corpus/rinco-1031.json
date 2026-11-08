@@ -601,7 +601,7 @@
   },
   {
    "id": "RK-9",
-   "source": "frasi per Haiku 31/10 dal vivo H2 frasi per Haiku (§7.34)",
+   "source": "frasi per Haiku 31/10 dal vivo H2 frasi per Haiku (§7.34) — 08/11 (rev. v251 M7, orchestratore con delega di Manuel del 06/11, «chiarezza per il ristoratore»): Menu e sottomenu si rinominano anche dal v2; con «cambia il nome / rinomina» subito, senza quelle parole prima sì/no",
    "start": "victoria",
    "script": {
     "aumenta tutti i primi di 1 euro": {
@@ -715,11 +715,12 @@
     {
      "m": "voglio cambiare il nome del menu pranzo in menu del giorno",
      "expect": {
-      "same": true,
       "reply": [
-       "(?i)dashboard"
+       "\\*Rinominato\\*",
+       "Menu del giorno"
       ],
       "notReply": [
+       "(?i)dashboard",
        "(?i)scrivimi i piatti per portata"
       ]
      }
@@ -732,7 +733,7 @@
      "Drinks"
     ],
     "menuPresent": [
-     "Menu Giorno"
+     "Menu del giorno"
     ]
    }
   }

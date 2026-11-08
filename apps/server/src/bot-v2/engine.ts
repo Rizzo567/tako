@@ -116,6 +116,7 @@ export function afterItems(snap:Snapshot,actions:MenuAction[]):MenuRef[]{
   else if(a.kind==='available')out=out.map(r=>r.id===x.id?{...r,available:!!x.value}:r)
   else if(a.kind==='price')out=out.map(r=>r.id===x.id?{...r,price:x.price}:r)
   else if(a.kind==='rename')out=out.map(r=>r.id===x.id?{...r,name:x.name}:r)
+  else if(a.kind==='move'){const sec=snap.sections.find(s=>s.id===x.sectionId);if(sec)out=out.map(r=>r.id===x.id?{...r,sectionId:sec.id,section:sec.name,menu:sec.menu}:r)} // 08/11: spostamento dello stesso piatto
   else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(!sec)continue
    const item:MenuRef={id:newId(a.sectionId,a.name),name:a.name,price:a.price,available:true,hidden:false,menu:sec.menu,section:sec.name,sectionId:sec.id}
    let at=a.afterId?out.findIndex(r=>r.id===a.afterId):-1
@@ -447,7 +448,14 @@ function findDish0(said:string,items:MenuRef[],inner=false):MenuRef[]{
  // solo parole di almeno 4 lettere e non generiche (pasta, insalata, patate…), tutte nel nome; più piatti → la domanda «quale?» di sempre.
  // `inner` = seconda passata dei chiamanti, DOPO che il nome dall'inizio non ha trovato niente in nessun perimetro
  if(!inner||!s.every(w=>w.length>=4&&!GENERIC_W.has(w)))return[]
- return items.filter(r=>{const n=sig(r.name);return n.length>s.length&&s.every(w=>n.some(x=>sEq(w,x)))})}
+ return items.filter(r=>{const n=sig(r.name.replace(/\([^)]*\)/g,' '));return n.length>s.length&&s.every(w=>n.some(x=>sEq(w,x)))})} // rev. v251 A4: mai per una parola fra parentesi (ingredienti)
+/** 08/11 (vocali): un solo piatto in carta con una parola uguale a quella detta tranne la PRIMA lettera, fra consonanti simili (f/p, b/v, t/d, c/g, s/z, m/n, l/r) */
+const SIMF=['pbfv','td','cgkq','sz','mn','lr'],simF=(a:string,b:string)=>a!==b&&SIMF.some(g=>g.includes(a)&&g.includes(b))
+function voiceNear(said:string,items:MenuRef[]):MenuRef|null{
+ const ws=sig(said).filter(w=>w.length>=5);if(!ws.length||findDish(said,items).length)return null
+ const hit=(w:string,n:string[])=>n.some(d=>d.length===w.length&&simF(w[0]!,d[0]!)&&d.slice(1)===w.slice(1))
+ const hs=items.filter(r=>{const n=sig(r.name);return ws.some(w=>hit(w,n))&&ws.every(w=>n.includes(w)||hit(w,n))})
+ const names=[...new Set(hs.map(h=>plain(h.name)))];return names.length===1&&hs.length===1?hs[0]!:null}
 const GENERIC_W=new Set('pasta pizza pizze insalata insalate piatto piatti menu casa misto mista misti miste fritto fritti fritta salsa sugo crema carne pesce verdure verdura formaggi formaggio mare terra forno griglia stagione panna pomodoro pomodori pomodorini patate olio burro riso brodo zuppa torta dolce primo secondo contorno antipasto antipasti primi secondi contorni dolci porzione mezza mezzo grande piccola piccolo media medio della alla'.split(' '))
 /** Riscontro solo per refuso (non per nome intero né per inizio del nome con parole uguali/stessa radice). */
 const typoOnly=(item:MenuRef,said:string):boolean=>{const sn=sig(item.name),ok=(t:string)=>sig(t).every((w,k)=>sn[k]!==undefined&&(w===sn[k]||stem(w)===stem(sn[k]!)))
@@ -459,7 +467,7 @@ function dishScopes(pick:MenuPick,snap:Snapshot,keep:Keep):MenuRef[][]{
  out.push(snap.items) // omonimi in più Menu senza Menu detto → domanda (mai il Menu fisso a ipotesi)
  return out}
 /** Piatti da togliere: uno per nome detto; omonimi o refuso → `ask_dish`. */
-function resolveOuts(intent:Extract<Intent,{kind:'swap'|'remove'|'rename'}>,said:string[],snap:Snapshot,keep:Keep,forced:Record<string,string>):{hits:MenuRef[],notFound:string[]}|{ask:Cmd}{
+function resolveOuts(intent:Extract<Intent,{kind:'swap'|'remove'|'rename'|'move_dish'}>,said:string[],snap:Snapshot,keep:Keep,forced:Record<string,string>):{hits:MenuRef[],notFound:string[]}|{ask:Cmd}{
  const scopes=dishScopes(intent.menu,snap,keep),hits:MenuRef[]=[],notFound:string[]=[]
  for(const s of said){const k=plain(s),fs=(forced[k]??'').split(',').map(id=>snap.items.find(r=>r.id===id)).filter((r):r is MenuRef=>!!r)
   if(fs.length){hits.push(...fs);continue} // «tutti» = tutti gli omonimi proposti
@@ -473,7 +481,10 @@ function resolveOuts(intent:Extract<Intent,{kind:'swap'|'remove'|'rename'}>,said
 /** 07/11 (Ale): «rinomina X in Y» = azione `rename` sullo stesso piatto. X si risolve come «togli X» (omonimi/refusi → domanda); Y già in carta nello stesso Menu → niente. */
 function cmdRename(intent:Extract<Intent,{kind:'rename'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>):Cmd{
  if(!plain(intent.name)||!plain(intent.newName))return res(R.RENAME_DISH)
- const r=resolveOuts(intent,[intent.name],snap,keep,forced);if('ask' in r)return r.ask
+ const r=resolveOuts(intent,[intent.name],snap,keep,forced)
+ // 08/11 (Manuel a voce: «il triplo si deve chiamare Smash Monster»): un piatto solo trovato per parola o per refuso → «Rinomino *X* in *Y*?» (mai «per toglierlo»)
+ if('ask' in r){const st=r.ask.state as any;if(st?.kind==='ask_dish'&&st.options?.length===1){const h=snap.items.find(x=>x.id===st.options[0]);if(h)return{...r.ask,reply:R.renameTypo(h.name,dishName(intent.newName,vocabOf(snap)),h.menu,h.section)}}
+  if(st?.kind==='ask_dish')return{...r.ask,reply:r.ask.reply.replace(/^Quale (.+?) tolgo\?/,'Quale $1 rinomino?')};return r.ask} // rev. v251 M10
  if(r.notFound.length)return res(R.dishNotFound(r.notFound,null))
  const h=r.hits[0]!,menu=snap.menus.find(m=>m.name===h.menu);if(!h||!menu)return res(R.notUnderstood(ctxName(snap)))
  const newName=dishName(intent.newName,vocabOf(snap))
@@ -482,7 +493,54 @@ function cmdRename(intent:Extract<Intent,{kind:'rename'}>,snap:Snapshot,keep:Kee
  if(!sameName(h.name,newName)||h.name!==newName){actions.push({kind:'rename',id:h.id,name:newName} as MenuAction);lines.push(R.renamed(h.name,newName,h.menu,h.section))}
  if(intent.price!==undefined&&!isFixed(menu)&&Number(h.price)!==intent.price){actions.push({kind:'price',id:h.id,price:intent.price});lines.push(R.priceSet(newName,intent.price))}
  if(!actions.length)return res(R.sameDish([h.name]))
+ // rev. v251 B2: «chiamalo Y» / «si deve chiamare Y» (vuol dire anche telefonare): prima sì/no col nome vero
+ if(intent.confirm&&!confirmed(intent)&&!forced[plain(intent.name)])return askConfirm({...intent,name:h.name,menu:{id:menu.id}},R.renameTypo(h.name,newName,h.menu,h.section),keep)
  return res(R.join([...lines,R.UNDO_TAIL]),IDLE,{actions})}
+/** 08/11 (Manuel a voce su Panuzza's: «Panino vegetariano mettilo in smash burger», «ti ho chiesto di metterlo negli smash burger»): lo STESSO piatto passa
+ * in un altro sottomenu del suo Menu (azione `move`: prezzo, foto, descrizione e traduzioni restano). Senza nome = il piatto appena creato (uno solo).
+ * Piatto trovato per parola o refuso → domanda sì/no; sottomenu che non c'è → elenco dei sottomenu; già lì → niente. */
+/** rev. v251: «Quali piatti sposto?» con un esempio dal menu del locale (mai «tagliata» dove non c'è) */
+function whichMove(snap:Snapshot):string{if(snap.items.some(x=>plain(x.name).split(' ').includes('tagliata')))return R.WHICH_MOVE
+ const d=shortDish(snap),it=d?snap.items.find(x=>x.name===d):undefined,to=it?snap.sections.find(x=>x.menu===it.menu&&x.id!==it.sectionId):undefined
+ return d&&to?R.whichMoveFor(d.toLocaleLowerCase('it'),to.name):R.WHICH_MOVE}
+function cmdMoveDish(intent:Extract<Intent,{kind:'move_dish'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>):Cmd{
+ let h:MenuRef|undefined
+ if(!intent.name){const rc=snap.recent,cs=rc&&snap.now-rc.at<=HISTORY_MS?rc.created:[]
+  const cur=[...new Map(cs.map(c=>snap.items.find(i=>i.sectionId===c.secId&&plain(i.name)===plain(c.name)&&!i.hidden)).filter((x):x is MenuRef=>!!x).map(x=>[x.id,x])).values()]
+  if(cur.length!==1)return res(whichMove(snap));h=cur[0]!}
+ else{const r=resolveOuts(intent,[intent.name],snap,keep,forced)
+  if('ask' in r){const st=r.ask.state as any;if(st?.kind==='ask_dish'&&st.options?.length===1){const x=snap.items.find(i=>i.id===st.options[0]);if(x)return{...r.ask,reply:R.moveTypo(x.name,x.menu,x.section,intent.section)}}
+   if(st?.kind==='ask_dish')return{...r.ask,reply:r.ask.reply.replace(/^Quale (.+?) tolgo\?/,'Quale $1 sposto?')};return r.ask}
+  if(r.notFound.length)return res(R.dishNotFound(r.notFound,null));h=r.hits[0]}
+ if(!h)return res(whichMove(snap))
+ const menu=snap.menus.find(m=>m.name===h!.menu);if(!menu)return res(R.notUnderstood(ctxName(snap)))
+ const secs=secsOf(snap,menu),to=secOf(intent.section,secs)??secs.find(x=>sameSection(x.name,intent.section))??null
+ if(!to)return res(R.unknownSection([intent.section],menu.name,secs.map(x=>x.name)))
+ if(to.id===h.sectionId)return res(R.alreadyIn(h.name,to.name),IDLE,{ctxMenuId:menu.id})
+ return res(R.join([R.dishMoved(h.name,h.section??'',to.name),R.UNDO_TAIL]),IDLE,{actions:[{kind:'move',id:h.id,sectionId:to.id} as MenuAction],ctxMenuId:menu.id})}
+/** 08/11 (Manuel a voce: «abbassa tutti i panini di un euro»; scelta delegata: proposta con l'elenco e conferma). Solo alla carta, solo un sottomenu
+ * che c'è, solo un importo chiaro; mai un prezzo sotto 0,50 €. Sempre con conferma (`confirmed` = il «sì» detto alla domanda). */
+function cmdPriceShift(intent:Extract<Intent,{kind:'price_shift'}>,snap:Snapshot,keep:Keep):Cmd{
+ const d=Math.round(intent.delta*100)/100;if(!d||!Number.isFinite(d)||Math.abs(d)>50)return res(R.SHIFT_HOW)
+ if(!snap.sections.some(x=>plain(x.name)===plain(intent.section)||secMatch(x.name,plain(intent.section))||sameSection(x.name,intent.section))&&findDish(intent.section,snap.items).length)return res(R.SHIFT_ONE) // rev. v251: «aumenta la margherita di un euro»
+ const mr=resolveMenu(intent.menu,snap,{sections:[intent.section],ctxMenuId:ctxMenu(keep)})
+ if(mr.kind==='ask')return askMenuState(intent,mr.options,keep)
+ const m=mr.kind==='one'?mr.menu:!intent.menu&&snap.menus.length===1?snap.menus[0]!:null;if(!m)return menuNotFound(snap)
+ if(isFixed(m))return res(R.FIXED_NO_PRICE)
+ const sec=secOf(intent.section,secsOf(snap,m))??secsOf(snap,m).find(x=>sameSection(x.name,intent.section))??null
+ if(!sec)return res(findDish(intent.section,itemsOf(snap,m)).length?R.SHIFT_ONE:R.unknownSection([intent.section],m.name,secsOf(snap,m).map(x=>x.name)))
+ const its=itemsOf(snap,m).filter(i=>i.sectionId===sec.id&&!i.hidden&&Number(i.price)>0)
+ if(!its.length)return res(R.SHIFT_HOW)
+ const all=its.map(i=>({it:i,to:Math.round((Number(i.price)+d)*100)/100})),low=all.filter(r=>r.to<0.5),rows=all.filter(r=>r.to>=0.5) // i supplementi da 0,50 € non vanno a zero: restano com'erano, e si dice
+ if(!rows.length)return res(R.shiftTooLow(sec.name,low.map(r=>r.it.name)))
+ if(!confirmed(intent))return askConfirm({...intent,menu:{id:m.id}},R.confirmShift(sec.name,m.name,d,rows.map(r=>({name:r.it.name,from:Number(r.it.price),to:r.to})),low.map(r=>r.it.name)),keep)
+ return res(R.join([R.shiftDone(sec.name,d,rows.length),R.UNDO_TAIL]),IDLE,{actions:rows.map(r=>({kind:'price',id:r.it.id,price:r.to}) as MenuAction),ctxMenuId:m.id})}
+/** 08/11 (Manuel: «no scherzo, volevo fare solo la 1 e la 3» subito dopo un piano): rimette com'erano i passi non voluti. Sempre con conferma. */
+function cmdPlanRevert(intent:Extract<Intent,{kind:'plan_revert'}>,snap:Snapshot,keep:Keep):Cmd{
+ const ids=new Set(snap.items.map(i=>i.id)),acts=intent.actions.filter(a=>!('id' in a)||ids.has(String((a as any).id)))
+ if(!acts.length)return res(R.NOTHING_TO_DO)
+ if(!confirmed(intent))return askConfirm(intent,R.confirmRevert(intent.lines),keep)
+ return res(R.join([R.revertDone(intent.lines),R.UNDO_TAIL]),IDLE,{actions:acts})}
 function cmdSwap(intent:Extract<Intent,{kind:'swap'|'remove'}>,snap:Snapshot,keep:Keep,forced:Record<string,string>):Cmd{
  const outs=intent.kind==='swap'?intent.out:intent.names,ins=intent.kind==='swap'?intent.in.filter(n=>plain(n)):[]
  if(!outs.some(n=>plain(n)))return res(R.notUnderstood(ctxName(snap)))
@@ -553,6 +611,8 @@ function cmdPrice(intent:Extract<Intent,{kind:'price'}>,snap:Snapshot,keep:Keep=
  if(f.length)return res(R.join([R.priceSetWhere(f,intent.price),R.UNDO_TAIL]),IDLE,{actions:f.map(h=>({kind:'price',id:h.id,price:intent.price}) as MenuAction)})
  const cx=ctxMenuOf(snap,keep),hs0=dishHits(intent.name,intent.menu,snap,m=>!isFixed(m),cx&&!isFixed(cx)?cx:null),inner=lastInner,byCtx=lastByCtx,hs=hs0.filter(h=>snap.menus.some(m=>m.name===h.menu&&!isFixed(m))),vis=hs.filter(h=>!h.hidden),use=vis.length?vis:hs
  if(!use.length&&hs0.length)return res(R.FIXED_NO_PRICE) // §1.11 / §7.27: il prezzo è delle opzioni, non dei piatti
+ // 08/11 (Manuel a voce: «Forchetta, mettila 9 euro» = Porchetta): nei vocali la prima lettera sentita male → «Intendi *Porchetta…* a 9 €?», mai scritto da solo
+ if(!use.length&&snap.voice){const vn=voiceNear(intent.name,snap.items.filter(h=>!h.hidden&&snap.menus.some(m=>m.name===h.menu&&!isFixed(m))));if(vn){const m=snap.menus.find(x=>x.name===vn.menu);return askConfirm({...intent,name:vn.name,menu:{id:m?.id??''}},R.priceTypo(vn.name,vn.menu,vn.section,intent.price),keep)}}
  if(!use.length)return res(R.dishNotFound([intent.name],null))
  // 06/11 (rev. 6 A2): omonimi → domanda con numeri e «tutti» (la scheda del prezzo resta parcheggiata), mai «riscrivimi il nome intero»
  if(use.length>1){const opts=use.slice(0,4);return res(R.priceWhich(intent.name,opts,intent.price),{kind:'ask_dish',text:park(intent,keep),word:k,options:opts.map(h=>h.id),forced:{}})}
@@ -568,6 +628,7 @@ function cmdAvailability(intent:Extract<Intent,{kind:'availability'}>,snap:Snaps
   const hs0=dishHits(intent.name,intent.menu??null,snap,()=>false,c),inner=lastInner,vis=hs0.filter(h=>!h.hidden);hs=vis.length?vis:hs0
   // 06/11 (rev. 6 A11): «sono finiti i churros, l'apple pie e la mini sacher» = una disponibilità per piatto
   if(!hs.length){const multi=splitDishNames(intent.name,snap,intent.menu??null,c);if(multi)return availabilityMany(multi,intent,snap,keep)}
+  if(!hs.length&&snap.voice){const vn=voiceNear(intent.name,snap.items.filter(h=>!h.hidden));if(vn)return res(R.availTypo(vn.name,vn.menu,vn.section,intent.available),{kind:'ask_dish',text:park(intent,keep),word:k,options:[vn.id],forced})} // 08/11: prima lettera sentita male, a voce
   if(!hs.length)return res(R.dishNotFound([intent.name],null))
   // 06/11 (rev. 6 B4): trovato solo per parola interna o per una lettera di differenza («la sprite è finita» → SPRITZ): si chiede
   if((inner||typoOnly(hs[0]!,intent.name))&&hs.length===1){const h=hs[0]!;return res(R.availTypo(h.name,h.menu,h.section,intent.available),{kind:'ask_dish',text:park(intent,keep),word:k,options:[h.id],forced})}
@@ -661,6 +722,47 @@ function cmdMenuOrder(intent:Extract<Intent,{kind:'menu_order'}>,snap:Snapshot,k
  const m=mr.menu,total=snap.menus.length,position=intent.position==='last'?total:Math.max(1,Math.min(intent.position,total))
  const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Europe/Rome'}).format(new Date(snap.now)))||12
  return res(R.menuMoved(m.name,position,total,!snap.manualOrder,m.active===false),IDLE,{actions:[{kind:'move_menu',menuId:m.id,name:m.name,position,hour} as MenuAction],ctxMenuId:m.id})}
+// 08/11 (Manuel, Panuzza's): «rinomina il sottomenu X in Y». X = sottomenu vero, titolo automatico della pagina pubblica (design.groupLabels) o Menu,
+// in quest'ordine (con «menu» detto: prima i Menu). Scrive subito come la rinomina di un piatto; stesso nome → niente; nome già usato → niente.
+function cmdRenameGroup(intent:Extract<Intent,{kind:'rename_group'}>,snap:Snapshot,keep:Keep):Cmd{
+ // rev. v251 B3: rinomina letta senza «rinomina / cambia il nome» → la stessa risposta diventa una domanda sì/no (niente scritture prima del «sì»)
+ const c=renameGroup0(intent,snap,keep)
+ if(intent.confirm&&!confirmed(intent)&&c.actions.length)return askConfirm(intent,R.confirmStructRename(c.reply.replace(/^\*Rinominato\*\n\n/,'')),keep)
+ return c}
+function renameGroup0(intent:Extract<Intent,{kind:'rename_group'}>,snap:Snapshot,keep:Keep):Cmd{
+ const to=intent.to.trim(),f=plain(intent.from);if(!plain(to)||!f)return res(R.RENAME_STRUCT_HOW)
+ let scopeMenu:RuleMenu|null=null
+ if(intent.menu){const mr=resolveMenu(intent.menu,snap,{ctxMenuId:ctxMenu(keep)});if(mr.kind==='one')scopeMenu=mr.menu}
+ const secs=snap.sections.filter(s=>!scopeMenu||s.menu===scopeMenu.name),labels=snap.groupLabels??{}
+ let secHits=secs.filter(s=>plain(s.name)===f);if(!secHits.length)secHits=secs.filter(s=>sameSection(s.name,intent.from))
+ const shownOf=(title:string)=>labels[title]||title
+ const titles=snap.manualOrder?[]:[...new Set(secs.flatMap(s=>s.pub?[s.pub]:[]))]
+ let groupHits=titles.filter(g=>plain(shownOf(g))===f||plain(g)===f);if(!groupHits.length)groupHits=titles.filter(g=>sameSection(shownOf(g),intent.from))
+ const menuHits=(scopeMenu?[scopeMenu]:snap.menus).filter(m=>plain(m.name)===f||plain(m.name)==='menu '+f||plain(m.name).replace(/^menu\s+/,'')===f.replace(/^menu\s+/,''))
+ // 08/11: «rinomina il menu pranzo in …» con «pranzo» = alias del Menu Giorno (stessa regola del PDF / svuota)
+ if(!menuHits.length&&intent.scope==='menu'){const mr=resolveMenu({alias:f.replace(/^menu\s+(?:del\s+|di\s+|della\s+)?/,'')},snap);if(mr.kind==='one')menuHits.push(mr.menu)}
+ const doSection=():Cmd|null=>{if(!secHits.length)return null
+  const menus=[...new Set(secHits.map(s=>s.menu))];if(menus.length>1){const opts=snap.menus.filter(m=>menus.includes(m.name));return askMenuState(intent,opts,keep)}
+  const s=secHits[0]!,mid=snap.menus.find(m=>m.name===s.menu)?.id
+  if(s.name===to)return res(R.structSame('sottomenu',to),IDLE,mid?{ctxMenuId:mid}:{})
+  const twin=snap.sections.find(x=>x.menu===s.menu&&x.id!==s.id&&sameSection(x.name,to));if(twin)return res(R.structTaken(twin.name,s.menu),IDLE,mid?{ctxMenuId:mid}:{})
+  const actions:MenuAction[]=[{kind:'rename_section',sectionId:s.id,name:to,before:s.name} as MenuAction]
+  // il titolo della pagina È il nome di questo sottomenu (unico dentro): cambia anche quello, se no i clienti vedrebbero il nome vecchio
+  if(!snap.manualOrder&&s.pub&&plain(shownOf(s.pub))===plain(s.name)&&snap.sections.filter(x=>x.menu===s.menu&&x.pub===s.pub).length===1)actions.push({kind:'set_group_label',key:s.pub,name:to,before:shownOf(s.pub)} as MenuAction)
+  return res(R.sectionRenamed(s.name,to,s.menu),IDLE,{actions,...(mid?{ctxMenuId:mid}:{})})}
+ const doGroup=():Cmd|null=>{if(groupHits.length!==1)return null
+  const g=groupHits[0]!,before=shownOf(g),members=secs.filter(s=>s.pub===g).map(s=>s.name)
+  if(before===to)return res(R.structSame('titolo',to))
+  const reset=plain(to)===plain(g)
+  return res(reset?R.groupReset(before,g):R.groupRenamed(before,to,members),IDLE,{actions:[{kind:'set_group_label',key:g,name:reset?'':to,before} as MenuAction]})}
+ const doMenu=():Cmd|null=>{if(menuHits.length!==1)return null
+  const m=menuHits[0]!;if(m.name===to)return res(R.structSame('Menu',to),IDLE,{ctxMenuId:m.id})
+  if(snap.menus.some(x=>x.id!==m.id&&plain(x.name)===plain(to)))return res(R.menuTaken(to),IDLE,{ctxMenuId:m.id})
+  return res(R.menuRenamed(m.name,to),IDLE,{actions:[{kind:'rename_menu',menuId:m.id,name:to,before:m.name} as MenuAction],ctxMenuId:m.id})}
+ const order=intent.scope==='menu'?[doMenu,doSection,doGroup]:intent.scope==='group'?[doGroup,doSection,doMenu]:[doSection,doGroup,doMenu]
+ for(const step of order){const c=step();if(c)return c}
+ const names=[...new Set([...secs.map(s=>s.name),...titles.map(shownOf)])].slice(0,14)
+ return res(R.structNotFound(intent.from,names))}
 function execDeleteMenu(m:RuleMenu,snap:Snapshot):Cmd{
  const n=itemsOf(snap,m).length,secs=secsOf(snap,m)
  return res(R.join([R.menuDeleted(m.name,n,secs.map(s=>s.name)),R.UNDO_TAIL]),IDLE,{actions:[{kind:'delete_menu',menuId:m.id,name:m.name,withItems:true,items:n}],wrote:{menuId:m.id,secIds:secs.map(s=>s.id)}})}
@@ -720,6 +822,8 @@ function restoreVisible(names:string[],prices:Map<string,string>,pick:MenuPick,s
 const menuOfItem=(snap:Snapshot,h:MenuRef):RuleMenu=>snap.menus.find(m=>m.name===h.menu)??{name:h.menu} as RuleMenu
 /** «cambiamo il menu cena di stasera» e simili (`other` che nomina un Menu): guida fissa (§7.7), nessuna azione. */
 const WAIT=/^(?:(?:ok|okay|va bene|si|allora)\s+)?(?:un attimo|un momento|attimo|momento|aspetta|aspettami|arrivo|ora te li (?:mando|scrivo)|adesso te li (?:mando|scrivo)|te li (?:mando|scrivo)(?: dopo| tra poco)?|dopo|ci penso|fammi pensare|tra poco|fra poco)(?:\s+(?:e|che)\s+.*)?$/
+/** il piatto col nome più corto (≤3 parole) del locale: per gli esempi dei messaggi di aiuto (08/11: mai «Tagliata» dove non c'è) */
+const shortDish=(snap:Snapshot)=>snap.items.filter(i=>!i.hidden&&plain(i.name).length>=4&&/^[\p{L} ']+$/u.test(i.name.trim())&&plain(i.name).split(' ').length<=3).sort((a,b)=>a.name.length-b.name.length)[0]?.name??null
 function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP,keep:Keep=null):Cmd{const p=plain(text)
  // «rimettilo/rimettila/rimettili»: l'ultimo piatto tolto (rete sotto il lettore)
  if(/^(?:(?:ok|si|allora|no)\s+)?(?:rimett\w*l[oaie]|rimett\w*l[oaie] (?:pure|dai|subito)|mettil[oaie] di nuovo)$/.test(p)){const lastOwner=[...snap.history].filter(t=>t.role==='owner'&&plain(t.text)!==p).sort((x,y)=>y.at-x.at)[0]
@@ -728,7 +832,11 @@ function cmdOther(text:string,snap:Snapshot=EMPTY_SNAP,keep:Keep=null):Cmd{const
  if(WAIT.test(p)){const nc=keep?.kind==='names_ctx'?keep:null,m=nc&&menuById(snap,nc.menuId)
   return res(nc&&m?R.waitingFor(secName(snap,nc.secId),m.name):R.WAITING)}
  // 07/11 (Ale): «cambia il nome del piatto», «rinomina un piatto» senza dire quale → come si fa (R.RENAME_DISH); Menu/sottomenu → dashboard
- if(/\b(?:rinomin\w*|cambi\w* (?:il |anche il )?nome|cambia\w* nome|nome del (?:menu|sottomenu)|chiamar\w*|chiamal\w*)\b/.test(p))return res(/\b(?:menu|sottomenu|sezion\w*|categori\w*|portat\w*|primi|secondi|contorni|antipasti|dolci|bevande|pizze|insalate|panini|dessert)\b/.test(p)||snap.sections.some(x=>(' '+p+' ').includes(' '+plain(x.name)+' '))?R.RENAME_DASHBOARD:R.RENAME_DISH) // 07/11 rev. A6: senza Menu/sottomenu si parla di un piatto
+ if(/\b(?:rinomin\w*|cambi\w* (?:il |anche il )?nome|cambia\w* nome|nome del (?:menu|sottomenu)|chiamar\w*|chiamal\w*)\b/.test(p)){
+  // 08/11 (Manuel: «Lo Smash Burger Triplo si deve chiamare Smash Monster» → «si fa dalla dashboard»): un PIATTO nominato vince sul sottomenu che è l'inizio del suo nome
+  const dishSaid=snap.items.some(x=>plain(x.name).split(' ').length>=2&&(' '+p+' ').includes(' '+plain(x.name)+' '))||snap.items.some(x=>{const n=plain(x.name);return snap.sections.some(sc=>(' '+p+' ').includes(' '+plain(sc.name)+' ')&&n.startsWith(plain(sc.name)+' ')&&n.split(' ').slice(plain(sc.name).split(' ').length).some(w=>w.length>=4&&(' '+p+' ').includes(' '+w+' ')))})
+  const ex=snap.items.some(x=>plain(x.name).split(' ').includes('tagliata'))?null:shortDish(snap)
+  return res(!dishSaid&&(/\b(?:menu|sottomenu|sezion\w*|categori\w*|portat\w*|primi|secondi|contorni|antipasti|dolci|bevande|pizze|insalate|panini|dessert)\b/.test(p)||snap.sections.some(x=>(' '+p+' ').includes(' '+plain(x.name)+' ')))?R.RENAME_STRUCT_HOW:ex?R.renameDishHow(ex):R.RENAME_DISH)} // 07/11 rev. A6: senza Menu/sottomenu si parla di un piatto
  if(YESTERDAY.test(p)&&/\b(?:rimett\w*|torn\w*|ieri)\b/.test(p))return res(R.NO_YESTERDAY)
  {const ms=menusIn(text,snap.menus);if(ms.length===1&&/\b(?:cambi\w*|modific\w*|aggiorn\w*|rifacciamo|rifare|facciamo|sistem\w*|prepar\w*)\b/.test(p)){
    // 07/11 (Luisa a voce «Modifica contorni menù cena»): col sottomenu detto si aspettano i piatti di quel sottomenu (names_ctx): «Catalogna lessa, patate al forno» va nei Contorni
@@ -753,6 +861,10 @@ function command(intent:Intent,snap:Snapshot,keep:Keep,forced:Record<string,stri
   case 'create_menu':return cmdCreateMenu(intent,snap,keep)
   case 'menu_visible':return cmdMenuVisible(intent,snap,keep)
   case 'menu_order':return cmdMenuOrder(intent,snap,keep)
+  case 'rename_group':return cmdRenameGroup(intent,snap,keep)
+  case 'move_dish':return cmdMoveDish(intent,snap,keep,forced)
+  case 'price_shift':return cmdPriceShift(intent,snap,keep)
+  case 'plan_revert':return cmdPlanRevert(intent,snap,keep)
   case 'no':return res(R.NO_IDLE)
   case 'yes':{const rc=snap.recent;if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){
    // solo l'ultimo gruppo: i piatti creati in coda con lo stesso Menu, nei sottomenu che quel Menu ha ancora
@@ -900,13 +1012,13 @@ function answerAsk(state:Ask,intent:Intent,snap:Snapshot):StepResult|null{
   const o=opts.filter(r=>sameName(r.name,intent.text));if(o.length===1)pick=o[0]!.id
   else{const ex=snap.items.filter(r=>sameName(r.name,intent.text)&&!r.hidden);if(ex.length===1)pick=ex[0]!.id}}
  if(!pick)return null
- if(!parked||(parked.intent.kind!=='swap'&&parked.intent.kind!=='remove'&&parked.intent.kind!=='rename'&&parked.intent.kind!=='availability'&&parked.intent.kind!=='price'))return res(R.notUnderstood(ctxName(snap)))
+ if(!parked||(parked.intent.kind!=='swap'&&parked.intent.kind!=='remove'&&parked.intent.kind!=='rename'&&parked.intent.kind!=='move_dish'&&parked.intent.kind!=='availability'&&parked.intent.kind!=='price'))return res(R.notUnderstood(ctxName(snap)))
  return finish(command(parked.intent,snap,keep,{...state.forced,[state.word]:pick}),keep,snap)}
 
 // ---------- passo ----------
 /** Un messaggio: prima RISPOSTA allo stato in sospeso, altrimenti COMANDO nuovo. Puro: nessun I/O. */
 // ---------- §7.25: niente scritture dirette da Haiku ----------
-const WRITES=new Set(['list','swap','remove','rename','clear','price','availability','correction','restore','create_menu','menu_visible'])
+const WRITES=new Set(['list','swap','remove','rename','rename_group','clear','price','availability','correction','restore','create_menu','menu_visible'])
 const asRules=(i:Intent):Intent=>({...i,source:'rules',confidence:1})
 /** Una scheda di Haiku che scriverebbe: l'elenco e la sostituzione diventano proposta; il resto una domanda «…? Rispondi *sì*». */
 function gated(intent:Intent,snap:Snapshot,keep:Keep):Cmd{
@@ -935,29 +1047,33 @@ function recentOf(actions:MenuAction[],snap:Snapshot):StepResult['recent']{
   if(a.kind==='delete'){const it=snap.items.find(i=>i.id===x.id);if(!it||!it.sectionId)continue;const e={name:it.name,secId:it.sectionId}
    const k=created.findIndex(c=>same(c,e));if(k>=0)created.splice(k,1)
    if(!removed.some(r=>same(r,e)))removed.push({...e,menuId:menuIdOf(it.menu),price:it.price})}
+  else if(a.kind==='move'){const it=snap.items.find(i=>i.id===x.id),sec=snap.sections.find(s=>s.id===x.sectionId);if(!it||!sec)continue;created.forEach((c,k)=>{if(c.secId===it.sectionId&&plain(c.name)===plain(it.name))created[k]={...c,secId:sec.id,menuId:menuIdOf(sec.menu)}})} // rev. v251: lo spostamento tiene i piatti fra quelli appena scritti
   else if(a.kind==='create'){const sec=snap.sections.find(s=>s.id===a.sectionId);if(!sec)continue;const e={name:a.name,secId:sec.id}
    const k=removed.findIndex(r=>same(r,e));if(k>=0)removed.splice(k,1)
    // `at` per voce (campo in più, da aggiungere al contratto): serve a riconoscere l'ultimo gruppo scritto (§7.37)
    if(!created.some(c=>same(c,e)))created.push({...e,menuId:menuIdOf(sec.menu),at:snap.now} as typeof created[number])}}
  // 06/11 (RL4-9 col v3): una scrittura senza tolti né creati (un prezzo, un finito) NON rinfresca `recent`: il piatto tolto prima non diventa
  // «tolto con l'ultima scrittura» (prima «metti whisky» dopo «caffè a 2» lo rimetteva, o «rimettilo» annullava il prezzo)
- if(!actions.some(a=>a.kind==='delete'||a.kind==='create'))return undefined
+ if(!actions.some(a=>a.kind==='delete'||a.kind==='create'||a.kind==='move'))return undefined
  return removed.length||created.length?{removed,created}:undefined}
 // ---------- §7.31–33 ----------
 const confirmed=(i:Intent)=>!!(i as {confirmed?:boolean}).confirmed
 function askConfirm(intent:Intent,question:string,keep:Keep):Cmd{const st:State={kind:'ask_confirm',intent:{...intent,confirmed:true,confidence:1,source:'rules'} as unknown as Intent,question};if(keep)st.prev=keep;return res(question,st)}
 /** «no erano i primi», «era il menu pranzo»: i piatti appena creati (`snap.recent`) si spostano, sempre con conferma. */
 function cmdMove(intent:Extract<Intent,{kind:'move_recent'}>,snap:Snapshot,keep:Keep):Cmd{
- const rc=snap.recent;if(!rc||snap.now-rc.at>HISTORY_MS||!rc.created.length)return res(R.WHICH_MOVE)
+ const rc=snap.recent;if(!rc||snap.now-rc.at>HISTORY_MS||!rc.created.length)return res(whichMove(snap))
  const cur=rc.created.map(c=>snap.items.find(i=>i.sectionId===c.secId&&plain(i.name)===plain(c.name)&&!i.hidden)).filter((x):x is MenuRef=>!!x)
- if(!cur.length)return res(R.WHICH_MOVE)
+ if(!cur.length)return res(whichMove(snap))
  const fromMenu=snap.menus.find(m=>m.name===cur[0]!.menu)!;let toMenu=fromMenu
  if(intent.menu){const r=resolveMenu(intent.menu,snap,{sections:intent.section?[intent.section]:[]});if(r.kind==='ask')return askMenuState(intent,r.options,keep);if(r.kind==='none')return menuNotFound(snap);toMenu=r.menu}
  const tsecs=secsOf(snap,toMenu),moves=cur.map(it=>({it,to:intent.section?secOf(intent.section,tsecs):tsecs.find(s=>s.name===it.section)??tsecs.find(s=>sameSection(s.name,it.section??''))??null}))
  if(moves.some(m=>!m.to))return res(R.unknownSection([intent.section??cur[0]!.section??''],toMenu.name,tsecs.map(s=>s.name)))
  const real=moves.filter(m=>m.to!.id!==m.it.sectionId);if(!real.length)return res(R.NOTHING_TO_DO)
+ // rev. v251: «mettilo nei X» (un piatto) con più piatti appena scritti → quale, mai tutti
+ if((intent as any).one&&real.length>1)return res(R.whichOneMove(real.map(m=>m.it.name),real[0]!.to!.name))
  if(!confirmed(intent))return askConfirm({...intent,menu:{id:toMenu.id}},R.confirmMove(real.map(m=>m.it.name),real[0]!.it.section??'',real[0]!.to!.name,fromMenu.name,toMenu.name),keep)
- const actions:MenuAction[]=[...real.map(m=>({kind:'delete',id:m.it.id,soft:true}) as MenuAction),...real.map(m=>({kind:'create',sectionId:m.to!.id,name:m.it.name,price:isFixed(toMenu)?0:m.it.price,description:null}) as MenuAction)]
+ // rev. v251: lo STESSO piatto (azione `move`: stesso id, finito/foto/descrizione/allergeni restano); in un Menu a prezzo fisso il prezzo va a 0 come prima
+ const actions:MenuAction[]=[...real.map(m=>({kind:'move',id:m.it.id,sectionId:m.to!.id}) as MenuAction),...(isFixed(toMenu)&&!isFixed(fromMenu)?real.filter(m=>Number(m.it.price)!==0).map(m=>({kind:'price',id:m.it.id,price:0}) as MenuAction):[])]
  const out:string[]=[]
  for(const m of [...new Set([fromMenu,toMenu])]){const ids=new Set(real.flatMap(x=>[x.it.sectionId??'',x.to!.id]).filter(id=>secsOf(snap,m).some(s=>s.id===id)));out.push(R.updatedTitle(m.name),...blocks(snap,m,actions,ids))}
  return res(R.join([...out,R.movedLine(real.map(m=>m.it.name)),R.UNDO_TAIL]),IDLE,{actions,wrote:{menuId:toMenu.id,secIds:real.map(m=>m.to!.id)}})}
@@ -970,6 +1086,12 @@ function cmdInfo(intent:Extract<Intent,{kind:'ask_info'}>,snap:Snapshot,keep:Kee
   const av=hs.filter(h=>h.available!==false);if(!av.length)return res(R.presenceSoldOut(hs[0]!.name,hs[0]!.section,hs[0]!.menu))
   const withPrice=(h:MenuRef)=>({...h,price:isFixed(menuOfItem(snap,h))?null:h.price}) // rev. 7 A4: il prezzo dei piatti alla carta
   return res(R.presenceYes(av.slice(0,3).map(withPrice),av.length>3))}
+ // 08/11 (Manuel a voce: «Cosa c'è nel menù stasera?»): il Menu intero con prezzi e finiti (non «cosa ho messo oggi»)
+ if(intent.what==='menu'){const mr=resolveMenu(intent.menu,snap,{ctxMenuId:ctxMenu(keep)})
+  const m=mr.kind==='one'?mr.menu:snap.menus.length===1?snap.menus[0]!:(menuById(snap,ctxMenu(keep))??historyMenu(snap))
+  if(!m){const opts=mr.kind==='ask'?mr.options:snap.menus;return askMenuState(intent,opts,keep)}
+  const fixed=isFixed(m),blocksOf=secsOf(snap,m).map(sc=>({sec:sc.name,rows:itemsOf(snap,m).filter(i=>i.sectionId===sc.id&&!i.hidden).map(i=>({name:i.name,price:fixed?null:Number(i.price),out:i.available===false}))})).filter(b=>b.rows.length)
+  return res(R.menuFull(m.name,blocksOf),IDLE,{ctxMenuId:m.id})}
  if(intent.what==='recent'){const rc=snap.recent
   if(rc&&snap.now-rc.at<=HISTORY_MS&&rc.created.length){const bySec=new Map<string,string[]>();for(const c of rc.created){const l=bySec.get(c.secId)??[];l.push(c.name);bySec.set(c.secId,l)}
    const order=snap.sections.map(x=>x.id),m=menuById(snap,rc.created[0]!.menuId)

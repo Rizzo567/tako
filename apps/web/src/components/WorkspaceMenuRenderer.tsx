@@ -89,13 +89,15 @@ export function WorkspaceMenuRenderer({menu:sourceMenu,design:d,onOpen,readOnly=
  const compactAgora=true
  // Ordine manuale (addendum 22/10): Menu nell'ordine del documento e pillole = Sottomenu veri. Assente = comportamento di prima.
  const manualOrder=d.manualOrder===true
- const allGroups=useMemo(()=>manualOrder?manualCategoryGroups(menu.sections):categoryGroups(menu.sections),[menu.sections,manualOrder])
+ // Titoli scelti dal titolare per i gruppi automatici (design.groupLabels, 08/11): solo il nome della pillola, ordine e id invariati. Ignorati con l'ordine manuale.
+ const groupLabels=manualOrder?undefined:d.groupLabels
+ const allGroups=useMemo(()=>manualOrder?manualCategoryGroups(menu.sections):categoryGroups(menu.sections,groupLabels),[menu.sections,manualOrder,groupLabels])
  const [category,setCategory]=useState(()=>resolveCategory(allGroups,readOnly?null:urlCategory())),[shown,setShown]=useState(category),[query,setQuery]=useState(''),[searchOpen,setSearchOpen]=useState(false),[headerHeight,setHeaderHeight]=useState(0),[scrolled,setScrolled]=useState(false),[indicator,setIndicator]=useState<{x:number;y:number;w:number;h:number;r:string;animate:boolean}|null>(null)
  const headerRef=useRef<HTMLElement>(null),navRef=useRef<HTMLElement>(null),listRef=useRef<HTMLDivElement>(null),pillRefs=useRef<Record<string,HTMLButtonElement|null>>({}),menuIdRef=useRef(menu.id),targetRef=useRef(category),shownRef=useRef(shown),leavingRef=useRef(shown),animRef=useRef<Animation|null>(null),phaseRef=useRef<'idle'|'exit'|'swap'|'enter'>('idle')
  targetRef.current=category;shownRef.current=shown
  const q=searchable(query.trim()),searching=!!q
  const sections=useMemo(()=>menu.sections.map(s=>({...s,items:s.items.filter(it=>!q||searchable(`${s.name} ${it.name} ${it.description||''} ${(it.tags||[]).join(' ')}`).includes(q))})).filter(s=>!q||s.items.length>0),[menu,q])
- const groups=useMemo(()=>searching?(manualOrder?manualCategoryGroups(sections):categoryGroups(sections)):allGroups,[searching,sections,allGroups,manualOrder])
+ const groups=useMemo(()=>searching?(manualOrder?manualCategoryGroups(sections):categoryGroups(sections,groupLabels)):allGroups,[searching,sections,allGroups,manualOrder,groupLabels])
  const visible=useMemo(()=>{if(onePage&&!searching){const byId=new Map(sections.map(s=>[s.id,s]));return groups.flatMap(g=>[g.id,...g.children.map(c=>c.id)]).map(id=>byId.get(id)).filter((s):s is typeof sections[number]=>!!s)}return pageSections(sections,shown,searching,!manualOrder)},[sections,shown,searching,manualOrder,onePage,groups])
  const rendered=visible.filter(s=>editing||d.showSubcategoryNavigation!==false||s.items.length>0)
  const writeUrl=(id:string|null,mode:'push'|'replace')=>{if(readOnly||typeof window==='undefined')return;try{const url=new URL(window.location.href);if(id)url.searchParams.set('cat',id);else url.searchParams.delete('cat');if(url.href!==window.location.href)window.history[mode==='push'?'pushState':'replaceState'](null,'',url.href)}catch{}}

@@ -31,7 +31,10 @@ export type StructAction=
  |{kind:'rename_section',sectionId:string,name:string,before?:string}
  // Prova dal vivo 21/10 sera («cambia il nome del menù da menù di verifica a menù di prova»): rinomina di un Menu (livello menus[]).
  |{kind:'rename_menu',menuId:string,name:string,before:string}
-export const STRUCT_KINDS=new Set(['delete','rename','move','create_section','rename_section','rename_menu','create_menu','delete_menu','delete_section','set_menu_active','move_menu','set_section_active','set_formula','delete_formula','set_menu_pricing'])
+ // 08/11 (Manuel, Panuzza's: «il sottomenu Secondi e panini rinominalo in Panini»): titolo di un gruppo AUTOMATICO della pagina pubblica
+ // (`design.groupLabels[key]`, key = titolo automatico di macroCategoryGroups). name='' = torna il titolo automatico.
+ |{kind:'set_group_label',key:string,name:string,before:string}
+export const STRUCT_KINDS=new Set(['delete','rename','move','create_section','rename_section','rename_menu','create_menu','delete_menu','delete_section','set_menu_active','move_menu','set_section_active','set_formula','delete_formula','set_menu_pricing','set_group_label'])
 export const isStructAction=(a:{kind:string}):a is StructAction=>STRUCT_KINDS.has(a.kind)
 
 const fold=(s:string)=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
@@ -86,13 +89,22 @@ export function applyStructAction(w:any,a:StructAction):string{
   const at=rank?menu.sections.findIndex((s:any)=>!s.parentSectionId&&courseRank(s.name)>rank):-1
   if(at>=0)menu.sections.splice(at,0,section);else{const drinks=rank===8?-1:menu.sections.findIndex((s:any)=>!s.parentSectionId&&courseRank(s.name)===8);if(drinks>=0)menu.sections.splice(drinks,0,section);else menu.sections.push(section)}
   return a.name}
- if(a.kind==='rename_section'){const s=sections.find((x:any)=>x.id===a.sectionId);if(!s)throw new Error('Section missing');s.name=a.name;return a.name}
- if(a.kind==='rename_menu'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');m.name=a.name;return a.name}
+ if(a.kind==='rename_section'){const s=sections.find((x:any)=>x.id===a.sectionId);if(!s)throw new Error('Section missing');staleNames(s,s.name,a.name);s.name=a.name;return a.name}
+ if(a.kind==='rename_menu'){const m=w.menus.find((x:any)=>x.id===a.menuId);if(!m)throw new Error('Menu missing');staleNames(m,m.name,a.name);m.name=a.name;return a.name}
+ if(a.kind==='set_group_label'){const labels={...(w.design?.groupLabels??{})};if(a.name&&a.name!==a.key)labels[a.key]=a.name;else delete labels[a.key]
+  const design={...(w.design??{})};if(Object.keys(labels).length)design.groupLabels=labels;else delete design.groupLabels;w.design=design;return a.name||a.key}
  const hit=find(a.id);if(!hit)throw new Error('Item missing')
  if(a.kind==='delete'){hit.s.items.splice(hit.k,1);return hit.item.name}
- if(a.kind==='rename'){const old=hit.item.name;hit.item.name=a.name;return old}
+ if(a.kind==='rename'){const old=hit.item.name;staleNames(hit.item,old,a.name);hit.item.name=a.name;return old}
  const target=sections.find((x:any)=>x.id===a.sectionId);if(!target)throw new Error('Section missing');if(target===hit.s)return hit.item.name
  hit.s.items.splice(hit.k,1);target.items.push(hit.item);return hit.item.name}
+/** 08/11 (Manuel: rinomina dalla chat): le traduzioni del nome VECCHIO non valgono più. Il nome tradotto si svuota (il menu pubblico mostra l'italiano,
+ * `translations[l].name || name`), la descrizione tradotta resta; impronta e «approvata» si tolgono, così la coda traduzioni (fillTranslationsFromCache)
+ * la rifà appena il nome nuovo è tradotto. Mai una traduzione del nome vecchio sotto il nome nuovo. */
+// rev. v251 M9: si svuota SOLO il nome tradotto (descrizione, impronta e «approvata» restano); un cambio di sole maiuscole/spazi non tocca niente
+export function staleNames(e:any,before:string,after:string){const tr=e?.translations;if(!tr||typeof tr!=='object')return
+ if(String(before??'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('it')===String(after??'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('it'))return
+ for(const k of Object.keys(tr)){const t=tr[k];if(!t||typeof t!=='object')continue;t.name=''}}
 /** Le categorie nuove prima dei piatti che le usano; le eliminazioni per ultime. */
 export const orderActions=<T extends {kind:string}>(xs:T[])=>[...xs.filter(a=>a.kind==='delete_section'),...xs.filter(a=>a.kind==='delete_menu'),...xs.filter(a=>a.kind==='create_menu'),...xs.filter(a=>a.kind==='create_section'),...xs.filter(a=>a.kind!=='create_menu'&&a.kind!=='create_section'&&a.kind!=='delete'&&a.kind!=='delete_menu'&&a.kind!=='delete_section'),...xs.filter(a=>a.kind==='delete')]
 

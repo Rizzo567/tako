@@ -40,8 +40,10 @@ describe('copertura verde',()=>{
   const pl=await runConversation([{voice:'togli la bruschetta e rinomina la caprese in caprese di bufala'},'sì'],'victoria');expect(pl.replies[0]).toContain('2. ');const w=items(pl.menus[2]);expect(w['Alla carta › Antipasti di terra › Bruschetta']).toBeUndefined();expect(w['Alla carta › Antipasti di terra › Caprese di bufala'].price).toBe(10)
   const ch=await runConversation(['la bruschetta adesso si chiama bruschetta al pomodoro, e la caprese a 12'],'victoria');expect(items(ch.menus[1])['Alla carta › Antipasti di terra › Bruschetta al pomodoro'].price).toBe(6)})
  it('rinomina: niente falsi positivi su «cambia X con Y», «rinomina il menu…», «come si chiama… in inglese», «si chiama così perché…»',async()=>{
-  const r=await runConversation(['cambia la caprese con la bruschetta','rinomina il menu giorno in menu pranzo','come si chiama la caprese in inglese?','la caprese si chiama così perché viene da capri','la romana si chiama romana perché è di roma'],'victoria')
-  for(let i=1;i<=5;i++)expect(same(r.menus[i],r.menus[0])).toBe(true)})
+  // 08/11 (decisione Manuel): «rinomina il menu giorno in menu pranzo» ora rinomina il Menu (prima: dashboard): è uscito da questa lista ed è controllato a parte
+  const r=await runConversation(['cambia la caprese con la bruschetta','come si chiama la caprese in inglese?','la caprese si chiama così perché viene da capri','la romana si chiama romana perché è di roma'],'victoria')
+  for(let i=1;i<=4;i++)expect(same(r.menus[i],r.menus[0])).toBe(true)
+  const m=await runConversation(['rinomina il menu giorno in menu pranzo'],'victoria');expect((m.menus[1] as any).menus.map((x:any)=>x.name)).toContain('Menu pranzo')})
  it('«suota/svota» a voce e scritto = svuota; «petto/coscia» scritti come detti',async()=>{
   const a=await runConversation([{voice:'suota i contorni del menu cena'}],'victoria');expect(Object.keys(items(a.menus[1])).filter(k=>k.startsWith('Menu Cena › Contorni'))).toEqual([])
   const b=await runConversation([{voice:'svota il menu giorno'}],'victoria');expect(Object.keys(items(b.menus[1])).filter(k=>k.startsWith('Menu Giorno'))).toEqual([])
