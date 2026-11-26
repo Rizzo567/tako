@@ -1,3 +1,14 @@
+# Victoria — correzione grafica PDF 26/11
+
+Manuel rifiuta completamente la prima impaginazione natalizia verde. Nuova versione basata sull’immagine del modello reale Menu Cena (stessa cornice blu e logo), Playfair Regular/Bold/Black con compressione86% e palette identica (#033266/#0b1f78, gigli #f4c21f). Titolo Menu della Vigilia, dettagli natalizi laterali al logo, Pesce/Carne affiancati, Bimbi sotto. Tutti16piatti di Luisa verificati nel testo estratto, una pagina A4. Nessuna modifica ai piatti.
+
+Sostituiti i due PDF natalizi negli stessi percorsi pubblici. Eliminati i vecchi preview locali e le copie standard come-in-chat. I PDF normali di riferimento preservati. Script scripts/victoria-festive-pdf.py ora usa soltanto la grafica Victoria; background locale output/pdf/assets/victoria-menu-cena-modello.jpg da /uploads/528e263c-634e-4695-9632-6c5cc6a3302f/NO-P9tCivLvoSPPP.jpg.
+
+Deploy pubblico 0c1d4787-9642-4fa7-bbf0-715cb73af0ea; PDF online confrontato byte per byte con quello renderizzato: identico.
+
+Questa correzione riguarda il PDF pubblico/anteprima. L’allegato dinamico WhatsApp non è stato modificato e continua a usare il generatore standard finché non si integra il layout nel backend. Non dichiarare che il bot invia già questa grafica festiva. Natale resta senza piatti finché Manuel non conferma la copia.
+
+---
 # Victoria — aggiornamento 26/11/2026
 
 Due audio di Luisa letti dalla chat personale di Manuel tramite Computer Use: 13:10 (33 s), 13:14 (10 s), salvati da UI WhatsApp. Trascrizione locale whisper small e large-v3-turbo. Non sono turni inviati al bot, quindi non dimostrano da soli un fallimento del bot. Richieste accertate dal contesto: Bimbi 25 € con bibita, scritte più grandi e zoom, sfondo natalizio per stampare Vigilia/Natale per clienti senza smartphone.
