@@ -1,4 +1,22 @@
-# Victoria — menu festivi (25/11/2026)
+# Victoria — aggiornamento 26/11/2026
+
+Due audio di Luisa letti dalla chat personale di Manuel tramite Computer Use: 13:10 (33 s), 13:14 (10 s), salvati da UI WhatsApp. Trascrizione locale whisper small e large-v3-turbo. Non sono turni inviati al bot, quindi non dimostrano da soli un fallimento del bot. Richieste accertate dal contesto: Bimbi 25 € con bibita, scritte più grandi e zoom, sfondo natalizio per stampare Vigilia/Natale per clienti senza smartphone.
+
+Dati produzione: lettura rev 897, pubblicazione rev 899. Vigilia conteneva 16 piatti in 14 sezioni importate nuove, scollegate dalle vecchie formule; eliminate solo le otto sezioni scaffold vuote, rinominate e collegate le sezioni vere alle alternative Pesce/Carne/Bimbi, stessi 16 oggetti piatto invariati. Bimbi 25 € e nota Una bibita inclusa anche nel menu Natale. Bevande alcoliche esplicitamente riservate alle due formule adulti. Natale senza piatti: domanda asincrona a Manuel se copiare dalla Vigilia ancora senza risposta; NON copiati.
+
+Frontend: supporto terza formula Bimbi sotto le due colonne; testi dei piatti a 20 px per Victoria e minuscolo nei festivi, intestazioni 16 px; tolto maximum-scale=1/user-scalable=no dal menu pubblico. Link Apri menu da stampare per i due menu festivi di Victoria. Nessun backend/bot rilasciato.
+
+PDF A4 singola pagina, bordi natalizi vettoriali, nomi/prezzi verificati: output/pdf/victoria-vigilia-2026.pdf e victoria-natale-2026.pdf; script scripts/victoria-festive-pdf.py, input snapshot privato fuori Git. Vigilia ha i 16 piatti; Natale riporta Piatti in definizione. Copie statiche della rev 899, NON PDF dinamici: rigenerare a nuove modifiche dei piatti. Le route PDF backend esistenti non sono state cambiate; il nuovo link pubblico serve i PDF natalizi dedicati.
+
+Deploy pubblico e2a39d7a-d120-4b3c-934d-8a908abcfd48, precedente 21afd0b8-c032-4efe-9b10-48fbdda53106. Rollback con wrangler rollback della versione precedente (non cambia i dati rev899).
+
+Verifiche: build statico e tsc PASS. Browser locale mobile 390 px: 16 righe, due colonne, Bimbi25/bibita, nessun overflow, font20; browser live: 16 righe, nota Bimbi e link PDF, meta viewport senza blocco zoom. Pinch su dispositivo fisico non provato. PDF renderizzati e ispezionati, testo estratto contiene tutti i 16 piatti; entrambi i file online hanno stesso SHA256 dei file verificati. Nessun messaggio inviato a Luisa. Preview locale fermata.
+
+Priorità proposte per il bot (non implementate): alternative/prezzi/inclusi come dati canonici, aggancio alle sezioni esistenti invece di duplicarle, conferma mirata sul menu destinatario, comandi naturali a più intenti con riepilogo unico, PDF sempre dalla stessa revisione pubblicata con tema natalizio selezionabile. Servono prove sul codice attuale prima di dichiararle tutte funzionalità mancanti.
+
+---
+## Stato precedente del 25/11
+
 
 Richiesta: Vigilia e Natale, Pesce a sinistra e Carne a destra, 50 € ciascuno; Primi, Secondi, Contorni, Dessert vuoti; in fondo ½ litro di vino, ½ litro d’acqua, caffè e amaro.
 
