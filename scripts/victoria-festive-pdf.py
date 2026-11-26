@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 for key,name in [('Regular','Regular'),('Bold','Bold'),('Black','Black')]:pdfmetrics.registerFont(TTFont(key,str(ROOT/f'apps/server/assets/fonts/PlayfairDisplay-{name}.ttf')))
 w=json.load(open(sys.argv[1]))['data'];out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
 W,H=A4;BLUE='#033266';TEXT='#0b1f78';GOLD='#f4c21f';RED='#B32632';GREEN='#174F38';CONDENSE=.86
-background=out/'assets/victoria-menu-cena-modello.jpg'
+background=ROOT/'design/victoria-natale-20261126/sfondo-victoria-natale-imagegen.png'
 
 def text(c,t,x,y,size=15,font='Regular',color=TEXT,center=True):
  c.setFillColor(HexColor(color));o=c.beginText();o.setFont(font,size);o.setHorizScale(86);width=pdfmetrics.stringWidth(t,font,size)*CONDENSE;o.setTextOrigin(x-width/2 if center else x,y);o.textOut(t);c.drawText(o)
@@ -38,19 +38,6 @@ def fleur(c,x,y,scale=.43):
  c.restoreState()
 def separator(c,y,x=W/2,width=360):
  c.setStrokeColor(HexColor(GOLD));c.setLineWidth(.9);c.line(x-width/2,y,x-15,y);c.line(x+15,y,x+width/2,y);fleur(c,x,y)
-def festive(c):
- # Small red-and-gold ornaments beside the original logo; the blue Victoria frame remains intact.
- for x in [67,W-67]:
-  c.setStrokeColor(HexColor(GOLD));c.setLineWidth(.8);c.line(x,H-18,x,H-54)
-  c.setFillColor(HexColor(RED));c.circle(x,H-67,12,fill=1,stroke=0)
-  c.setFillColor(HexColor(GOLD));c.roundRect(x-3,H-55,6,4,1,fill=1,stroke=0)
-  c.setStrokeColor(HexColor('#E4B25B'));c.setLineWidth(.7);c.arc(x-8,H-76,x+8,H-59,40,100)
-  # Pine needles above the ornament, within the frame.
-  c.setStrokeColor(HexColor(GREEN));c.setLineWidth(1.1)
-  for sign in [-1,1]:
-   c.line(x,H-28,x+sign*35,H-39)
-   for j in range(1,6):
-    px=x+sign*j*6;py=H-28-j*1.9;c.line(px,py,px-sign*3,py+7);c.line(px,py,px-sign*1,py-6)
 def section(c,s,x,y,width,size=15):
  text(c,s['name'].split(' · ')[0].upper(),x,y,17,'Black',BLUE);y-=19
  items=[i for i in s['items'] if not i.get('hidden') and i.get('available',True)]
@@ -63,9 +50,7 @@ for m in w['menus']:
  if m['name'] not in ['Menu della Vigilia','Menu di Natale']:continue
  key='vigilia' if 'Vigilia' in m['name'] else 'natale';file=out/f'victoria-{key}-2026.pdf';c=canvas.Canvas(str(file),pagesize=A4)
  c.setTitle('Victoria · '+m['name']);c.setAuthor('Victoria / Takomenu');c.drawImage(str(background),0,0,width=W,height=H)
- # Replace only the template's MENU CENA title using its own blank paper texture.
- c.saveState();clip=c.beginPath();clip.rect(32,H-174,W-64,68);c.clipPath(clip,stroke=0,fill=0);c.drawImage(str(background),0,430,width=W,height=H);c.restoreState()
- text(c,m['name'].upper(),W/2,H-156,36 if key=='natale' else 32,'Black',BLUE);festive(c);separator(c,H-180)
+ text(c,m['name'].upper(),W/2,H-156,36 if key=='natale' else 32,'Black',BLUE);separator(c,H-180)
  has_dishes=any(s['items'] for s in m['sections']);start=H-211
  if not has_dishes:text(c,'Piatti in definizione',W/2,start,14);start-=26
  xs=[W*.265,W*.735];colw=240;bottoms=[]

@@ -1,3 +1,10 @@
+# Sfondo imagegen — anteprima 26/11
+
+Richiesta successiva di Manuel: generare uno sfondo con il motore immagini, conservando lo stile Victoria e inserendo ghirlande/immagini natalizie. Eseguito image_gen integrato sul modello originale, logo e cornice blu mantenuti; sfondo salvato in design/victoria-natale-20261126/sfondo-victoria-natale-imagegen.png, note/prompt in GENERAZIONE.md.
+
+Script PDF ora usa lo sfondo generato senza aggiungere decorazioni manuali. Anteprima Vigilia con i16piatti e Natale vuoto in output/pdf/anteprima-imagegen. PDF Vigilia renderizzato e ispezionato, testo estratto conserva tutti16piatti, una pagina A4. Questa nuova variante è SOLO LOCALE/ANTEPRIMA: nessun deploy né scrittura menu effettuati in questo passaggio; sito e bot restano allo stato descritto sotto.
+
+---
 # Victoria — correzione grafica PDF 26/11
 
 Manuel rifiuta completamente la prima impaginazione natalizia verde. Nuova versione basata sull’immagine del modello reale Menu Cena (stessa cornice blu e logo), Playfair Regular/Bold/Black con compressione86% e palette identica (#033266/#0b1f78, gigli #f4c21f). Titolo Menu della Vigilia, dettagli natalizi laterali al logo, Pesce/Carne affiancati, Bimbi sotto. Tutti16piatti di Luisa verificati nel testo estratto, una pagina A4. Nessuna modifica ai piatti.
