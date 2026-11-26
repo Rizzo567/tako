@@ -1,3 +1,8 @@
+# Anteprima approvata sfondo v2 — 26/11
+
+Manuel approva sfondo-victoria-natale-imagegen-v2.png e richiede anteprima PDF con piatti Vigilia. Script ora usa v2; PDF in output/pdf/anteprima-imagegen-v2/victoria-vigilia-2026.pdf, PNG verificato visivamente. Dati riletti in produzione rev908, tutti16piatti presenti nel testo del PDF, prezzi50/50/25 e bibita inclusa. Una pagina A4. Solo anteprima locale, nessun deploy o invio WhatsApp.
+
+---
 # Sfondo imagegen — anteprima 26/11
 
 Richiesta successiva di Manuel: generare uno sfondo con il motore immagini, conservando lo stile Victoria e inserendo ghirlande/immagini natalizie. Eseguito image_gen integrato sul modello originale, logo e cornice blu mantenuti; sfondo salvato in design/victoria-natale-20261126/sfondo-victoria-natale-imagegen.png, note/prompt in GENERAZIONE.md.

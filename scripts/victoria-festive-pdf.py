@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 for key,name in [('Regular','Regular'),('Bold','Bold'),('Black','Black')]:pdfmetrics.registerFont(TTFont(key,str(ROOT/f'apps/server/assets/fonts/PlayfairDisplay-{name}.ttf')))
 w=json.load(open(sys.argv[1]))['data'];out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
 W,H=A4;BLUE='#033266';TEXT='#0b1f78';GOLD='#f4c21f';RED='#B32632';GREEN='#174F38';CONDENSE=.86
-background=ROOT/'design/victoria-natale-20261126/sfondo-victoria-natale-imagegen.png'
+background=ROOT/'design/victoria-natale-20261126/sfondo-victoria-natale-imagegen-v2.png'
 
 def text(c,t,x,y,size=15,font='Regular',color=TEXT,center=True):
  c.setFillColor(HexColor(color));o=c.beginText();o.setFont(font,size);o.setHorizScale(86);width=pdfmetrics.stringWidth(t,font,size)*CONDENSE;o.setTextOrigin(x-width/2 if center else x,y);o.textOut(t);c.drawText(o)
