@@ -135,6 +135,18 @@ export async function publicMenuPdfRoutes(fastify:FastifyInstance){
   const result=await renderPdfDocument(restaurant.id,row,doc,language,restaurant);if('error' in result)return notFound()
   return reply.header('ETag',result.etag).header('Content-Disposition',`inline; filename="${documentFilename(doc.name)}"`).type('application/pdf').send(result.bytes)})
  // 28/10: allegato PDF che il bot WhatsApp manda al titolare («mandami il menu giorno»). Token firmato a scadenza, nessun dato salvato.
+  fastify.get('/menu-document/:tenant/:menu',{config:{rateLimit:{max:30,timeWindow:60000}}},async(req,reply)=>{
+    const {tenant,menu}=req.params as {tenant:string,menu:string};
+    const no=()=>reply.code(404).header('Cache-Control','no-store').send({error:{code:'NOT_FOUND',message:'PDF non trovato'}});
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenant)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(menu))return no();
+    const row=await readWorkspace(tenant);const selected=row?.published?.menus?.find(m=>m.id===menu);
+    if(!selected||selected.active===false)return no();
+    const {renderChatMenuPdf:renderChatMenuPdfPublic}=await import('../lib/whatsapp-menu-pdf.js')
+    const result=await renderChatMenuPdfPublic({tenant,menuIds:[menu],lang:typeof (req.query as any)?.lang==='string'?(req.query as any).lang:undefined});
+    if(!result)return no();
+    return reply.header('Cache-Control','no-store').header('X-Robots-Tag','noindex, nofollow').header('Content-Disposition','inline; filename="menu.pdf"').type('application/pdf').send(result.bytes);
+  });
+
  fastify.get('/whatsapp-pdf/:file',{config:{rateLimit:{max:30,timeWindow:60000}}},async(req,reply)=>{const {file}=req.params as {file?:string},token=(req.query as {k?:unknown}|undefined)?.k;const notFound=()=>reply.code(404).header('Cache-Control','no-store').send({error:{code:'NOT_FOUND',message:'PDF non trovato'}})
   const {readMenuPdfToken,renderChatMenuPdf,menuPdfSecret}=await import('../lib/whatsapp-menu-pdf.js')
   const claim=typeof token==='string'?readMenuPdfToken(token,menuPdfSecret()):null;if(!claim||!/^[a-z0-9-]{1,60}\.pdf$/.test(String(file??'')))return notFound()

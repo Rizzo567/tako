@@ -1,3 +1,22 @@
+# ONLINE E DINAMICO — 28/11/2026
+
+Richiesta Manuel: pubblicare il PDF definitivo Vigilia con sfondo natalizio imagegen-v2 e configurare lo stesso sfondo per Natale, mantenendo piatti/prezzi modificabili come gli altri menu.
+
+COMPLETATO: sfondo caricato in Storage Victoria (/uploads/528e263c-634e-4695-9632-6c5cc6a3302f/nnlFOCJvrfCdR6MM.webp) e configurato come paper.templateUrl su entrambi i menu, dati rev972→974. Nessuna modifica ai piatti o ai prezzi; backup privati before/after-live-paper fuori Git. Natale resta con i propri contenuti (nessun piatto copiato dalla Vigilia).
+
+Generatore PDF: nuovo layout di due alternative disgiunte + terza alternativa sotto, generico per nomi/prezzi. Usa menu pubblicato corrente, sfondo separato, Playfair e palette Victoria. Contenuti troppo lunghi o non collegati conservano il renderer preesistente (il nuovo layout non scarta piatti; restano i limiti di riduzione del renderer storico). Stesso renderPaperPdf usato dal download dashboard e dagli allegati WhatsApp. Nessuna modifica al motore conversazionale.
+
+Backend: delta applicato ESCLUSIVAMENTE al bundle realmente online edge251 (app release v253), preservando tutte le altre modifiche e la correzione _hasBody/light-my-request6.8.0. Passi edge252 layout,253 endpoint pubblico con controllo menu pubblicato/attivo e locale servibile,254 validazione UUID stretta. Finale ACTIVE edge254 sha piattaforma 3c424ad37ddfaafbaec074b6fa9bf2e0a1bab1c920f746311a809d5420ae18c8. Script, bundle prima/dopo e ricevute in ~/.config/tako-webapp/victoria-dynamic-1128/. I file Git sono il delta sorgente: NON ridistribuire l’intero vecchio worktree come equivalente del bundle online.
+
+Sito: vecchi link /takomenu-public/victoria-vigilia-2026.pdf e victoria-natale-2026.pdf ora fanno302 no-store verso /api/public/menu-document/<tenant>/<menu>. I due file PDF statici sono rimossi dagli asset della release. Worker takomenu-public 3ca6e461-8840-4340-adcd-bb09d510bc2f. Il pulsante già presente sul sito funziona senza cambiare URL. Ogni richiesta legge il documento pubblicato corrente; modifiche in bozza non pubblicate non appaiono sul link pubblico.
+
+Verifiche: PDF reale del servizio WhatsApp e PDF pubblico ottenuti in200, estrazione testo identica, tutti16piatti presenti, Vigilia e Natale una pagina A4. PDF Vigilia live renderizzato e ispezionato: grafica approvata,50/50/25 e bibita, due colonne e Bimbi sotto. Menu Giorno continua a generarePDF200 col renderer precedente. Auth401 ha corpo JSON, ID inesistenti404, UUID invalidi404. Nessun messaggio inviato a Luisa né scrittura di prova ai piatti reali. Mutabilità testata su copie locali: cambi nomi/prezzi appaiono senza cambiare sfondo; sezioni condivise/scollegate e contenuti lunghi non perdono piatti.5testNode passati; tsc server passato con dipendenze del worktree corrente collegate. Non testata consegna su telefono fisico.
+
+Output verificato: output/pdf/victoria-vigilia-dinamico-finale.pdf; anteprime precedenti sotto sono storiche, non più lo stato online.
+
+---
+## STORIA DEL LAVORO (superata dallo stato sopra)
+
 # Anteprima approvata sfondo v2 — 26/11
 
 Manuel approva sfondo-victoria-natale-imagegen-v2.png e richiede anteprima PDF con piatti Vigilia. Script ora usa v2; PDF in output/pdf/anteprima-imagegen-v2/victoria-vigilia-2026.pdf, PNG verificato visivamente. Dati riletti in produzione rev908, tutti16piatti presenti nel testo del PDF, prezzi50/50/25 e bibita inclusa. Una pagina A4. Solo anteprima locale, nessun deploy o invio WhatsApp.

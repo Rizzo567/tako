@@ -132,6 +132,17 @@ export function hashedAsset(path,response){if(!response.ok||!/^\/assets\/[^/]+-[
 const worker = {
   async fetch(request, env,ctx) {
     const path = new URL(request.url).pathname;
+    // Preserve existing Victoria print links, but render from the current published menu.
+    const victoriaPrint={
+      '/takomenu-public/victoria-vigilia-2026.pdf':'486df685-e5c1-4a64-8b72-9358b01a10e3',
+      '/takomenu-public/victoria-natale-2026.pdf':'525927ae-1193-46db-9c15-15ce19ba253a'
+    };
+    if(victoriaPrint[path]&&['GET','HEAD'].includes(request.method)){
+      const next=new URL('/api/public/menu-document/528e263c-634e-4695-9632-6c5cc6a3302f/'+victoriaPrint[path],request.url);
+      const lang=new URL(request.url).searchParams.get('lang');if(lang)next.searchParams.set('lang',lang);
+      return new Response(null,{status:302,headers:{Location:next.href,'Cache-Control':'no-store'}});
+    }
+
     // An activated gateway reads published data from the operational backend.
     // Immutable snapshots are used only while the cloud backend is disabled.
     if(customerMenuPath(path)&&!['GET','HEAD'].includes(request.method))return Response.json({error:'Metodo non consentito'},{status:405,headers:{Allow:'GET, HEAD'}});

@@ -1,3 +1,4 @@
+import {alternativeLayout} from './menu-alternatives-layout.mjs'
 /** PDF da MODELLO GRAFICO (23/10/2026, via di Manuel): l'immagine del modello (cornice + logo + titolo, resto vuoto) fa da sfondo
  * a pagina intera e il sistema scrive sopra, centrato, il contenuto del Menu: riga prezzi (formule), Sottomenu con i piatti,
  * separatori dorati col giglio, «TUTTI I MENU COMPRENDONO» + «Compreso». Riferimento grafico: Victoria «Menu Cena».
@@ -225,6 +226,23 @@ export async function renderPaperPdf(workspace: Workspace, menuIds: string[], la
     const original = workspace.menus.find(m => m.id === id), menu = visible.menus.find(m => m.id === id)
     if (!original || !menu) throw new Error('Menu non trovato')
     const background = await tenantImage(restaurantId, paperTemplateOf(original)!)
+
+    // Fixed alternatives use the same live snapshot as every other menu.
+    const multiFonts = new Map();
+    for(const font of ['regular','bold','black'] as const)multiFonts.set(font,(await face(PAPER_FONT_FILES[font])).font);
+    const multiMeasure=(text:string,font:string,size:number)=>{const f=multiFonts.get(font);return f.layout(text,PAPER_FEATURES).advanceWidth/f.unitsPerEm*size;};
+    const multi=alternativeLayout(menu,multiMeasure);
+    if(multi&&!multi.overflow){
+      doc.addPage({size:'A4',layout:'portrait',margin:0});
+      doc.image(background,0,0,{width:doc.page.width,height:doc.page.height});
+      for(const op of multi.ops){
+        if(op.kind==='sep'){drawSeparator(doc,op.cx,op.cy,op.scale);continue;}
+        const chosen=await pick(op.text,op.font);
+        doc.save().font(chosen.name).fontSize(op.size).fillColor(PAPER_COLORS[op.color as 'heading'|'text']);
+        doc.text(op.text,op.x,op.baseline,{lineBreak:false,baseline:'alphabetic',horizontalScaling:86,features:PAPER_FEATURES} as any);doc.restore();
+      }
+      continue;
+    }
     const content = paperContent(menu, lang, workspace.defaultLanguage)
     // Le misure passano dal font vero (anche il ripiego per caratteri mancanti), in unità di disegno.
     const fontsFor = new Map<string, any>()
